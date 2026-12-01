@@ -1828,6 +1828,15 @@ function obtenerImagenProducto(producto){
   return versionarImagenLocal(url);
 }
 
+function renderFotoProducto(producto) {
+  const nombre = escapeHtml(producto.nombre);
+  const imagen = escapeHtml(obtenerImagenProducto(producto));
+  return `<button type="button" class="pande-photo-trigger" data-photo-preview
+    aria-label="Ampliar foto de ${nombre}">
+    <img src="${imagen}" alt="${nombre}" loading="lazy" decoding="async">
+  </button>`;
+}
+
 function render(){
 
   const cont =
@@ -1967,12 +1976,7 @@ function render(){
 
       grid.innerHTML += `
         <div class="card">
-          <img
-            src="${escapeHtml(obtenerImagenProducto(p))}"
-            alt="${escapeHtml(p.nombre)}"
-            loading="lazy"
-            decoding="async"
-          >
+          ${renderFotoProducto(p)}
           <div class="info">
             <div class="nombre">${escapeHtml(p.nombre)}</div>
             <div class="desc">${escapeHtml(p.descripcion || '')}</div>
@@ -2024,12 +2028,7 @@ function render(){
       gridAgotados.innerHTML += `
         <div class="card card-agotado">
           <span class="stock-badge">Temporalmente agotado</span>
-          <img
-            src="${escapeHtml(obtenerImagenProducto(p))}"
-            alt="${escapeHtml(p.nombre)}"
-            loading="lazy"
-            decoding="async"
-          >
+          ${renderFotoProducto(p)}
           <div class="info">
             <div class="nombre">${escapeHtml(p.nombre)}</div>
             <div class="desc">${escapeHtml(p.descripcion || '')}</div>
