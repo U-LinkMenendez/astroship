@@ -142,7 +142,9 @@ const PanelPande = (() => {
 
   function avisoHTML(aviso){
     const telefono = String(aviso.whatsapp || "").replace(/\D/g, "");
-    const mensaje = `Hola, ${aviso.nombre_cliente}. Ya volvió a estar disponible ${aviso.nombre_producto} en Pandé ${aviso.nombre_tienda}. Puedes solicitarlo aquí: https://pande.vinculo.lat/pande/. Sujeto a disponibilidad.`;
+    const mexicano = telefono.match(/^52(1?)(\d{10})$/);
+    const alterno = mexicano ? (mexicano[1] ? "52" : "521") + mexicano[2] : "";
+    const mensaje = encodeURIComponent(`Hola, ${aviso.nombre_cliente}. Ya volvió a estar disponible ${aviso.nombre_producto} en Pandé ${aviso.nombre_tienda}. Puedes solicitarlo aquí: https://pande.vinculo.lat/pande/. Sujeto a disponibilidad.`);
     return `
       <article class="aviso-card">
         <h4>${escape(aviso.nombre_producto)}</h4>
@@ -151,7 +153,8 @@ const PanelPande = (() => {
         ${aviso.fecha_envio ? `<p>Enviado ${fecha(aviso.fecha_envio)} por ${escape(aviso.nombre_usuario_envio)}</p>` : ""}
         ${aviso.estado === "LISTO" ? `
           <div class="aviso-actions">
-            ${telefono ? `<a href="https://wa.me/${telefono}?text=${encodeURIComponent(mensaje)}" target="_blank" rel="noopener noreferrer">Abrir WhatsApp</a>` : ""}
+            ${telefono ? `<a href="https://wa.me/${telefono}?text=${mensaje}" target="_blank" rel="noopener noreferrer">Abrir WhatsApp</a>` : ""}
+            ${alterno ? `<a href="https://wa.me/${alterno}?text=${mensaje}" target="_blank" rel="noopener noreferrer">Probar ${mexicano[1] ? "+52" : "+52 1"}</a>` : ""}
             <button type="button" data-aviso-enviado="${escape(aviso.id_aviso)}">Marcar como enviado</button>
           </div>` : ""}
       </article>`;
