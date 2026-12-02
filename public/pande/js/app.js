@@ -14,6 +14,9 @@ const PRODUCT_IMAGE_OVERRIDES = {
 let productos = [];
 let tiendas = [];
 let tiendaSeleccionada = null;
+let filtroCategoria = "";
+let filtroLinea = "";
+const PRODUCTOS_PARA_COMPARTIR = new Set(["P01", "P02", "K01", "K02", "K03", "K04"]);
 
 let carrito = [];
 // estructura: [{id, cantidad, producto:{...}}]
@@ -1170,7 +1173,7 @@ function insertarTarjetaCliente(){
   card.className = "cliente-card";
 
   const hero =
-    document.querySelector(".app-hero");
+    document.getElementById("inicio");
 
   const main =
     document.querySelector("main");
@@ -1495,6 +1498,17 @@ function pintarSelectTiendas(){
     checkoutTienda.appendChild(checkoutOption);
 
   });
+
+  const temozonEnLinea = tiendas.some(tienda => tienda.id_tienda === "TEMOZON");
+  document.getElementById("temozon-order-mode").textContent = temozonEnLinea
+    ? "Recoger en tienda"
+    : "Recoger en tienda · Pedidos por teléfono";
+  if(!temozonEnLinea){
+    const porTelefono = document.createElement("optgroup");
+    porTelefono.label = "Pedidos por teléfono";
+    porTelefono.append(new Option("Temozón Norte", "contacto-temozon"));
+    storeSelect.append(porTelefono);
+  }
 }
 
 async function seleccionarTienda(idTienda, guardar = true){
@@ -1535,7 +1549,7 @@ function actualizarVistaTienda(nota){
 
   if(storeName){
     storeName.textContent =
-      `Te sugerimos ${tiendaSeleccionada.nombre}`;
+      tiendaSeleccionada.nombre;
   }
 
   if(storeNote){
@@ -1553,8 +1567,6 @@ function actualizarVistaTienda(nota){
   }
 
   if(specialOrderBtn){
-    specialOrderBtn.textContent =
-      `Pedido especial · ${tiendaSeleccionada.nombre}`;
     specialOrderBtn.setAttribute(
       "aria-label",
       `Solicitar pedido especial por WhatsApp a ${tiendaSeleccionada.nombre}`
@@ -1615,6 +1627,7 @@ async function cargarCatalogoPorTienda(idTienda){
       `${SCRIPT_URL}?action=getCatalogoPorTienda&key=${FRONTEND_KEY}&id_tienda=${idTienda}`
     );
 
+    if(tiendaSeleccionada?.id_tienda !== idTienda) return;
     productos = data.productos || [];
 
     sincronizarCarritoConCatalogo();
@@ -1828,6 +1841,43 @@ function obtenerImagenProducto(producto){
   return versionarImagenLocal(url);
 }
 
+function coincideLinea(producto, linea){
+  const normalizada = normalizarTexto(producto.linea).replace(/\s/g, "");
+  if(linea === "bebidas-snacks") return ["bebida", "snack"].includes(normalizada);
+  return !linea || normalizada === linea;
+}
+
+function nombreLinea(producto){
+  return coincideLinea(producto, "sinazucar") ? "Sin azúcar" : (producto.linea || "");
+}
+
+function accionesDeProducto(producto, cantidad){
+  const nombre = escapeHtml(producto.nombre);
+  if(!cantidad){
+    return '<button type="button" class="button primary" data-cart-change="1">Agregar</button>';
+  }
+  return `<div class="qty-controls" role="group" aria-label="Cantidad de ${nombre}">
+    <button class="qty-btn" type="button" data-cart-change="-1" aria-label="Quitar una unidad de ${nombre}">−</button>
+    <span>${cantidad}</span>
+    <button class="qty-btn" type="button" data-cart-change="1" aria-label="Agregar una unidad de ${nombre}">+</button>
+  </div>`;
+}
+
+function actualizarCantidadesVitrina(){
+  for(const control of document.querySelectorAll(".product-action")){
+    const producto = productos.find(item => String(item.id) === control.dataset.sku);
+    if(!producto) continue;
+    const cantidad = carrito.find(item => item.id === producto.id)?.cantidad || 0;
+    if(control.dataset.cantidad === String(cantidad)) continue;
+    const foco = control.contains(document.activeElement) ? document.activeElement.dataset.cartChange : undefined;
+    control.dataset.cantidad = cantidad;
+    control.innerHTML = accionesDeProducto(producto, cantidad);
+    if(foco){
+      (control.querySelector(`[data-cart-change="${foco}"]`) || control.querySelector("button")).focus({ preventScroll: true });
+    }
+  }
+}
+
 function renderFotoProducto(producto) {
   const nombre = escapeHtml(producto.nombre);
   const imagen = escapeHtml(obtenerImagenProducto(producto));
@@ -1844,7 +1894,7 @@ function abrirFichaProducto(id) {
   const ficha = document.getElementById("product-detail");
   const imagen = document.getElementById("product-detail-image");
   const accion = document.getElementById("product-detail-action");
-  const linea = producto.linea === "SinAzucar" ? "Sin azúcar" : producto.linea;
+  const linea = nombreLinea(producto);
   const categoria = normalizarCategoria(producto.categoria);
   const disponible = producto.disponible_en_tienda !== false;
 
@@ -1878,19 +1928,36 @@ function render(){
 
   const productosVisibles =
     productos.filter(p=>{
+      if(filtroCategoria && normalizarCategoria(p.categoria) !== filtroCategoria && !(
+        filtroCategoria === "Para compartir" && PRODUCTOS_PARA_COMPARTIR.has(p.id)
+      )) return false;
+      if(!coincideLinea(p, filtroLinea)) return false;
       if(!busquedaProducto) return true;
 
       return [
         p.nombre,
         p.descripcion,
         p.categoria,
-        p.linea
+        nombreLinea(p),
+        p.id
       ].some(valor =>
-        String(valor || "")
-          .toLowerCase()
-          .includes(busquedaProducto)
+        normalizarTexto(valor).includes(busquedaProducto)
       );
     });
+
+  const destacado = productos.find(p => p.id === "S04");
+  const precioDestacado = document.getElementById("featured-price");
+  precioDestacado.hidden = !destacado;
+  precioDestacado.textContent = destacado ? `$${destacado.precio}` : "";
+  document.getElementById("results").textContent =
+    `${productosVisibles.length} ${productosVisibles.length === 1 ? "producto" : "productos"}`;
+  for(const boton of document.querySelectorAll("#categorias [data-category]")){
+    boton.setAttribute("aria-pressed", String(boton.dataset.category === filtroCategoria));
+  }
+  for(const boton of document.querySelectorAll(".filters [data-linea]")){
+    boton.setAttribute("aria-pressed", String(boton.dataset.linea === filtroLinea));
+  }
+  document.getElementById("clear-category").hidden = !filtroCategoria;
 
   if(productosVisibles.length === 0){
     cont.innerHTML = `
@@ -1914,7 +1981,7 @@ function render(){
   productosDisponibles.forEach(p=>{
 
     const categoria =
-      normalizarCategoria(p.categoria);
+      filtroCategoria || normalizarCategoria(p.categoria);
 
     if(!categorias[categoria]){
       categorias[categoria] = [];
@@ -2000,22 +2067,23 @@ function render(){
     categorias[cat].forEach(p=>{
 
       const idSeguro = escapeHtml(p.id);
+      const cantidad = carrito.find(item => item.id === p.id)?.cantidad || 0;
 
       grid.innerHTML += `
         <div class="card">
           ${renderFotoProducto(p)}
           <div class="info">
+            <p class="product-line">${escapeHtml(nombreLinea(p))}</p>
             <button type="button" class="product-name-button" data-product-detail="${idSeguro}" aria-haspopup="dialog">
               <span class="nombre">${escapeHtml(p.nombre)}</span>
             </button>
             <div class="desc">${escapeHtml(p.descripcion || '')}</div>
-            <div class="precio">$${escapeHtml(p.precio)}</div>
-            <button
-              type="button"
-              onclick="agregarCarrito('${idSeguro}')"
-            >
-              Agregar
-            </button>
+            <div class="product-buy">
+              <span class="precio">$${escapeHtml(p.precio)}</span>
+              <div class="product-action" data-sku="${idSeguro}" data-cantidad="${cantidad}">
+                ${accionesDeProducto(p, cantidad)}
+              </div>
+            </div>
           </div>
         </div>
       `;
@@ -2059,6 +2127,7 @@ function render(){
           <span class="stock-badge">Temporalmente agotado</span>
           ${renderFotoProducto(p)}
           <div class="info">
+            <p class="product-line">${escapeHtml(nombreLinea(p))}</p>
             <button type="button" class="product-name-button" data-product-detail="${idSeguro}" aria-haspopup="dialog">
               <span class="nombre">${escapeHtml(p.nombre)}</span>
             </button>
@@ -2080,7 +2149,7 @@ function render(){
   categoryNav.innerHTML += `
     <button
       class="category-link"
-      data-target="cat-pedidos-personalizados"
+      data-target="personalizados"
     >
       Pedidos personalizados
     </button>
@@ -2114,19 +2183,6 @@ function agregarCarrito(id){
   }
 
   actualizarCarrito();
-
-  const botones = document.querySelectorAll(
-    `.card button[onclick="agregarCarrito('${id}')"]`
-  );
-
-  botones.forEach(btn => {
-    btn.textContent = "Agregado";
-    btn.classList.add("agregado");
-    setTimeout(()=>{
-      btn.textContent = "Agregar";
-      btn.classList.remove("agregado");
-    }, 1000);
-  });
 
 }
 
@@ -2333,6 +2389,7 @@ function actualizarCarrito(){
   cartTotal.innerText = `$${total}`;
 
   guardarCarrito();
+  actualizarCantidadesVitrina();
   actualizarCotizacionEnvio();
 
 }
@@ -2412,6 +2469,11 @@ document.addEventListener("keydown", e => {
 
 if(storeSelect){
   storeSelect.addEventListener("change", e=>{
+    if(e.target.value === "contacto-temozon"){
+      if(tiendaSeleccionada) storeSelect.value = tiendaSeleccionada.id_tienda;
+      document.getElementById("temozon").scrollIntoView({ block: "start" });
+      return;
+    }
     seleccionarTienda(e.target.value);
   });
 }
@@ -2431,43 +2493,136 @@ if(btnLocation){
 
 if(productSearch){
   productSearch.addEventListener("input", e=>{
-    busquedaProducto =
-      e.target.value.trim().toLowerCase();
+    busquedaProducto = normalizarTexto(e.target.value.trim());
     render();
   });
+}
+
+document.getElementById("header-search").addEventListener("click", () => {
+  productSearch.focus({ preventScroll: true });
+});
+
+const helpDialog = document.getElementById("help-dialog");
+const helpQuestion = document.getElementById("help-question");
+const helpAnswer = document.getElementById("help-answer");
+const helpWhatsapp = document.getElementById("help-whatsapp");
+
+document.getElementById("open-help").addEventListener("click", () => {
+  document.getElementById("help-store").textContent = tiendaSeleccionada?.nombre || "";
+  helpQuestion.value = "";
+  helpAnswer.textContent = "";
+  prepararConsultaWhatsapp("");
+  helpDialog.showModal();
+});
+
+document.getElementById("help-form").addEventListener("submit", event => {
+  event.preventDefault();
+  responderAyuda(helpQuestion.value.trim());
+});
+
+function prepararConsultaWhatsapp(pregunta){
+  const telefono = obtenerWhatsappTienda(tiendaSeleccionada);
+  helpWhatsapp.hidden = !telefono;
+  if(telefono){
+    const mensaje = pregunta ? `Hola, tengo esta consulta sobre el catálogo de Pandé: ${pregunta}` : "Hola, tengo una consulta sobre el catálogo de Pandé.";
+    helpWhatsapp.href = `https://wa.me/${telefono}?text=${encodeURIComponent(mensaje)}`;
+  }
+}
+
+function responderAyuda(pregunta){
+  const texto = normalizarTexto(pregunta);
+  if(!texto) return;
+
+  prepararConsultaWhatsapp(pregunta);
+  helpAnswer.replaceChildren();
+  if(/horario|abren|cierran|a que hora/.test(texto)){
+    const portada = [...document.querySelectorAll(".store-cover")].find(cover => cover.dataset.branch === tiendaSeleccionada?.id_tienda);
+    const horario = portada?.closest(".store-card")?.querySelector(".store-hours")?.innerText;
+    helpAnswer.textContent = horario ? horario.replace(/\n/g, " · ") : "Consulta el horario directamente con la sucursal.";
+    return;
+  }
+
+  const linea = texto.includes("keto") ? "keto" : texto.includes("vegan") ? "vegano" : texto.includes("sin azucar") ? "sinazucar" : "";
+  const terminos = texto.split(/[^a-z0-9]+/).filter(palabra => palabra.length > 3);
+  const opciones = productos.filter(p => p.disponible_en_tienda !== false && (
+    linea ? coincideLinea(p, linea) : terminos.some(palabra => normalizarTexto(p.nombre).includes(palabra))
+  )).slice(0, 3);
+  if(!opciones.length){
+    helpAnswer.textContent = "Puedes consultar con la sucursal para confirmar opciones y disponibilidad.";
+    return;
+  }
+  const lista = document.createElement("ul");
+  for(const producto of opciones){
+    const item = document.createElement("li");
+    const boton = document.createElement("button");
+    boton.type = "button";
+    boton.className = "text-link";
+    boton.dataset.productDetail = producto.id;
+    boton.textContent = `${producto.nombre} · $${producto.precio}`;
+    item.append(boton);
+    lista.append(item);
+  }
+  helpAnswer.append("Disponible en esta sucursal", lista);
 }
 
 document.addEventListener("click",(e)=>{
 
   const productDetail = e.target.closest("[data-product-detail]");
-  if (productDetail) {
+  if(productDetail && productos.some(p => String(p.id) === productDetail.dataset.productDetail)){
+    e.preventDefault();
+    if(helpDialog.open) helpDialog.close();
     abrirFichaProducto(productDetail.dataset.productDetail);
     return;
   }
 
-  const quickBtn =
-    e.target.closest(".quick-category");
-
-  if(quickBtn){
-    if(productSearch){
-      productSearch.value = "";
-    }
-
+  const categoria = e.target.closest("#categorias [data-category]");
+  if(categoria){
+    filtroCategoria = categoria.dataset.category === filtroCategoria ? "" : categoria.dataset.category;
+    filtroLinea = "";
     busquedaProducto = "";
+    productSearch.value = "";
     render();
+    document.getElementById("catalogo").scrollIntoView({ block: "start" });
+    return;
+  }
 
-    requestAnimationFrame(()=>{
-      const quickSection =
-        document.getElementById(quickBtn.dataset.quickTarget);
+  const linea = e.target.closest(".filters [data-linea]");
+  if(linea){
+    filtroLinea = linea.dataset.linea;
+    render();
+    return;
+  }
 
-      if(quickSection){
-        quickSection.scrollIntoView({
-          behavior: "auto",
-          block: "start"
-        });
-      }
-    });
+  if(e.target.closest("#clear-category")){
+    filtroCategoria = "";
+    render();
+    return;
+  }
 
+  const accionCarrito = e.target.closest("[data-cart-change]");
+  if(accionCarrito){
+    const id = accionCarrito.closest(".product-action").dataset.sku;
+    if(accionCarrito.dataset.cartChange === "1"){
+      const producto = productos.find(p => String(p.id) === id);
+      if(producto) agregarCarrito(producto.id);
+    }else{
+      const indice = carrito.findIndex(item => String(item.id) === id);
+      if(indice !== -1) cambiarCantidad(indice, -1);
+    }
+    return;
+  }
+
+  const sucursal = e.target.closest("[data-choose-store]");
+  if(sucursal && tiendas.some(tienda => tienda.id_tienda === sucursal.dataset.chooseStore)){
+    e.preventDefault();
+    seleccionarTienda(sucursal.dataset.chooseStore);
+    document.getElementById("catalogo").scrollIntoView({ block: "start" });
+    return;
+  }
+
+  const sugerencia = e.target.closest("[data-help-query]");
+  if(sugerencia){
+    responderAyuda(sugerencia.dataset.helpQuery);
     return;
   }
 
