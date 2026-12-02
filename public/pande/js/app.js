@@ -834,6 +834,19 @@ function obtenerTiendaCotizacion(){
   return tiendaSeleccionada || tiendas[0] || null;
 }
 
+function ajustarModoEntregaSucursal(){
+  const entrega = document.getElementById("tipo-entrega");
+  const domicilio = entrega.querySelector('option[value="domicilio"]');
+  const ofreceEnvio = obtenerTiendaCotizacion()?.delivery_ok === true;
+  const volverARecoger = !ofreceEnvio && entrega.value === "domicilio";
+  domicilio.disabled = !ofreceEnvio;
+  domicilio.hidden = !ofreceEnvio;
+  if(volverARecoger){
+    entrega.value = "pickup";
+    entrega.dispatchEvent(new Event("change"));
+  }
+}
+
 function crearClaveRuta(coordsCliente, tienda = obtenerTiendaCotizacion()){
   return [
     tienda ? tienda.id_tienda : "",
@@ -1567,6 +1580,8 @@ function actualizarVistaTienda(nota){
     checkoutTienda.value =
       tiendaSeleccionada.id_tienda;
   }
+
+  ajustarModoEntregaSucursal();
 
   if(specialOrderBtn){
     specialOrderBtn.setAttribute(
@@ -2428,6 +2443,7 @@ function abrirCheckout(){
     aviso.classList.add("hidden");
   }
 
+  ajustarModoEntregaSucursal();
   actualizarCotizacionEnvio();
   checkoutModal.classList.add("show");
 }
