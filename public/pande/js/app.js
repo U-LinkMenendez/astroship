@@ -16,6 +16,8 @@ let tiendas = [];
 let tiendaSeleccionada = null;
 let filtroCategoria = "";
 let filtroLinea = "";
+let mostrarCatalogoCompleto = false;
+const LIMITE_VITRINA = 8;
 const PRODUCTOS_PARA_COMPARTIR = new Set(["P01", "P02", "K01", "K02", "K03", "K04"]);
 
 let carrito = [];
@@ -1959,6 +1961,10 @@ function render(){
   }
   document.getElementById("clear-category").hidden = !filtroCategoria;
 
+  const mostrarMuestra = !mostrarCatalogoCompleto && !filtroCategoria && !filtroLinea &&
+    !busquedaProducto && productosVisibles.length > LIMITE_VITRINA;
+  document.getElementById("catalog-more").hidden = !mostrarMuestra;
+
   if(productosVisibles.length === 0){
     cont.innerHTML = `
       <div class="empty-products">
@@ -1968,13 +1974,10 @@ function render(){
     return;
   }
 
-  const productosDisponibles = productosVisibles.filter(p =>
-    p.disponible_en_tienda !== false
-  );
-
-  const productosAgotados = productosVisibles.filter(p =>
-    p.disponible_en_tienda === false
-  );
+  const disponibles = productosVisibles.filter(p => p.disponible_en_tienda !== false);
+  const agotados = productosVisibles.filter(p => p.disponible_en_tienda === false);
+  const productosDisponibles = mostrarMuestra ? disponibles.slice(0, LIMITE_VITRINA) : disponibles;
+  const productosAgotados = mostrarMuestra ? agotados.slice(0, LIMITE_VITRINA - productosDisponibles.length) : agotados;
 
   const categorias = {};
 
@@ -2502,6 +2505,11 @@ document.getElementById("header-search").addEventListener("click", () => {
   productSearch.focus({ preventScroll: true });
 });
 
+document.getElementById("show-all-products").addEventListener("click", () => {
+  mostrarCatalogoCompleto = true;
+  render();
+});
+
 const helpDialog = document.getElementById("help-dialog");
 const helpQuestion = document.getElementById("help-question");
 const helpAnswer = document.getElementById("help-answer");
@@ -2684,19 +2692,7 @@ window.addEventListener("scroll",()=>{
       categoriaActiva = current;
 
       links.forEach(link=>{
-        link.classList.remove("active");
-
-        const target =
-          link.getAttribute("data-target");
-
-        if(target === current){
-          link.classList.add("active");
-          link.scrollIntoView({
-            behavior: "auto",
-            inline: "center",
-            block: "nearest"
-          });
-        }
+        link.classList.toggle("active", link.dataset.target === current);
       });
 
     }

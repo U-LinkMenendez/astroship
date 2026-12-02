@@ -15,7 +15,7 @@
     rel="stylesheet"
     href="./css/styles.css?v=20261201-ficha"
   />
-  <link rel="stylesheet" href="./vitrina/estilos.css?v=20261201">
+  <link rel="stylesheet" href="./vitrina/estilos.css?v=20261201-scroll">
 </head>
 <body id="top">
   <svg xmlns="http://www.w3.org/2000/svg" class="icon-library" aria-hidden="true">
@@ -135,6 +135,9 @@
         <button class="selection-chip" id="clear-category" type="button" hidden>Quitar selección</button>
         <div class="category-nav" id="category-nav"></div>
         <div id="productos"></div>
+        <div class="catalog-more" id="catalog-more" hidden>
+          <button class="button outline" id="show-all-products" type="button">Ver todos los productos</button>
+        </div>
       </div>
     </section>
 
@@ -568,6 +571,6 @@
   <script
     src="./vendor/leaflet/leaflet.js?v=1.9.4"
   ></script>
-  <script src="./js/app.js?v=20261201-vitrina"></script>
+  <script src="./js/app.js?v=20261201-scroll"></script>
 </body>
 </html>
