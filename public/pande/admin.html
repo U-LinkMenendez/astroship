@@ -5,487 +5,113 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Pandé — Empleadas</title>
-  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
-  <style>
-    :root {
-      --cafe:#5c3b2e; --cafe-dark:#3d271e; --cafe-light:#8a5c47;
-      --cream:#f5f1ea; --cream2:#ede8df; --dark:#0d0d0d; --white:#fff;
-      --verde:#2e7d32; --azul:#1565c0; --naranja:#e65100;
-      --gris:#757575; --rojo:#b00020; --radius:14px;
-      --shadow:0 4px 20px rgba(0,0,0,.08);
-    }
-    * { margin:0; padding:0; box-sizing:border-box; }
-    body { font-family:'DM Sans',sans-serif; background:var(--cream); color:var(--dark); min-height:100vh; }
-    #login-screen { min-height:100vh; display:flex; align-items:center; justify-content:center; background:var(--dark); }
-    .login-box { background:var(--white); border-radius:24px; padding:48px 40px; width:100%; max-width:400px; text-align:center; box-shadow:0 20px 60px rgba(0,0,0,.4); }
-    .login-box h1 { font-family:'Playfair Display',serif; font-size:36px; color:var(--cafe); margin-bottom:6px; }
-    .login-box .sub { color:var(--gris); font-size:14px; margin-bottom:32px; }
-    .login-box input { width:100%; padding:14px 18px; border:2px solid var(--cream2); border-radius:var(--radius); font-size:15px; font-family:inherit; margin-bottom:16px; text-align:center; letter-spacing:2px; }
-    .login-box input:focus { outline:none; border-color:var(--cafe); }
-    .login-box button { width:100%; padding:14px; background:var(--cafe); color:white; border:none; border-radius:var(--radius); font-size:15px; font-weight:600; font-family:inherit; cursor:pointer; }
-    .login-error { color:var(--rojo); font-size:13px; margin-top:12px; display:none; }
-    #app { display:none; }
-    .topbar { background:var(--dark); padding:16px 24px; display:flex; align-items:center; justify-content:space-between; position:sticky; top:0; z-index:100; }
-    .topbar-brand { font-family:'Playfair Display',serif; color:white; font-size:22px; }
-    .topbar-brand span { color:var(--cafe-light); font-size:13px; font-family:'DM Sans',sans-serif; margin-left:8px; font-weight:400; }
-    .topbar-right { display:flex; align-items:center; gap:16px; }
-    .refresh-btn { background:rgba(255,255,255,.1); color:white; border:none; padding:8px 16px; border-radius:999px; font-size:13px; cursor:pointer; font-family:inherit; }
-    .logout-btn { background:none; color:rgba(255,255,255,.5); border:none; font-size:13px; cursor:pointer; font-family:inherit; }
-    .tabs { display:flex; gap:0; background:var(--white); border-bottom:2px solid var(--cream2); padding:0 24px; }
-    .tab { padding:16px 24px; font-size:14px; font-weight:600; color:var(--gris); cursor:pointer; border-bottom:3px solid transparent; margin-bottom:-2px; background:none; border-top:none; border-left:none; border-right:none; font-family:inherit; }
-    .tab.active { color:var(--cafe); border-bottom-color:var(--cafe); }
-    .content { padding:24px; max-width:1100px; margin:0 auto; }
-    .tab-panel { display:none; }
-    .tab-panel.active { display:block; }
-    .section-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:20px; }
-    .section-title { font-family:'Playfair Display',serif; font-size:26px; color:var(--cafe); }
-    .badge-count { background:var(--cafe); color:white; font-size:12px; font-weight:700; padding:4px 10px; border-radius:999px; margin-left:10px; }
-    .pedidos-grid { display:flex; flex-direction:column; gap:16px; }
-    .pedido-card { background:var(--white); border-radius:var(--radius); padding:20px 24px; box-shadow:var(--shadow); border-left:5px solid var(--cafe); }
-    .pedido-card.estatus-Nuevo { border-left-color:var(--azul); }
-    .pedido-card.estatus-Confirmado { border-left-color:var(--naranja); }
-    .pedido-card.estatus-Listo { border-left-color:var(--verde); }
-    .pedido-top { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; flex-wrap:wrap; }
-    .pedido-id { font-size:12px; color:var(--gris); font-weight:500; margin-bottom:4px; }
-    .pedido-cliente { font-size:18px; font-weight:700; color:var(--cafe-dark); }
-    .pedido-meta { font-size:13px; color:var(--gris); margin-top:2px; }
-    .pedido-total { font-size:22px; font-weight:700; color:var(--cafe); white-space:nowrap; }
-    .pedido-productos { margin-top:12px; padding:12px 14px; background:var(--cream); border-radius:10px; font-size:14px; line-height:1.7; color:var(--cafe-dark); }
-    .pedido-entrega { margin-top:12px; padding:12px 14px; background:#eef7f8; border:1px solid #cfe5e7; border-radius:10px; color:var(--cafe-dark); font-size:13px; line-height:1.55; }
-    .pedido-entrega-title { margin-bottom:6px; color:#007f86; font-size:12px; font-weight:800; text-transform:uppercase; }
-    .pedido-entrega a { display:inline-block; margin-top:7px; color:#007f86; font-weight:800; }
-    .pago-alerta, .pago-ok { margin-top:12px; padding:10px 12px; border-radius:10px; font-size:13px; font-weight:600; }
-    .pago-alerta { background:#fff8e1; color:#8a5c00; }
-    .pago-ok { background:#e8f5e9; color:var(--verde); }
-    .pedido-actions { margin-top:16px; display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
-    .estatus-badge { padding:5px 12px; border-radius:999px; font-size:12px; font-weight:700; letter-spacing:.5px; }
-    .badge-Nuevo { background:#e3f0ff; color:var(--azul); }
-    .badge-Confirmado { background:#fff3e0; color:var(--naranja); }
-    .badge-Listo { background:#e8f5e9; color:var(--verde); }
-    .btn-accion { padding:8px 16px; border-radius:999px; font-size:13px; font-weight:600; cursor:pointer; border:none; font-family:inherit; }
-    .btn-confirmado { background:#fff3e0; color:var(--naranja); }
-    .btn-listo { background:#e8f5e9; color:var(--verde); }
-    .btn-entregado { background:#f5f5f5; color:var(--gris); }
-    .btn-pago { background:#e8f5e9; color:var(--verde); }
-    .btn-cancelar { background:#fce4e8; color:var(--rojo); }
-    .catalogo-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(280px,1fr)); gap:14px; }
-    .categoria-stock { font-family:'Playfair Display',serif; color:var(--cafe); margin:24px 0 12px; font-size:20px; }
-    .producto-card { background:var(--white); border-radius:var(--radius); padding:16px 18px; box-shadow:var(--shadow); display:flex; align-items:center; justify-content:space-between; gap:12px; }
-    .producto-nombre { font-size:14px; font-weight:600; color:var(--cafe-dark); margin-bottom:4px; }
-    .producto-meta { font-size:12px; color:var(--gris); }
-    .producto-precio { font-weight:700; color:var(--cafe); }
-    .toggle-wrap { display:flex; flex-direction:column; align-items:center; gap:4px; flex-shrink:0; }
-    .toggle { position:relative; width:44px; height:24px; }
-    .toggle input { opacity:0; width:0; height:0; }
-    .toggle-slider { position:absolute; inset:0; background:#ccc; border-radius:999px; cursor:pointer; transition:.3s; }
-    .toggle-slider:before { content:""; position:absolute; width:18px; height:18px; left:3px; bottom:3px; background:white; border-radius:50%; transition:.3s; }
-    .toggle input:checked + .toggle-slider { background:var(--verde); }
-    .toggle input:checked + .toggle-slider:before { transform:translateX(20px); }
-    .toggle-label { font-size:10px; font-weight:700; color:var(--gris); }
-    .inventory-status { margin-bottom:20px; padding:18px 20px; border-radius:var(--radius); border:1px solid #e0d6c9; background:var(--white); box-shadow:var(--shadow); }
-    .inventory-status.open { border-left:5px solid var(--verde); background:#f6fbf6; }
-    .inventory-status.pending { border-left:5px solid var(--naranja); background:#fffaf5; }
-    .inventory-status h3 { color:var(--cafe-dark); font-size:16px; margin-bottom:6px; }
-    .inventory-status p { color:var(--gris); font-size:13px; line-height:1.55; }
-    .review-box { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:12px; align-items:end; margin-top:14px; }
-    .review-box textarea { width:100%; min-height:66px; resize:vertical; padding:11px 12px; border:1px solid #d8cec2; border-radius:10px; font:inherit; }
-    .primary-btn { background:var(--cafe); color:white; border:none; padding:11px 16px; border-radius:999px; font-size:13px; font-weight:700; cursor:pointer; font-family:inherit; }
-    .primary-btn:disabled { opacity:.55; cursor:not-allowed; }
-    .inventory-activity { margin:0 0 20px; display:grid; gap:10px; }
-    .activity-item { padding:12px 14px; border-radius:10px; background:#fff; border:1px solid #e5ddd3; font-size:13px; line-height:1.45; }
-    .activity-item strong { color:var(--cafe-dark); }
-    .activity-item.incident { border-left:4px solid var(--naranja); background:#fffaf5; }
-    .stock-current { text-align:right; font-size:12px; color:var(--gris); }
-    .stock-current strong { display:block; font-size:22px; color:var(--cafe-dark); }
-    .report-btn { margin-top:7px; padding:7px 10px; border-radius:999px; border:1px solid #d39b71; background:#fff7f0; color:#8b4b1e; font:inherit; font-size:12px; font-weight:700; cursor:pointer; }
-    .modal-overlay { position:fixed; inset:0; z-index:10000; display:none; align-items:center; justify-content:center; padding:20px; background:rgba(13,13,13,.65); }
-    .modal-overlay.show { display:flex; }
-    .modal-card { width:100%; max-width:470px; background:white; border-radius:20px; padding:26px; box-shadow:0 22px 70px rgba(0,0,0,.3); }
-    .modal-card h2 { font-family:'Playfair Display',serif; color:var(--cafe); margin-bottom:8px; }
-    .modal-card > p { color:var(--gris); font-size:13px; line-height:1.5; margin-bottom:18px; }
-    .modal-field { display:block; margin-bottom:14px; color:var(--cafe-dark); font-size:13px; font-weight:700; }
-    .modal-field input, .modal-field textarea { width:100%; margin-top:6px; padding:11px 12px; border:1px solid #d8cec2; border-radius:10px; font:inherit; }
-    .modal-field textarea { min-height:82px; resize:vertical; }
-    .modal-actions { display:flex; justify-content:flex-end; gap:10px; margin-top:18px; }
-    .secondary-btn { background:#eee8df; color:var(--cafe-dark); border:none; padding:11px 16px; border-radius:999px; font:inherit; font-size:13px; font-weight:700; cursor:pointer; }
-    .empty-state, .loading { text-align:center; padding:60px 20px; color:var(--gris); }
-    .toast { position:fixed; bottom:24px; right:24px; background:var(--cafe-dark); color:white; padding:14px 20px; border-radius:var(--radius); font-size:14px; font-weight:500; box-shadow:0 8px 24px rgba(0,0,0,.2); opacity:0; transform:translateY(10px); transition:.3s; z-index:9999; pointer-events:none; }
-    .toast.show { opacity:1; transform:translateY(0); }
-    @media (max-width:600px) {
-      .content { padding:16px; }
-      .login-box { padding:36px 24px; }
-      .topbar { padding:14px 16px; }
-      .tabs { padding:0 16px; }
-      .tab { padding:14px 16px; font-size:13px; }
-      .pedido-card { padding:16px; }
-      .section-header { align-items:flex-start; gap:12px; }
-      .review-box { grid-template-columns:1fr; }
-      .review-box .primary-btn { width:100%; }
-      .producto-card { align-items:flex-start; }
-    }
-    @media (max-width:480px) {
-      .topbar { padding:12px 16px; }
-      .topbar-brand span { display:none; }
-      .refresh-btn { padding:6px 10px; font-size:12px; }
-      .logout-btn { font-size:12px; }
-    }
-
-@media (max-width: 700px) {
-  .topbar {
-    padding: 10px 14px;
-    gap: 10px;
-  }
-
-  .topbar-brand {
-    font-size: 20px;
-    min-width: 0;
-  }
-
-  .topbar-brand span {
-    display: none;
-  }
-
-  .topbar-right {
-    gap: 8px;
-    flex-shrink: 0;
-  }
-
-  .refresh-btn {
-    padding: 7px 10px;
-    font-size: 12px;
-  }
-
-  .logout-btn {
-    font-size: 12px;
-  }
-
-  .tabs {
-    position: sticky;
-    top: 56px;
-    z-index: 90;
-    overflow-x: auto;
-    scrollbar-width: none;
-    padding: 0 12px;
-  }
-
-  .tabs::-webkit-scrollbar {
-    display: none;
-  }
-
-  .tab {
-    padding: 12px 14px;
-    font-size: 13px;
-    white-space: nowrap;
-  }
-
-  .content {
-    padding: 14px;
-  }
-
-  .section-title {
-    font-size: 24px;
-  }
-}
-
-html,
-body {
-  width: 100%;
-  max-width: 100%;
-  overflow-x: hidden;
-}
-
-#app {
-  width: 100%;
-  max-width: 100vw;
-  overflow-x: hidden;
-}
-
-@media (max-width: 700px) {
-  .topbar {
-    position: sticky;
-    top: 0;
-    z-index: 120;
-    width: 100%;
-    max-width: 100vw;
-    min-height: 60px;
-    padding: 10px 14px;
-    gap: 8px;
-    overflow: hidden;
-  }
-
-  .topbar-brand {
-    flex: 1;
-    min-width: 0;
-    font-size: 20px;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .topbar-brand span {
-    display: none;
-  }
-
-  .topbar-right {
-    flex-shrink: 0;
-    gap: 8px;
-  }
-
-  .refresh-btn {
-    padding: 7px 10px;
-    font-size: 12px;
-  }
-
-  .logout-btn {
-    font-size: 12px;
-    white-space: nowrap;
-  }
-
-  .tabs {
-    position: sticky;
-    top: 60px;
-    z-index: 110;
-    width: 100%;
-    max-width: 100vw;
-    overflow-x: auto;
-    scrollbar-width: none;
-    padding: 0 12px;
-    background: var(--white);
-    border-top: none;
-  }
-
-  .tabs::-webkit-scrollbar {
-    display: none;
-  }
-
-  .tab {
-    padding: 12px 14px;
-    font-size: 13px;
-    white-space: nowrap;
-    flex-shrink: 0;
-  }
-
-  .content {
-    padding: 14px;
-    width: 100%;
-    max-width: 100%;
-    overflow-x: hidden;
-  }
-}
-
-/* AJUSTE FINAL MOVIL: layout movil estable */
-html,
-body {
-  width: 100%;
-  max-width: 100%;
-  overflow-x: clip;
-}
-
-@media (max-width: 700px) {
-  body {
-    overflow-x: clip;
-  }
-
-  #app {
-    width: 100%;
-    max-width: 100%;
-    overflow-x: clip;
-    padding-top: 112px;
-  }
-
-  .topbar {
-    position: fixed;
-    top: 0;
-    left: 0;
-    z-index: 300;
-    width: 100%;
-    height: 60px;
-    padding: 10px 14px;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 8px;
-    overflow: hidden;
-  }
-
-  .topbar-brand {
-    min-width: 0;
-    font-size: 20px;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .topbar-brand span {
-    display: none;
-  }
-
-  .topbar-right {
-    min-width: 0;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-
-  .refresh-btn {
-    padding: 7px 10px;
-    font-size: 16px;
-  }
-
-  .logout-btn {
-    font-size: 16px;
-    white-space: nowrap;
-  }
-
-  .tabs {
-    position: fixed;
-    top: 60px;
-    left: 0;
-    z-index: 290;
-    width: 100%;
-    height: 52px;
-    padding: 0 12px;
-    display: flex;
-    overflow-x: auto;
-    overflow-y: hidden;
-    background: var(--white);
-    scrollbar-width: none;
-  }
-
-  .tabs::-webkit-scrollbar {
-    display: none;
-  }
-
-  .tab {
-    flex: 0 0 auto;
-    padding: 12px 14px;
-    font-size: 16px;
-    white-space: nowrap;
-  }
-
-  .content {
-    width: 100%;
-    max-width: 100%;
-    overflow-x: clip;
-    padding: 14px;
-  }
-
-  .pedidos-grid,
-  .catalogo-grid {
-    width: 100%;
-    max-width: 100%;
-    overflow-x: clip;
-  }
-
-  .pedido-card,
-  .producto-card,
-  .form-card {
-    width: 100%;
-    max-width: 100%;
-  }
-
-  .matrix-wrap {
-    width: 100%;
-    max-width: 100%;
-    overflow-x: auto;
-    overflow-y: visible;
-    -webkit-overflow-scrolling: touch;
-  }
-
-  .matrix-table {
-    min-width: 760px;
-    max-width: none;
-  }
-
-  .matrix-table th,
-  .matrix-table td {
-    max-width: none;
-  }
-
-  .matrix-table th:first-child,
-  .matrix-table td:first-child {
-    position: static;
-    max-width: none;
-  }
-
-  input,
-  select,
-  textarea,
-  button {
-    font-size: 16px;
-  }
-}
-    
-    .avisos-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(285px,1fr)); gap:14px; }
-    .aviso-card { padding:18px; border:1px solid #e5ddd4; border-radius:16px; background:#fff; box-shadow:0 8px 24px rgba(45,29,20,.06); }
-    .aviso-card h3 { margin:8px 0 5px; color:var(--cafe); font-size:17px; }
-    .aviso-card p { margin:4px 0; color:var(--gris); font-size:13px; line-height:1.45; }
-    .aviso-badge { display:inline-flex; padding:5px 9px; border-radius:999px; background:#eee8e2; color:var(--cafe); font-size:11px; font-weight:800; }
-    .aviso-badge.listo { background:#e4f5e8; color:#1f6d32; }
-    .aviso-badge.enviado { background:#e7edf7; color:#2e4f7d; }
-    .aviso-actions { display:flex; gap:8px; flex-wrap:wrap; margin-top:13px; }
-    .aviso-actions a, .aviso-actions button { min-height:38px; padding:0 12px; border:0; border-radius:10px; font:inherit; font-size:12px; font-weight:800; text-decoration:none; cursor:pointer; }
-    .aviso-actions a { display:inline-flex; align-items:center; background:#25d366; color:#083e1e; }
-    .aviso-actions button { background:var(--cafe); color:#fff; }
-  </style>
+  <link rel="stylesheet" href="./css/panel.css?v=20261202-turnos">
 </head>
 <body>
 <div id="login-screen">
   <div class="login-box">
-    <h1>Pandé</h1>
-    <div class="sub">Panel de empleadas</div>
-    <input type="password" id="token-input" placeholder="Token de acceso" autocomplete="off" />
-    <button onclick="iniciarSesion()">Entrar</button>
-    <div class="login-error" id="login-error">Token incorrecto</div>
+    <img class="login-logo" src="./vitrina/logo-pande.webp" alt="Pandé">
+    <h1>Punto de venta</h1>
+    <label class="field" for="token-input">Contraseña de acceso
+      <input type="password" id="token-input" autocomplete="current-password">
+    </label>
+    <button class="primary-btn" type="button" id="login-entrar" onclick="iniciarSesion()">Iniciar sesión</button>
+    <div class="login-error" id="login-error" role="alert"></div>
   </div>
 </div>
 <div id="app">
   <div class="topbar">
-    <div class="topbar-brand">Pandé <span>Empleadas</span></div>
+    <div class="topbar-brand">
+      <img class="topbar-logo" src="./vitrina/logo-pande.webp" alt="Pandé">
+      <span id="panel-contexto">Punto de venta</span>
+    </div>
     <div class="topbar-right">
-      <button class="refresh-btn" onclick="recargarTodo()">Actualizar</button>
-      <button class="logout-btn" onclick="cerrarSesion()">Salir</button>
+      <button class="refresh-btn" type="button" onclick="recargarTodo()">Actualizar</button>
+      <button class="logout-btn" id="salir-tienda" type="button">Salir</button>
     </div>
   </div>
-  <div class="tabs">
+  <div class="panel-layout" id="layout-tienda">
+  <nav class="tabs tabs-tienda" id="navegacion-tienda" aria-label="Secciones del panel">
     <button class="tab active" onclick="cambiarTab('pedidos')" id="tab-pedidos">
-      Pedidos activos <span class="badge-count" id="badge-pedidos">0</span>
+      Pedidos <span class="badge-count" id="badge-pedidos">0</span>
     </button>
-    <button class="tab" onclick="cambiarTab('stock')" id="tab-stock">Stock</button>
+    <button class="tab" onclick="cambiarTab('stock')" id="tab-stock">Inventario</button>
+    <button class="tab" onclick="cambiarTab('historial')" id="tab-historial">Historial</button>
     <button class="tab" onclick="cambiarTab('avisos')" id="tab-avisos">
       Avisos <span class="badge-count" id="badge-avisos">0</span>
     </button>
-  </div>
-  <div class="content">
+  </nav>
+  <main class="content">
     <div class="tab-panel active" id="panel-pedidos">
-      <div class="section-header"><div class="section-title">Pedidos activos</div></div>
+      <div class="section-header"><h1 class="section-title">Pedidos activos</h1></div>
       <div id="pedidos-lista"><div class="loading">Cargando pedidos...</div></div>
+    </div>
+    <div class="tab-panel" id="panel-historial">
+      <div class="section-header">
+        <h1 class="section-title">Historial de pedidos</h1>
+        <div class="history-controls" role="group" aria-label="Período del historial"><button class="segment" type="button" data-historial-dias="7" aria-pressed="true">7 días</button><button class="segment" type="button" data-historial-dias="15" aria-pressed="false">15 días</button><button class="segment" type="button" data-historial-dias="30" aria-pressed="false">30 días</button><button class="segment" type="button" data-historial-dias="60" aria-pressed="false">60 días</button></div>
+      </div>
+      <div id="historial-lista"><div class="loading">Cargando historial…</div></div>
     </div>
     <div class="tab-panel" id="panel-stock">
       <div class="section-header">
         <div>
-          <div class="section-title" id="inventario-titulo">Inventario de apertura</div>
-          <p id="inventario-instruccion">Captura la cantidad exacta de todos los productos al iniciar el día.</p>
+          <p class="conteo-contexto" id="conteo-contexto" hidden></p>
+          <h1 class="section-title" id="inventario-titulo" tabindex="-1">Existencias de la sucursal</h1>
+          <p id="inventario-instruccion"></p>
         </div>
-        <button class="primary-btn" id="inventario-accion" onclick="guardarInventarioDiario()">Confirmar inventario</button>
       </div>
-      <div id="inventario-estado" class="inventory-status pending">
-        <h3>Consultando la apertura de hoy…</h3>
+      <form id="conteo-form" hidden novalidate>
+        <div class="conteo-herramientas">
+          <label class="field" for="conteo-busqueda">Buscar producto
+            <input id="conteo-busqueda" type="search" placeholder="Nombre o SKU" autocomplete="off">
+          </label>
+          <button class="secondary-btn" id="conteo-pendientes" type="button" aria-pressed="false">Solo pendientes</button>
+        </div>
+        <div id="conteo-lista"></div>
+        <p class="lane-empty" id="conteo-vacio" hidden></p>
+        <div class="conteo-pie">
+          <div class="conteo-avance">
+            <label for="conteo-progreso" id="conteo-avance-texto" aria-live="polite"></label>
+            <progress id="conteo-progreso" max="1" value="0"></progress>
+          </div>
+          <button class="primary-btn" id="conteo-guardar" type="submit">Guardar y continuar</button>
+          <p class="form-note" id="conteo-mensaje" role="status" hidden></p>
+        </div>
+      </form>
+      <div id="inventario-consulta">
+        <details class="form-card conteos-consulta" id="conteos-hoy">
+          <summary>Conteos de hoy</summary>
+          <div class="inventory-activity" id="inventario-actividad"></div>
+        </details>
+        <div id="catalogo-lista"><div class="loading">Cargando existencias…</div></div>
       </div>
-      <div id="inventario-actividad" class="inventory-activity"></div>
-      <div id="catalogo-lista"><div class="loading">Cargando stock...</div></div>
     </div>
     <div class="tab-panel" id="panel-avisos">
       <div class="section-header">
         <div>
-          <div class="section-title">Avisos de reposici&oacute;n</div>
-          <p>Esta lista contiene solamente solicitudes de tu sucursal.</p>
+          <h1 class="section-title">Avisos de reposici&oacute;n</h1>
+          <p>Los clientes solicitan un aviso cuando un producto se agota. Cuando vuelve a haber existencias en tu sucursal, el aviso pasa a Listos para contactar.</p>
         </div>
         <button class="refresh-btn" onclick="cargarAvisosReposicion()">Actualizar</button>
       </div>
       <div id="avisos-lista"><div class="loading">Cargando avisos...</div></div>
     </div>
+  </main>
   </div>
 </div>
+<dialog class="panel-dialog" id="motivos-dialog" aria-labelledby="motivos-titulo">
+  <form class="dialog-section" id="motivos-form">
+    <div class="dialog-heading">
+      <h2 id="motivos-titulo">Diferencias del conteo</h2>
+      <button class="secondary-btn" id="volver-conteo" type="button">Volver al conteo</button>
+    </div>
+    <p class="form-note">Elige un motivo para cada producto con diferencia.</p>
+    <div id="motivos-lista" class="motivos-lista"></div>
+    <p class="form-note" id="motivos-mensaje" role="status" hidden></p>
+    <div class="modal-actions"><button class="primary-btn" id="motivos-guardar" type="submit">Guardar con motivos</button></div>
+  </form>
+</dialog>
 <div class="modal-overlay" id="incidencia-modal" role="dialog" aria-modal="true" aria-labelledby="incidencia-titulo">
   <div class="modal-card">
     <h2 id="incidencia-titulo">Reportar diferencia</h2>
@@ -503,8 +129,12 @@ body {
       <input id="incidencia-observada" type="number" min="0" step="1" inputmode="numeric" />
     </label>
     <label class="modal-field">
-      Explicación breve
-      <textarea id="incidencia-observaciones" placeholder="Ejemplo: una pieza dañada o diferencia al contar"></textarea>
+      Motivo de la diferencia
+      <select id="incidencia-motivo" aria-label="Motivo de la diferencia"></select>
+    </label>
+    <label class="modal-field" id="incidencia-explicacion" hidden>
+      Explica el motivo
+      <textarea id="incidencia-observaciones" maxlength="500"></textarea>
     </label>
     <div class="modal-actions">
       <button class="secondary-btn" onclick="cerrarReporteInconsistencia()">Cancelar</button>
@@ -512,7 +142,8 @@ body {
     </div>
   </div>
 </div>
-<div class="toast" id="toast"></div>
+<div class="toast" id="toast" role="status"></div>
+<script src="./js/panel.js?v=20261202-turnos"></script>
 <script>
   const SCRIPT_URL =
     "https://script.google.com/macros/s/AKfycbwGxnv1CbQvLTF9fnQwa3kg6aICwHLWM4n05kGT6x5P7Osjt16-BIe2_AXZ0L-5MmR0/exec";
@@ -522,8 +153,100 @@ body {
   let INVENTARIO = [];
   let CATALOGO = [];
   let ESTADO_INVENTARIO = null;
+  let versionExistencias = "";
+  let firmasExistencias = new Map();
   let PRODUCTO_INCIDENCIA = null;
   let AVISOS_REPOSICION = [];
+  let historialDias = 7;
+  let historialMostrado = 0;
+  let revisionHistorial = 0;
+  let revisionPedidos = 0;
+  let revisionSesion = 0;
+  let revisionInventario = 0;
+  let pedidosCargados = false;
+  let borradorConteo = null;
+  let guardandoConteo = false;
+  let cerrandoTurno = false;
+  let temporizadorToast;
+
+  const formularioConteo = document.getElementById("conteo-form");
+  const busquedaConteo = document.getElementById("conteo-busqueda");
+  const filtroConteo = document.getElementById("conteo-pendientes");
+  const listaConteo = document.getElementById("conteo-lista");
+  const guardarConteo = document.getElementById("conteo-guardar");
+  const salirTienda = document.getElementById("salir-tienda");
+  const mensajeConteo = document.getElementById("conteo-mensaje");
+  const claveBorrador = "pande_borrador_conteo";
+  const dialogoMotivos = document.getElementById("motivos-dialog");
+  const listaMotivos = document.getElementById("motivos-lista");
+  const guardarMotivos = document.getElementById("motivos-guardar");
+  const volverAlConteo = document.getElementById("volver-conteo");
+  const selectIncidencia = document.getElementById("incidencia-motivo");
+
+  salirTienda.addEventListener("click", iniciarOFinalizarTurno);
+  volverAlConteo.addEventListener("click", () => dialogoMotivos.close());
+  dialogoMotivos.addEventListener("cancel", evento => {
+    if(guardandoConteo) evento.preventDefault();
+  });
+  document.getElementById("motivos-form").addEventListener("submit", registrarConteo);
+  listaMotivos.addEventListener("change", evento => {
+    if(evento.target.matches("select")) alternarExplicacion(evento.target);
+  });
+  document.getElementById("incidencia-observada").addEventListener("input", actualizarOpcionesIncidencia);
+  selectIncidencia.addEventListener("change", () => {
+    document.getElementById("incidencia-explicacion").hidden = selectIncidencia.value !== "otro";
+  });
+
+  busquedaConteo.addEventListener("input", filtrarConteo);
+  busquedaConteo.addEventListener("keydown", evento => {
+    if(evento.key === "Enter") evento.preventDefault();
+  });
+  filtroConteo.addEventListener("click", () => {
+    filtroConteo.setAttribute("aria-pressed", String(filtroConteo.getAttribute("aria-pressed") !== "true"));
+    filtrarConteo();
+  });
+  listaConteo.addEventListener("input", evento => {
+    const input = evento.target;
+    const id = input.dataset.conteoId;
+    borradorConteo.valores.set(id, { valor: input.value, firma: firmasExistencias.get(id) || "" });
+    conservarBorradorConteo();
+    actualizarAvanceConteo();
+    mostrarMensajeConteo("");
+  });
+  listaConteo.addEventListener("focusout", () => requestAnimationFrame(filtrarConteo));
+  listaConteo.addEventListener("keydown", evento => {
+    if(evento.key !== "Enter" || guardandoConteo) return;
+    evento.preventDefault();
+    const visibles = Array.from(listaConteo.querySelectorAll("[data-conteo-id]")).filter(input => !input.closest("[hidden]"));
+    const siguiente = visibles[visibles.indexOf(evento.target) + 1] || guardarConteo;
+    siguiente.focus();
+  });
+  formularioConteo.addEventListener("submit", registrarConteo);
+  document.getElementById("catalogo-lista").addEventListener("click", evento => {
+    const boton = evento.target.closest("[data-reportar-producto]");
+    if(boton) abrirReporteInconsistencia(boton.dataset.reportarProducto);
+  });
+
+  document.querySelector(".history-controls").addEventListener("click", evento => {
+    const boton = evento.target.closest("[data-historial-dias]");
+    const dias = Number(boton?.dataset.historialDias);
+    if(!boton || dias === historialDias) return;
+    historialDias = dias;
+    document.querySelectorAll("[data-historial-dias]").forEach(opcion =>
+      opcion.setAttribute("aria-pressed", String(opcion === boton)));
+    cargarHistorial();
+  });
+  document.getElementById("pedidos-lista").addEventListener("click", evento => {
+    const boton = evento.target.closest("[data-accion-pedido]");
+    if(!boton) return;
+    const id = boton.dataset.pedidoId;
+    if(boton.dataset.accionPedido === "pago") aprobarPago(id);
+    else avanzarEstatus(id, boton.dataset.accionPedido);
+  });
+  document.getElementById("avisos-lista").addEventListener("click", evento => {
+    const boton = evento.target.closest("[data-aviso-enviado]");
+    if(boton) marcarAvisoEnviado(boton.dataset.avisoEnviado);
+  });
   
    const SIGUIENTE_ESTATUS = {
     "Nuevo": "Confirmado",
@@ -546,49 +269,38 @@ body {
 
   async function iniciarSesion(){
     const input = document.getElementById("token-input");
-    TOKEN = input.value.trim();
-
-    if(!TOKEN){
-      mostrarError("Ingresa el token");
+    const boton = document.getElementById("login-entrar");
+    const token = input.value.trim();
+    if(boton.disabled) return;
+    if(!token){
+      mostrarError("Ingresa tu contraseña");
       return;
     }
-
+    const sesion = ++revisionSesion;
+    boton.disabled = true;
+    boton.textContent = "Comprobando el turno…";
     try {
-      const res = await fetch(
-        `${SCRIPT_URL}?action=getPedidosPendientes&token=${TOKEN}`
-      );
-      const data = await res.json();
-
-         if(data.ok){
-
-        SESION = data.sesion || null;
-
-        sessionStorage.setItem("pande_empleadas_token", TOKEN);
-
-        document.getElementById("login-screen").style.display = "none";
-        document.getElementById("app").style.display = "block";
-        window.scrollTo(0, 0);
-        actualizarTituloAdmin();
-
-        pintarPedidos(data.pedidos || []);
-        await cargarCatalogo();
-        cargarAvisosReposicion();
-
-        if(ESTADO_INVENTARIO && ESTADO_INVENTARIO.apertura_hoy){
-          cambiarTab("pedidos");
-          toast("Inventario abierto. Puedes continuar con la operación");
-        }else{
-          cambiarTab("stock");
-          toast("Confirma el inventario de apertura antes de comenzar");
-        }
-           
-      }else{
-        mostrarError("Token incorrecto");
-        TOKEN = "";
+      const data = await consultarInventario(token);
+      if(sesion !== revisionSesion) return;
+      TOKEN = token;
+      SESION = data.sesion;
+      sessionStorage.setItem("pande_empleadas_token", token);
+      input.value = "";
+      document.getElementById("toast").classList.remove("show");
+      document.getElementById("login-error").style.display = "none";
+      document.getElementById("login-screen").style.display = "none";
+      document.getElementById("app").style.display = "block";
+      aplicarInventario(data);
+      if(conteoPendiente()) {
+        document.getElementById("inventario-titulo").focus();
+      } else {
+        abrirOperacion();
       }
-    }catch(err){
-      mostrarError("Error de conexion");
-      TOKEN = "";
+    } catch(error) {
+      if(sesion === revisionSesion) mostrarError(error.message || "Error de conexión");
+    } finally {
+      boton.disabled = false;
+      boton.textContent = "Iniciar sesión";
     }
   }
 
@@ -612,133 +324,114 @@ body {
     setTimeout(() => el.style.display = "none", 3000);
   }
 
+  function iniciarOFinalizarTurno(){
+    if(guardandoConteo) return;
+    if(!cerrandoTurno && (!ESTADO_INVENTARIO?.puede_cerrar_turno || !CATALOGO.length)){
+      cerrarSesion();
+      return;
+    }
+    cerrandoTurno = !cerrandoTurno;
+    pintarInventario();
+    if(cerrandoTurno) document.getElementById("inventario-titulo").focus();
+    else abrirOperacion();
+  }
+
   function cerrarSesion(){
+    if(guardandoConteo) return;
     sessionStorage.removeItem("pande_empleadas_token");
     TOKEN = "";
+    SESION = null;
+    ESTADO_INVENTARIO = null;
+    borradorConteo = null;
+    cerrandoTurno = false;
+    revisionSesion++;
+    revisionInventario++;
+    revisionHistorial++;
+    revisionPedidos++;
+    pedidosCargados = false;
+    historialMostrado = 0;
+    cerrarReporteInconsistencia();
+    document.getElementById("pedidos-lista").innerHTML = '<div class="loading">Cargando pedidos…</div>';
+    document.getElementById("historial-lista").innerHTML = '<div class="loading">Cargando historial…</div>';
     document.getElementById("login-screen").style.display = "flex";
     document.getElementById("app").style.display = "none";
     document.getElementById("token-input").value = "";
   }
 
   function cambiarTab(tab){
+    if(conteoPendiente() && tab !== "stock") return;
     document.querySelectorAll(".tab")
-      .forEach(t => t.classList.remove("active"));
+      .forEach(t => {
+        t.classList.remove("active");
+        t.removeAttribute("aria-current");
+      });
     document.querySelectorAll(".tab-panel")
       .forEach(p => p.classList.remove("active"));
-    document.getElementById(`tab-${tab}`).classList.add("active");
+    const opcion = document.getElementById(`tab-${tab}`);
+    opcion.classList.add("active");
+    opcion.setAttribute("aria-current", "page");
     document.getElementById(`panel-${tab}`).classList.add("active");
+    window.scrollTo(0, 0);
     if(tab === "avisos") cargarAvisosReposicion();
+    if(tab === "historial") cargarHistorial();
+  }
+
+  function abrirOperacion(){
+    cambiarTab("pedidos");
+    cargarPedidos();
+    cargarAvisosReposicion();
   }
 
   function pintarPedidos(pedidos){
-    const lista = document.getElementById("pedidos-lista");
+    pedidosCargados = true;
     document.getElementById("badge-pedidos").textContent = pedidos.length;
+    document.getElementById("pedidos-lista").innerHTML = PanelPande.pedidosHTML(pedidos, accionesPedidoTienda);
+  }
 
-    if(pedidos.length === 0){
-      lista.innerHTML = `
-        <div class="empty-state">
-          <p>No hay pedidos activos</p>
-        </div>
-      `;
-      return;
+  function accionesPedidoTienda(pedido, pago){
+    if(SESION?.rol === "master"){
+      return pago.requiereAutorizacion ? [{ accion: "pago", etiqueta: "Autorizar transferencia" }] : [];
     }
-
-    lista.innerHTML = "";
-    const div = document.createElement("div");
-    div.className = "pedidos-grid";
-
-    pedidos.forEach(p => {
-      div.innerHTML += renderPedido(p);
-    });
-
-    lista.appendChild(div);
+    const siguiente = SIGUIENTE_ESTATUS[pedido.estatus_pedido || "Nuevo"];
+    if(!siguiente || (siguiente === "Entregado" && pago.requiereAutorizacion)) return [];
+    return [{ accion: siguiente, etiqueta: LABEL_SIGUIENTE[pedido.estatus_pedido || "Nuevo"] }];
   }
 
   async function cargarHistorial(){
-
-    const lista =
-      document.getElementById("historial-lista");
-
-    if(!lista) return;
-
-    lista.innerHTML =
-      '<div class="loading">Cargando historial...</div>';
-
+    if(!TOKEN) return;
+    const destino = document.getElementById("historial-lista");
+    const consulta = ++revisionHistorial;
+    const dias = historialDias;
+    if(historialMostrado !== dias) destino.innerHTML = '<div class="loading">Cargando historial…</div>';
     try{
-      const res = await fetch(
-        `${SCRIPT_URL}?action=getHistorial7Dias&token=${TOKEN}`
-      );
-
+      const args = new URLSearchParams({ action: "getHistorialOperativo", token: TOKEN, dias });
+      const res = await fetch(`${SCRIPT_URL}?${args}`);
       const data = await res.json();
-
-      if(!data.ok){
-        lista.innerHTML =
-          '<div class="empty-state"><p>Error cargando historial</p></div>';
-        return;
+      if(consulta !== revisionHistorial) return;
+      if(!data.ok) throw new Error(data.error);
+      historialMostrado = dias;
+      destino.innerHTML = PanelPande.pedidosHTML(data.pedidos || [], null, true);
+    }catch(_){
+      if(consulta === revisionHistorial && historialMostrado !== dias){
+        destino.innerHTML = '<div class="empty-state"><p>No se pudo cargar el historial.</p></div>';
       }
-
-      pintarHistorial(data.pedidos || []);
-
-    }catch(err){
-      lista.innerHTML =
-        '<div class="empty-state"><p>Error de conexion</p></div>';
     }
   }
 
-  function pintarHistorial(pedidos){
-
-    const lista =
-      document.getElementById("historial-lista");
-
-    if(pedidos.length === 0){
-      lista.innerHTML =
-        '<div class="empty-state"><p>Sin pedidos recientes</p></div>';
-      return;
-    }
-
-    const div = document.createElement("div");
-    div.className = "pedidos-grid";
-
-    pedidos.forEach(p => {
-      div.innerHTML += renderPedido(p);
-    });
-
-    lista.innerHTML = "";
-    lista.appendChild(div);
-  }
-  
   async function cargarPedidos(){
-    const lista = document.getElementById("pedidos-lista");
-    lista.innerHTML = '<div class="loading">Cargando pedidos...</div>';
-
+    if(!TOKEN) return;
+    const consulta = ++revisionPedidos;
     try{
-      const res = await fetch(
-        `${SCRIPT_URL}?action=getPedidosPendientes&token=${TOKEN}`
-      );
+      const res = await fetch(`${SCRIPT_URL}?action=getPedidosPendientes&token=${encodeURIComponent(TOKEN)}`);
       const data = await res.json();
-
-      if(!data.ok){
-        lista.innerHTML =
-          '<div class="empty-state"><p>Error cargando pedidos</p></div>';
-        return;
-      }
-
+      if(consulta !== revisionPedidos) return;
+      if(!data.ok) throw new Error(data.error);
       pintarPedidos(data.pedidos || []);
-    }catch(err){
-      lista.innerHTML =
-        '<div class="empty-state"><p>Error de conexion</p></div>';
+    }catch(_){
+      if(consulta === revisionPedidos && !pedidosCargados){
+        document.getElementById("pedidos-lista").innerHTML = '<div class="empty-state"><p>No se pudieron cargar los pedidos.</p></div>';
+      }
     }
-  }
-
-  function esPedidoDomicilio(p){
-    const tipoEntrega =
-      String(p.tipo_entrega || "").toLowerCase();
-
-    return (
-      tipoEntrega.includes("domicilio") ||
-      Number(p.costo_envio_estimado || 0) > 0 ||
-      Boolean(p.ubicacion_url)
-    );
   }
 
   function escaparHtml(valor){
@@ -749,150 +442,6 @@ body {
         '"':"&quot;", "'":"&#039;"
       })[caracter]
     );
-  }
-
-  function obtenerUrlUbicacionSegura(valor){
-    try{
-      const url = new URL(String(valor || ""));
-      return ["https:", "http:"].includes(url.protocol)
-        ? url.href
-        : "";
-    }catch(_){
-      return "";
-    }
-  }
-
-  function renderDatosEntrega(p){
-    if(!esPedidoDomicilio(p)) return "";
-
-    const receptor =
-      p.nombre_receptor || p.nombre_cliente || "Por confirmar";
-    const direccion =
-      p.direccion_entrega || "Dirección no disponible";
-    const ubicacion =
-      obtenerUrlUbicacionSegura(p.ubicacion_url);
-    const costo = Number(p.costo_envio_estimado || 0);
-    const distancia = Number(p.distancia_envio_km || 0);
-
-    return `
-      <div class="pedido-entrega">
-        <div class="pedido-entrega-title">Datos de entrega</div>
-        <div><strong>Recibe:</strong> ${escaparHtml(receptor)}</div>
-        <div><strong>Dirección:</strong> ${escaparHtml(direccion)}</div>
-        ${distancia > 0
-          ? `<div><strong>Distancia:</strong> ${distancia.toFixed(1)} km</div>`
-          : ""}
-        <div><strong>Envío:</strong> ${costo > 0 ? `$${costo}` : "Sujeto a confirmación"}</div>
-        ${ubicacion
-          ? `<a href="${escaparHtml(ubicacion)}" target="_blank" rel="noopener noreferrer">Abrir ubicación en el mapa</a>`
-          : ""}
-      </div>
-    `;
-  }
-
-  function etiquetaEntregaPedido(p){
-    return esPedidoDomicilio(p)
-      ? "A domicilio"
-      : "Recoger en tienda";
-  }
-
-  function etiquetaPagoPedido(p){
-    const metodo = p.metodo_pago || "";
-    const estatus = p.estatus_pago || "Pendiente";
-    const metodoLower = metodo.toLowerCase();
-    const domicilio = esPedidoDomicilio(p);
-
-    if(metodoLower.includes("transfer")){
-      return `Transferencia - ${estatus}`;
-    }
-
-    if(metodoLower.includes("linea")){
-      return `Tarjeta en linea - ${estatus}`;
-    }
-
-    if(metodoLower.includes("tarjeta")){
-      return domicilio
-        ? "Tarjeta al recibir (terminal)"
-        : "Tarjeta en tienda (terminal)";
-    }
-
-    if(metodoLower.includes("efectivo")){
-      return domicilio
-        ? "Efectivo al recibir"
-        : "Efectivo en tienda";
-    }
-
-    return `${metodo || "-"} - ${estatus}`;
-  }
-
-  function renderPedido(p){
-    const estatus = p.estatus_pedido || "Nuevo";
-    const siguiente = SIGUIENTE_ESTATUS[estatus];
-    const labelSig = LABEL_SIGUIENTE[estatus];
-    let metodoPago = p.metodo_pago || "";
-    let estatusPago = p.estatus_pago || "Pendiente";
-    const transferenciaPendiente =
-      metodoPago.toLowerCase().includes("transfer") &&
-      estatusPago !== "Pagado";
-    const transferenciaPagada =
-      metodoPago.toLowerCase().includes("transfer") &&
-      estatusPago === "Pagado";
-    const fecha = p.fecha_pedido
-      ? new Date(p.fecha_pedido).toLocaleString("es-MX", {
-          day:"numeric", month:"short", hour:"2-digit", minute:"2-digit"
-        })
-      : "";
-    const esMaster =
-      SESION && SESION.rol === "master";
-
-    const puedeEntregar =
-      !(
-        siguiente === "Entregado" &&
-        transferenciaPendiente
-      );
-
-    const btnSiguiente =
-      siguiente && puedeEntregar && !esMaster
-        ? `<button class="btn-accion btn-${siguiente.toLowerCase()}" onclick="avanzarEstatus('${p.id_pedido}','${siguiente}')">${labelSig}</button>`
-        : "";
-
-    const btnAprobarPago =
-      esMaster && transferenciaPendiente
-        ? `<button class="btn-accion btn-pago" onclick="aprobarPago('${p.id_pedido}')">Aprobar pago</button>`
-        : "";
-    const avisoPago = transferenciaPendiente
-      ? `<div class="pago-alerta">Transferencia pendiente de aprobación por Master. No entregar hasta que aparezca como pagado.</div>`
-      : transferenciaPagada
-        ? `<div class="pago-ok">Transferencia aprobada por Master.</div>`
-        : "";
-
-    metodoPago =
-      `${etiquetaEntregaPedido(p)} - ${etiquetaPagoPedido(p)}`;
-
-    estatusPago = "";
-
-    return `
-      <div class="pedido-card estatus-${estatus}" id="card-${p.id_pedido}">
-        <div class="pedido-top">
-          <div>
-            <div class="pedido-id">${p.id_pedido} · ${fecha}</div>
-            <div class="pedido-cliente">${p.nombre_cliente || "—"}</div>
-            <div class="pedido-meta">
-              ${p.sucursal || ""} · Pago: ${metodoPago || "—"} · ${estatusPago}
-            </div>
-          </div>
-          <div class="pedido-total">$${p.total || 0}</div>
-        </div>
-        <div class="pedido-productos">${p.productos || "—"}</div>
-        ${renderDatosEntrega(p)}
-        ${avisoPago}
-        <div class="pedido-actions">
-          <span class="estatus-badge badge-${estatus}">${estatus}</span>
-          ${btnSiguiente}
-          ${btnAprobarPago}
-        </div>
-      </div>
-    `;
   }
 
   async function aprobarPago(idPedido){
@@ -971,267 +520,237 @@ body {
     }
   }
 
+  async function consultarInventario(token){
+    const args = new URLSearchParams({ action: "getInventario", token, con_catalogo: "1" });
+    const res = await fetch(`${SCRIPT_URL}?${args}`);
+    const data = await res.json();
+    if(!res.ok || !data.ok || !data.sesion) throw new Error(data.error || "No se pudo comprobar tu acceso");
+    if(!Array.isArray(data.productos)) throw new Error("No se pudo cargar la lista de productos");
+    return data;
+  }
+
   async function cargarCatalogo(){
-    const lista = document.getElementById("catalogo-lista");
-    lista.innerHTML = '<div class="loading">Cargando stock...</div>';
-
+    if(!TOKEN) return false;
+    const sesion = revisionSesion;
+    const solicitud = ++revisionInventario;
     try{
-      const catalogoRes = await fetch(
-        `${SCRIPT_URL}?action=getCatalogo&token=${TOKEN}`
-      );
-
-      const inventarioRes = await fetch(
-        `${SCRIPT_URL}?action=getInventario&token=${TOKEN}`
-      );
-
-      const catalogoData = await catalogoRes.json();
-      const inventarioData = await inventarioRes.json();
-
-      if(!catalogoData.ok || !inventarioData.ok){
-        lista.innerHTML =
-          '<div class="empty-state"><p>Error cargando stock</p></div>';
-        return;
-      }
-
-      INVENTARIO = inventarioData.inventario || [];
-      CATALOGO = catalogoData.productos || [];
-      ESTADO_INVENTARIO = inventarioData.estado_inventario || null;
-
-      pintarEstadoInventario();
-      pintarCatalogo(CATALOGO);
-
-    }catch(err){
-      lista.innerHTML =
-        '<div class="empty-state"><p>Error de conexion</p></div>';
+      const data = await consultarInventario(TOKEN);
+      if(sesion !== revisionSesion || solicitud !== revisionInventario) return false;
+      aplicarInventario(data);
+      return true;
+    }catch(error){
+      if(sesion !== revisionSesion || solicitud !== revisionInventario) return false;
+      const mensaje = error.message || "No se pudieron actualizar las existencias";
+      if(conteoPendiente()) mostrarMensajeConteo(mensaje);
+      else toast(mensaje);
+      return false;
     }
   }
 
-  function fechaHoraLegible(valor){
-    if(!valor) return "";
-    const fecha = new Date(valor);
-    if(Number.isNaN(fecha.getTime())) return String(valor);
-    return fecha.toLocaleString("es-MX", {
-      day:"numeric", month:"short", hour:"2-digit", minute:"2-digit"
-    });
+  function conteoPendiente(){
+    if(SESION?.rol !== "tienda" || !CATALOGO.length) return "";
+    return cerrandoTurno ? "cierre" : ESTADO_INVENTARIO?.conteo_pendiente || "";
   }
 
-  function pintarEstadoInventario(){
-    const estado = document.getElementById("inventario-estado");
-    const actividad = document.getElementById("inventario-actividad");
+  function aplicarInventario(data){
+    const estabaContando = Boolean(conteoPendiente());
+    SESION = data.sesion;
+    INVENTARIO = data.inventario || [];
+    CATALOGO = data.productos;
+    ESTADO_INVENTARIO = data.estado_inventario;
+    if(cerrandoTurno && !ESTADO_INVENTARIO?.puede_cerrar_turno) cerrandoTurno = false;
+    versionExistencias = data.version_existencias;
+    firmasExistencias = new Map(INVENTARIO.map(p => [String(p.id_producto), JSON.stringify([p.cantidad, p.disponible, p.fecha_actualizacion])]));
+    actualizarTituloAdmin();
+    pintarInventario();
+    if(estabaContando && !conteoPendiente()) abrirOperacion();
+  }
+
+  function pintarInventario(){
+    const pendiente = conteoPendiente();
     const titulo = document.getElementById("inventario-titulo");
     const instruccion = document.getElementById("inventario-instruccion");
-    const accion = document.getElementById("inventario-accion");
-    const apertura = ESTADO_INVENTARIO && ESTADO_INVENTARIO.apertura_hoy;
-    const revisiones = ESTADO_INVENTARIO && ESTADO_INVENTARIO.revisiones_hoy || [];
-    const incidencias = ESTADO_INVENTARIO && ESTADO_INVENTARIO.incidencias_hoy || [];
+    const contexto = document.getElementById("conteo-contexto");
+    document.getElementById("layout-tienda").classList.toggle("capturando-conteo", Boolean(pendiente));
+    document.getElementById("navegacion-tienda").hidden = Boolean(pendiente);
+    document.getElementById("inventario-consulta").hidden = Boolean(pendiente);
+    formularioConteo.hidden = !pendiente;
+    contexto.hidden = !pendiente;
+    salirTienda.textContent = cerrandoTurno ? "Volver" : ESTADO_INVENTARIO?.puede_cerrar_turno && CATALOGO.length ? "Cerrar turno" : "Salir";
+    guardarConteo.textContent = cerrandoTurno ? "Guardar cierre" : "Guardar y continuar";
 
-    if(!apertura){
-      titulo.textContent = "Inventario de apertura";
-      instruccion.textContent = "Captura una sola vez las cantidades exactas al iniciar el día.";
-      accion.textContent = "Confirmar inventario";
-      accion.disabled = false;
-      accion.onclick = guardarInventarioDiario;
-      estado.className = "inventory-status pending";
-      estado.innerHTML = `
-        <h3>Apertura pendiente</h3>
-        <p>La primera empleada del día debe contar todos los productos y confirmar. Después de guardar, nadie tendrá que capturar nuevamente la apertura.</p>
-      `;
-      actividad.innerHTML = "";
-      return;
+    if(pendiente){
+      contexto.textContent = `${SESION.nombre_usuario} · ${SESION.nombre_tienda}`;
+      titulo.textContent = { apertura: "Conteo de apertura", turno: "Conteo de cambio de turno", cierre: "Conteo de cierre" }[pendiente];
+      instruccion.textContent = "Cuenta las piezas disponibles para vender. Deja fuera las apartadas y escribe 0 si no quedan piezas.";
+      pintarConteo();
+      if(!document.getElementById("panel-stock").classList.contains("active")) cambiarTab("stock");
+    }else{
+      titulo.textContent = "Existencias de la sucursal";
+      instruccion.textContent = SESION.id_tienda ? "Consulta el stock y reporta cualquier diferencia que encuentres durante tu turno." : "Entra con el acceso de una sucursal para consultar sus existencias.";
+      document.getElementById("inventario-actividad").innerHTML = PanelPande.conteosHTML(ESTADO_INVENTARIO);
+      pintarCatalogo(SESION.id_tienda ? CATALOGO : []);
     }
+  }
 
-    titulo.textContent = "Revisión de existencias";
-    instruccion.textContent = "Comprueba las cantidades vigentes. Si algo no coincide, reporta la diferencia sin sobrescribir el inventario.";
-    accion.textContent = ESTADO_INVENTARIO.revision_usuario_hoy
-      ? "Revisión ya registrada"
-      : "Confirmar mi revisión";
-    accion.disabled = Boolean(ESTADO_INVENTARIO.revision_usuario_hoy);
-    accion.onclick = confirmarRevisionTurno;
-    estado.className = "inventory-status open";
-    estado.innerHTML = `
-      <h3>Apertura confirmada por ${escaparHtml(apertura.nombre_usuario || "una empleada")}</h3>
-      <p>${fechaHoraLegible(apertura.fecha_hora_confirmacion)} · ${Number(apertura.productos_capturados || 0)} productos capturados. Las cantidades de abajo ya consideran los pedidos registrados.</p>
-      ${ESTADO_INVENTARIO.revision_usuario_hoy ? "" : `
-        <div class="review-box">
-          <textarea id="revision-observaciones" placeholder="Observaciones generales del turno (opcional)"></textarea>
-          <button class="primary-btn" onclick="confirmarRevisionTurno()">Confirmar mi revisión</button>
-        </div>
-      `}
-    `;
+  function leerBorradorConteo(clave){
+    try{
+      const guardado = JSON.parse(sessionStorage.getItem(claveBorrador) || "null");
+      if(guardado?.clave === clave) return { ...guardado, valores: new Map(guardado.valores) };
+    }catch(_){ /* El conteo se puede capturar nuevamente. */ }
+    return { clave, id: crypto.randomUUID(), valores: new Map() };
+  }
 
-    actividad.innerHTML = [
-      ...revisiones.map(item => `
-        <div class="activity-item">
-          <strong>Revisión confirmada:</strong> ${escaparHtml(item.nombre_usuario || "Empleada")} · ${fechaHoraLegible(item.fecha_hora_revision)}
-          ${item.observaciones ? `<br>${escaparHtml(item.observaciones)}` : ""}
-        </div>
-      `),
-      ...incidencias.map(item => `
-        <div class="activity-item incident">
-          <strong>Diferencia reportada:</strong> ${escaparHtml(item.nombre_producto)} — sistema ${Number(item.cantidad_sistema)}, conteo ${Number(item.cantidad_observada)} (${Number(item.diferencia) >= 0 ? "+" : ""}${Number(item.diferencia)})
-          <br>${escaparHtml(item.nombre_usuario || "Empleada")}${item.observaciones ? ` · ${escaparHtml(item.observaciones)}` : ""}
-        </div>
-      `)
-    ].join("");
+  function conservarBorradorConteo(){
+    const { clave, id, valores } = borradorConteo;
+    sessionStorage.setItem(claveBorrador, JSON.stringify({ clave, id, valores: [...valores] }));
+  }
+
+  function normalizarBusqueda(valor){
+    return String(valor || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+  }
+
+  function cantidadCapturada(valor){
+    const cantidad = /^\d+$/.test(valor ?? "") ? Number(valor) : NaN;
+    return Number.isSafeInteger(cantidad) ? cantidad : null;
+  }
+
+  function pintarConteo(){
+    const clave = JSON.stringify([SESION.id_tienda, SESION.id_usuario, ESTADO_INVENTARIO.fecha, ESTADO_INVENTARIO.referencia_conteo, conteoPendiente()]);
+    if(borradorConteo?.clave !== clave){
+      borradorConteo = leerBorradorConteo(clave);
+      busquedaConteo.value = "";
+      filtroConteo.setAttribute("aria-pressed", "false");
+      mostrarMensajeConteo("");
+    }
+    let porRecontar = 0;
+    for(const [id, entrada] of borradorConteo.valores){
+      if(entrada?.firma === (firmasExistencias.get(id) || "")) continue;
+      borradorConteo.valores.delete(id);
+      if(entrada?.valor) porRecontar++;
+    }
+    if(porRecontar){
+      conservarBorradorConteo();
+      busquedaConteo.value = "";
+      filtroConteo.setAttribute("aria-pressed", "true");
+      mostrarMensajeConteo(`Hubo movimientos. Vuelve a contar ${porRecontar} ${porRecontar === 1 ? "producto" : "productos"}.`);
+    }
+    const grupos = new Map();
+    CATALOGO.forEach(producto => {
+      const categoria = producto.categoria || "Otros productos";
+      if(!grupos.has(categoria)) grupos.set(categoria, []);
+      grupos.get(categoria).push(producto);
+    });
+    listaConteo.innerHTML = [...grupos.entries()].map(([categoria, productos]) => `
+      <section class="conteo-grupo">
+        <h2>${escaparHtml(categoria)}</h2>
+        ${productos.map(p => `
+          <label class="conteo-fila" data-conteo-busqueda="${escaparHtml(normalizarBusqueda(`${p.nombre} ${p.id}`))}">
+            <span><strong>${escaparHtml(p.nombre)}</strong><small>${escaparHtml(p.id)}</small></span>
+            <input type="text" inputmode="numeric" enterkeyhint="next" autocomplete="off" placeholder="—"
+              aria-label="Existencia de ${escaparHtml(p.nombre)} (${escaparHtml(p.id)})"
+              data-conteo-id="${escaparHtml(p.id)}" value="${escaparHtml(borradorConteo.valores.get(String(p.id))?.valor || "")}">
+          </label>
+        `).join("")}
+      </section>
+    `).join("");
+    actualizarAvanceConteo();
+    filtrarConteo();
+  }
+
+  function actualizarAvanceConteo(){
+    let capturados = 0;
+    listaConteo.querySelectorAll("[data-conteo-id]").forEach(input => {
+      const completo = cantidadCapturada(input.value) !== null;
+      input.closest(".conteo-fila").classList.toggle("completada", completo);
+      input.setAttribute("aria-invalid", String(Boolean(input.value) && !completo));
+      if(completo) capturados++;
+    });
+    const progreso = document.getElementById("conteo-progreso");
+    progreso.max = CATALOGO.length;
+    progreso.value = capturados;
+    document.getElementById("conteo-avance-texto").textContent = `${capturados} de ${CATALOGO.length} contados`;
+  }
+
+  function filtrarConteo(){
+    if(formularioConteo.hidden) return;
+    const busqueda = normalizarBusqueda(busquedaConteo.value);
+    const soloPendientes = filtroConteo.getAttribute("aria-pressed") === "true";
+    let visibles = 0;
+    listaConteo.querySelectorAll(".conteo-grupo").forEach(grupo => {
+      let visiblesGrupo = 0;
+      grupo.querySelectorAll(".conteo-fila").forEach(fila => {
+        const coincide = fila.dataset.conteoBusqueda.includes(busqueda);
+        fila.hidden = !coincide || (soloPendientes && fila.classList.contains("completada") && !fila.contains(document.activeElement));
+        if(!fila.hidden) visiblesGrupo++;
+      });
+      grupo.hidden = visiblesGrupo === 0;
+      visibles += visiblesGrupo;
+    });
+    const vacio = document.getElementById("conteo-vacio");
+    vacio.hidden = Boolean(visibles);
+    vacio.textContent = busqueda ? "No hay productos en esta búsqueda." : "Ya están contados todos los productos.";
+  }
+
+  function mostrarMensajeConteo(texto){
+    const destino = dialogoMotivos.open ? document.getElementById("motivos-mensaje") : mensajeConteo;
+    destino.textContent = texto;
+    destino.hidden = !texto;
+  }
+
+  function alternarExplicacion(select){
+    const campo = select.closest("fieldset").querySelector("textarea");
+    campo.required = select.value === "otro";
+    campo.closest("label").hidden = !campo.required;
+  }
+
+  function mostrarMotivos(diferencias){
+    listaMotivos.innerHTML = diferencias.map(item => {
+      const diferencia = item.cantidad - item.cantidad_sistema;
+      return `<fieldset class="motivo-producto" data-diferencia-id="${escaparHtml(item.id_producto)}">
+        <legend>${escaparHtml(item.nombre_producto)}</legend>
+        <p>Esperado ${item.cantidad_sistema} · Conteo ${item.cantidad} · <strong>${PanelPande.delta(diferencia)} ${Math.abs(diferencia) === 1 ? "pieza" : "piezas"}</strong></p>
+        <label class="field">Motivo<select aria-label="Motivo" required>${PanelPande.opcionesMotivos(diferencia, item.motivo)}</select></label>
+        <label class="field" hidden>Explica el motivo<textarea maxlength="500">${escaparHtml(item.explicacion || "")}</textarea></label>
+      </fieldset>`;
+    }).join("");
+    listaMotivos.querySelectorAll("select").forEach(alternarExplicacion);
+    if(!dialogoMotivos.open) dialogoMotivos.showModal();
+    mostrarMensajeConteo("");
   }
 
   function cantidadProductoEnSesion(idProducto){
     const item = INVENTARIO.find(inv =>
       inv.id_tienda === SESION.id_tienda &&
-      inv.id_producto === idProducto
+      String(inv.id_producto) === String(idProducto)
     );
-
-    return item && item.cantidad !== null && item.cantidad !== undefined
-      ? Number(item.cantidad)
-      : 0;
+    return item?.cantidad ?? null;
   }
 
   function pintarCatalogo(productos){
     const lista = document.getElementById("catalogo-lista");
-    const aperturaConfirmada = Boolean(
-      ESTADO_INVENTARIO && ESTADO_INVENTARIO.apertura_hoy
-    );
-
     if(productos.length === 0){
-      lista.innerHTML =
-        '<div class="empty-state"><p>Sin productos</p></div>';
+      lista.innerHTML = '<div class="empty-state"><p>Sin productos para consultar.</p></div>';
       return;
     }
 
-    const grupos = {};
-
-    productos
-      .filter(p => p.pedido_especial !== true && p.categoria !== "PedEsp")
-      .forEach(p => {
-      const cat = p.categoria || "Otros";
-      if(!grupos[cat]) grupos[cat] = [];
-      grupos[cat].push(p);
-    });
-
-    let html = "";
-
-    Object.keys(grupos).forEach(cat => {
-      html += `<h3 class="categoria-stock">${cat}</h3>`;
-      html += '<div class="catalogo-grid">';
-
-      grupos[cat].forEach(p => {
-        const cantidad = cantidadProductoEnSesion(p.id);
-        html += `
-          <div class="producto-card">
-            <div class="producto-info">
-              <div class="producto-nombre">${escaparHtml(p.nombre)}</div>
-              <div class="producto-meta">
-                ${escaparHtml(p.linea || "")} ·
-                <span class="producto-precio">$${p.precio}</span>
-              </div>
-            </div>
-            ${aperturaConfirmada ? `
-              <div class="stock-current">
-                Existencia en sistema
-                <strong>${cantidad}</strong>
-                <button class="report-btn" onclick="abrirReporteInconsistencia('${escaparHtml(p.id)}')">Reportar diferencia</button>
-              </div>
-            ` : `
-              <div class="toggle-wrap">
-                <label>
-                  Cantidad
-                  <input
-                    type="number"
-                    min="0"
-                    step="1"
-                    value="${cantidad}"
-                    data-stock-id="${escaparHtml(p.id)}"
-                    style="width:90px;padding:9px;margin-left:8px"
-                  />
-                </label>
-              </div>
-            `}
-          </div>
-        `;
-      });
-
-      html += "</div>";
-    });
-
-    lista.innerHTML = html;
-  }
-
-  async function toggleDisponible(idProducto, disponible, input){
-    const label = input
-      .closest(".toggle-wrap")
-      .querySelector(".toggle-label");
-
-    input.disabled = true;
-
-    try{
-      const res = await fetch(SCRIPT_URL, {
-        method: "POST",
-                body: JSON.stringify({
-          action: "updateDisponible",
-          token: TOKEN,
-          id_tienda: SESION && SESION.rol === "tienda"
-            ? SESION.id_tienda
-            : "",
-          id_producto: idProducto,
-          disponible: disponible
-        })
-      });
-      const data = await res.json();
-
-           if(data.ok){
-
-        if(SESION && SESION.rol === "tienda"){
-          const item = INVENTARIO.find(inv =>
-            inv.id_tienda === SESION.id_tienda &&
-            inv.id_producto === idProducto
-          );
-
-          if(item){
-            item.disponible = disponible;
-          }else{
-            INVENTARIO.push({
-              id_tienda: SESION.id_tienda,
-              id_producto: idProducto,
-              disponible
-            });
-          }
-        }
-
-        label.textContent = disponible ? "ACTIVO" : "OFF";
-        toast(disponible ? "Producto activado" : "Producto desactivado");
-        if(disponible) cargarAvisosReposicion();
-      }else{
-        input.checked = !disponible;
-        toast("Error al actualizar");
-      }
-    }catch(err){
-      input.checked = !disponible;
-      toast("Error de conexion");
-    }
-
-    input.disabled = false;
-  }
-
-  function mensajeAvisoReposicion(aviso){
-    return `Hola, ${aviso.nombre_cliente} 😊 Ya volvió a estar disponible ${aviso.nombre_producto} en Pandé ${aviso.nombre_tienda}. Puedes solicitarlo aquí: https://pande.vinculo.lat/pande/ Sujeto a disponibilidad.`;
-  }
-
-  function urlWhatsAppAviso(aviso){
-    const telefono = String(aviso.whatsapp || "").replace(/\D/g, "");
-    return `https://wa.me/${telefono}?text=${encodeURIComponent(mensajeAvisoReposicion(aviso))}`;
-  }
-
-  function fechaHoraAviso(valor){
-    if(!valor) return "";
-    const fecha = new Date(valor);
-    return Number.isNaN(fecha.getTime())
-      ? escaparHtml(valor)
-      : fecha.toLocaleString("es-MX", { day:"numeric", month:"short", hour:"2-digit", minute:"2-digit" });
+    lista.innerHTML = `<div class="catalogo-grid">${productos.map(p => {
+      const cantidad = cantidadProductoEnSesion(p.id);
+      return `<article class="producto-card">
+        <h3 class="producto-nombre">${escaparHtml(p.nombre)}</h3>
+        <p class="producto-meta">${escaparHtml(p.id)} · ${escaparHtml(p.categoria)}</p>
+        <div class="stock-current">
+          ${cantidad === null ? "Sin cantidad registrada" : `En sistema <strong>${cantidad}</strong>`}
+          ${cantidad !== null && ESTADO_INVENTARIO?.apertura_hoy ? `<button class="report-btn" type="button" data-reportar-producto="${escaparHtml(p.id)}">Reportar diferencia</button>` : ""}
+        </div>
+      </article>`;
+    }).join("")}</div>`;
   }
 
   async function cargarAvisosReposicion(){
     const lista = document.getElementById("avisos-lista");
     if(!lista || !TOKEN) return;
+    const sesion = revisionSesion;
     lista.innerHTML = '<div class="loading">Cargando avisos...</div>';
 
     try{
@@ -1239,6 +758,7 @@ body {
         `${SCRIPT_URL}?action=getAvisosReposicion&token=${TOKEN}`
       );
       const data = await res.json();
+      if(sesion !== revisionSesion) return;
       if(!data.ok){
         lista.innerHTML = '<div class="empty-state"><p>Error cargando avisos</p></div>';
         return;
@@ -1246,37 +766,15 @@ body {
       AVISOS_REPOSICION = data.avisos || [];
       pintarAvisosReposicion();
     }catch(_){
+      if(sesion !== revisionSesion) return;
       lista.innerHTML = '<div class="empty-state"><p>Error de conexi&oacute;n</p></div>';
     }
   }
 
   function pintarAvisosReposicion(){
-    const lista = document.getElementById("avisos-lista");
-    if(!lista) return;
-
     const activos = AVISOS_REPOSICION.filter(a => a.estado !== "ENVIADO");
     document.getElementById("badge-avisos").textContent = activos.length;
-
-    if(!AVISOS_REPOSICION.length){
-      lista.innerHTML = '<div class="empty-state"><p>No hay avisos para esta sucursal.</p></div>';
-      return;
-    }
-
-    lista.innerHTML = `<div class="avisos-grid">${AVISOS_REPOSICION.map(aviso => `
-      <article class="aviso-card">
-        <span class="aviso-badge ${String(aviso.estado || "").toLowerCase()}">${escaparHtml(aviso.estado)}</span>
-        <h3>${escaparHtml(aviso.nombre_producto)}</h3>
-        <p><strong>${escaparHtml(aviso.nombre_cliente)}</strong> · ${escaparHtml(aviso.whatsapp)}</p>
-        <p>Solicitado ${fechaHoraAviso(aviso.fecha_solicitud)}</p>
-        ${aviso.fecha_envio ? `<p>Enviado ${fechaHoraAviso(aviso.fecha_envio)} por ${escaparHtml(aviso.nombre_usuario_envio)}</p>` : ""}
-        ${aviso.estado === "LISTO" ? `
-          <div class="aviso-actions">
-            <a href="${urlWhatsAppAviso(aviso)}" target="_blank" rel="noopener">Abrir WhatsApp</a>
-            <button onclick="marcarAvisoEnviado('${escaparHtml(aviso.id_aviso)}')">Marcar como enviado</button>
-          </div>
-        ` : ""}
-      </article>
-    `).join("")}</div>`;
+    document.getElementById("avisos-lista").innerHTML = PanelPande.avisosHTML(AVISOS_REPOSICION);
   }
 
   async function marcarAvisoEnviado(idAviso){
@@ -1301,101 +799,115 @@ body {
     }
   }
 
-  function recargarTodo(){
-    cargarPedidos();
-    cargarCatalogo();
-    cargarAvisosReposicion();
-    toast("Actualizado");
+  async function recargarTodo(){
+    if(guardandoConteo || !await cargarCatalogo()) return;
+    if(!conteoPendiente()){
+      cargarPedidos();
+      cargarAvisosReposicion();
+    }
   }
 
-  async function guardarInventarioDiario(){
-    if(ESTADO_INVENTARIO && ESTADO_INVENTARIO.apertura_hoy){
-      toast("La apertura de hoy ya fue confirmada");
-      return;
-    }
-
-    const inputs = Array.from(document.querySelectorAll("[data-stock-id]"));
+  async function registrarConteo(evento){
+    evento.preventDefault();
+    const tipo = conteoPendiente();
+    if(!tipo || guardandoConteo) return;
+    const motivos = new Map(dialogoMotivos.open ? Array.from(listaMotivos.querySelectorAll("fieldset"), fila => [
+      fila.dataset.diferenciaId, { motivo: fila.querySelector("select").value, explicacion: fila.querySelector("textarea").value.trim() }
+    ]) : []);
+    const inputs = Array.from(listaConteo.querySelectorAll("[data-conteo-id]"));
     const productos = inputs.map(input => ({
-      id_producto: input.dataset.stockId,
-      cantidad: Math.max(0, Math.floor(Number(input.value || 0)))
+      id_producto: input.dataset.conteoId, cantidad: cantidadCapturada(input.value), ...motivos.get(input.dataset.conteoId)
     }));
-
-    if(!productos.length){
-      toast("No hay productos para capturar");
+    const faltan = productos.filter(p => p.cantidad === null).length;
+    if(faltan){
+      busquedaConteo.value = "";
+      filtrarConteo();
+      mostrarMensajeConteo(`Falta contar ${faltan} ${faltan === 1 ? "producto" : "productos"}.`);
+      const primero = inputs.find(input => cantidadCapturada(input.value) === null);
+      primero.focus({ preventScroll: true });
+      primero.scrollIntoView({ block: "center" });
       return;
     }
 
+    guardandoConteo = true;
+    guardarConteo.disabled = true;
+    guardarMotivos.disabled = true;
+    volverAlConteo.disabled = true;
+    salirTienda.disabled = true;
+    guardarConteo.textContent = "Guardando…";
+    inputs.forEach(input => { input.readOnly = true; });
+    mostrarMensajeConteo("");
     try{
       const res = await fetch(SCRIPT_URL, {
         method: "POST",
         body: JSON.stringify({
-          action: "guardarInventarioDiario",
+          action: "registrarConteoInventario",
           token: TOKEN,
+          tipo,
+          id_tienda: SESION.id_tienda,
+          fecha: ESTADO_INVENTARIO.fecha,
+          referencia_conteo: ESTADO_INVENTARIO.referencia_conteo,
+          version_existencias: versionExistencias,
+          id_conteo: borradorConteo.id,
           productos
         })
       });
       const data = await res.json();
-
-      if(!data.ok){
-        toast(data.error || "No se pudo guardar el inventario");
+      if(!res.ok || !data.ok){
+        if(data.codigo === "MOTIVOS_PENDIENTES"){
+          mostrarMotivos(data.diferencias);
+          if(motivos.size) mostrarMensajeConteo(data.error);
+          return;
+        }
+        if(["CATALOGO_ACTUALIZADO", "CONTEO_DESACTUALIZADO", "EXISTENCIAS_ACTUALIZADAS"].includes(data.codigo)){
+          if(dialogoMotivos.open) dialogoMotivos.close();
+          await cargarCatalogo();
+        }
+        if(dialogoMotivos.open || mensajeConteo.hidden) mostrarMensajeConteo(data.error || "No se pudo guardar. Intenta nuevamente.");
         return;
       }
 
-      toast("Inventario del día confirmado");
-      await cargarCatalogo();
-      await cargarAvisosReposicion();
-      cambiarTab("pedidos");
-    }catch(_){
-      toast("Error de conexión");
-    }
-  }
-
-  async function confirmarRevisionTurno(){
-    if(!ESTADO_INVENTARIO || !ESTADO_INVENTARIO.apertura_hoy){
-      toast("Primero debe confirmarse la apertura");
-      return;
-    }
-
-    if(ESTADO_INVENTARIO.revision_usuario_hoy){
-      toast("Tu revisión de hoy ya está registrada");
-      return;
-    }
-
-    const observaciones = document.getElementById("revision-observaciones");
-
-    try{
-      const res = await fetch(SCRIPT_URL, {
-        method:"POST",
-        body:JSON.stringify({
-          action:"confirmarRevisionInventario",
-          token:TOKEN,
-          observaciones:observaciones ? observaciones.value.trim() : ""
-        })
-      });
-      const data = await res.json();
-
-      if(!data.ok){
-        toast(data.error || "No se pudo registrar la revisión");
-        return;
+      if(dialogoMotivos.open) dialogoMotivos.close();
+      sessionStorage.removeItem(claveBorrador);
+      borradorConteo = null;
+      if(data.tipo_conteo === "cierre"){
+        guardandoConteo = false;
+        cerrarSesion();
+      }else{
+        ESTADO_INVENTARIO.conteo_pendiente = "";
+        ESTADO_INVENTARIO.puede_cerrar_turno = true;
+        pintarInventario();
+        abrirOperacion();
+        cargarCatalogo();
       }
-
-      toast(data.ya_confirmada ? "Tu revisión ya estaba registrada" : "Revisión del turno registrada");
-      await cargarCatalogo();
+      const diferencias = Number(data.diferencias || 0);
+      const mensaje = { apertura: "Apertura guardada", turno: "Conteo del turno guardado", cierre: "Cierre guardado" }[data.tipo_conteo];
+      toast(diferencias ? `${mensaje} · ${diferencias} ${diferencias === 1 ? "diferencia registrada" : "diferencias registradas"}` : mensaje);
     }catch(_){
-      toast("Error de conexión");
+      mostrarMensajeConteo("No se confirmó el guardado. Tus cantidades siguen aquí. Puedes volver a intentarlo.");
+    }finally{
+      guardandoConteo = false;
+      guardarConteo.disabled = false;
+      guardarMotivos.disabled = false;
+      volverAlConteo.disabled = false;
+      salirTienda.disabled = false;
+      guardarConteo.textContent = cerrandoTurno ? "Guardar cierre" : "Guardar y continuar";
+      inputs.forEach(input => { input.readOnly = false; });
     }
   }
 
   function abrirReporteInconsistencia(idProducto){
-    const producto = CATALOGO.find(item => item.id === idProducto);
+    const producto = CATALOGO.find(item => String(item.id) === String(idProducto));
     if(!producto) return;
 
     PRODUCTO_INCIDENCIA = producto;
     const cantidad = cantidadProductoEnSesion(idProducto);
     document.getElementById("incidencia-producto").value = producto.nombre || idProducto;
     document.getElementById("incidencia-sistema").value = cantidad;
-    document.getElementById("incidencia-observada").value = cantidad;
+    document.getElementById("incidencia-observada").value = "";
     document.getElementById("incidencia-observaciones").value = "";
+    selectIncidencia.innerHTML = PanelPande.opcionesMotivos(-1);
+    document.getElementById("incidencia-explicacion").hidden = true;
     document.getElementById("incidencia-modal").classList.add("show");
     document.getElementById("incidencia-observada").focus();
   }
@@ -1405,14 +917,27 @@ body {
     document.getElementById("incidencia-modal").classList.remove("show");
   }
 
+  function actualizarOpcionesIncidencia(){
+    if(!PRODUCTO_INCIDENCIA) return;
+    const observada = cantidadCapturada(document.getElementById("incidencia-observada").value);
+    const diferencia = observada === null ? -1 : observada - cantidadProductoEnSesion(PRODUCTO_INCIDENCIA.id);
+    selectIncidencia.innerHTML = PanelPande.opcionesMotivos(diferencia, selectIncidencia.value);
+    document.getElementById("incidencia-explicacion").hidden = selectIncidencia.value !== "otro";
+  }
+
   async function guardarReporteInconsistencia(){
     if(!PRODUCTO_INCIDENCIA) return;
 
-    const observada = Number(document.getElementById("incidencia-observada").value);
-    const observaciones = document.getElementById("incidencia-observaciones").value.trim();
+    const observada = cantidadCapturada(document.getElementById("incidencia-observada").value);
+    const explicacion = document.getElementById("incidencia-observaciones").value.trim();
+    const motivo = selectIncidencia.value;
 
-    if(!Number.isFinite(observada) || observada < 0 || !Number.isInteger(observada)){
+    if(observada === null){
       toast("Ingresa una cantidad observada válida");
+      return;
+    }
+    if(!motivo || (motivo === "otro" && !explicacion)){
+      toast("Indica el motivo de la diferencia");
       return;
     }
 
@@ -1424,7 +949,8 @@ body {
           token:TOKEN,
           id_producto:PRODUCTO_INCIDENCIA.id,
           cantidad_observada:observada,
-          observaciones
+          motivo,
+          explicacion
         })
       });
       const data = await res.json();
@@ -1444,14 +970,17 @@ body {
 
   function toast(msg){
     const el = document.getElementById("toast");
+    clearTimeout(temporizadorToast);
     el.textContent = msg;
     el.classList.add("show");
-    setTimeout(() => el.classList.remove("show"), 2500);
+    temporizadorToast = setTimeout(() => el.classList.remove("show"), 2500);
   }
 
   setInterval(() => {
-    if(TOKEN) cargarPedidos();
-}, 30000);
+    if(!TOKEN || guardandoConteo) return;
+    if(SESION?.rol === "tienda" && ESTADO_INVENTARIO?.fecha !== PanelPande.diaDeOperacion()) recargarTodo();
+    else if(!conteoPendiente()) cargarPedidos();
+  }, 30000);
   
   const savedToken = sessionStorage.getItem("pande_empleadas_token");
 

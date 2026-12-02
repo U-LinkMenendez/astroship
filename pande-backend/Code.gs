@@ -97,16 +97,20 @@ function generarIdPedido() {
   return `P-${fecha}-${seq}`;
 }
 
-function getConfig(key) {
+function leerEntradaConfig(key) {
   const data = SH_CFG().getDataRange().getValues();
 
   for (let i = DATA_ROW - 1; i < data.length; i++) {
     if (String(data[i][0]).trim() === key) {
-      return String(data[i][1]).trim();
+      return { fila: i + 1, valor: String(data[i][1]).trim() };
     }
   }
 
-  return "";
+  return null;
+}
+
+function getConfig(key) {
+  return leerEntradaConfig(key)?.valor || "";
 }
 
 function hashAccessToken(token, salt) {
@@ -151,15 +155,83 @@ function buscarSesionUsuario(token) {
 }
 
 function validarToken(token) {
-  return token === getConfig("Token Seguridad Script");
+  return Boolean(token) && token === getConfig("Token Seguridad Script");
+}
+
+const REGISTRO_CLAVE_MASTER = "Token Admin Master";
+const PREFIJO_SESION_MASTER = "PMSES-";
+const PREFIJO_HASH_MASTER = "pande-hash-v1:";
+const VIGENCIA_SESION_MASTER = 21600;
+
+function coincideClaveMaster(clave, registro) {
+  if (typeof clave !== "string" || !clave || !registro) return false;
+  if (!registro.startsWith(PREFIJO_HASH_MASTER)) return clave === registro;
+  const [sal, digest] = registro.slice(PREFIJO_HASH_MASTER.length).split(":");
+  return Boolean(sal && digest && hashAccessToken(clave, sal) === digest);
+}
+
+function llaveSesionMaster(token) {
+  return "master-sesion:" + hashAccessToken(token, "");
+}
+
+function emitirSesionMaster(registro) {
+  const nonce = (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, "");
+  const token = PREFIJO_SESION_MASTER + nonce;
+  CacheService.getScriptCache().put(
+    llaveSesionMaster(token),
+    hashAccessToken(registro, "revision-master"),
+    VIGENCIA_SESION_MASTER
+  );
+  return token;
+}
+
+function iniciarSesionMaster(clave) {
+  const registro = getConfig(REGISTRO_CLAVE_MASTER);
+  if (coincideClaveMaster(clave, registro)) {
+    return ok({ token: emitirSesionMaster(registro) });
+  }
+  const sesion = obtenerSesionAdmin(clave);
+  return sesion.rol === "master"
+    ? ok({ token: clave })
+    : err("Clave de Master incorrecta");
+}
+
+function cambiarClaveMaster(b) {
+  const nueva = b.clave_nueva;
+  if (typeof nueva !== "string" || !/^PDM-[a-zA-Z0-9_-]{32}$/.test(nueva)) {
+    return err("Genera la nueva contraseña desde Mi acceso");
+  }
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) return err("Intenta guardar la contraseña de nuevo");
+  try {
+    const sesion = obtenerSesionAdmin(b.token);
+    const entrada = leerEntradaConfig(REGISTRO_CLAVE_MASTER);
+    if (sesion.id_usuario !== "MASTER" || !coincideClaveMaster(b.clave_actual, entrada?.valor)) {
+      return err("Confirma la contraseña actual de Karla");
+    }
+    if (coincideClaveMaster(nueva, entrada.valor)) return err("Genera una contraseña diferente");
+
+    const sal = Utilities.getUuid();
+    const registro = PREFIJO_HASH_MASTER + sal + ":" + hashAccessToken(nueva, sal);
+    const token = emitirSesionMaster(registro);
+    SH_CFG().getRange(entrada.fila, 2).setValue(registro);
+    SpreadsheetApp.flush();
+    logEvent("CLAVE_MASTER_CAMBIADA", { id_usuario: "MASTER" });
+    return ok({ token });
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 function obtenerSesionAdmin(token) {
-
-  if (
-    token === getConfig("Token Admin Master") ||
-    token === getConfig("Token Seguridad Script")
-  ) {
+  if (typeof token !== "string" || !token) return { ok: false, rol: "" };
+  const registro = getConfig(REGISTRO_CLAVE_MASTER);
+  const sesionMaster = token.startsWith(PREFIJO_SESION_MASTER) &&
+    registro &&
+    CacheService.getScriptCache().get(llaveSesionMaster(token)) ===
+      hashAccessToken(registro, "revision-master");
+  const claveAnterior = !registro.startsWith(PREFIJO_HASH_MASTER) && registro && token === registro;
+  if (sesionMaster || claveAnterior || validarToken(token)) {
     return {
       ok: true,
       rol: "master",
@@ -242,7 +314,8 @@ function logEvent(tipo, payload, respuesta = "") {
     SH_LOG().appendRow([
       new Date(),
       tipo,
-      JSON.stringify(payload),
+      JSON.stringify(payload, (key, value) =>
+        ["token", "clave_actual", "clave_nueva", "codigo_acceso"].includes(key) ? undefined : value),
       typeof respuesta === "string"
         ? respuesta
         : JSON.stringify(respuesta)
@@ -294,9 +367,7 @@ function doGet(e) {
         return err("Frontend key inválida");
       }
 
-      return ok({
-        tiendas: leerTiendas()
-      });
+      return ok(datosTiendasConFichas(false));
     }
 
     if (action === "cotizarRuta") {
@@ -359,6 +430,7 @@ return ok({
       action === "getPedidos" ||
       action === "getPedidosPendientes" ||
       action === "getHistorial7Dias" ||
+      action === "getHistorialOperativo" ||
       action === "getHistorial30Dias"
     ) {
       const sesion =
@@ -385,6 +457,12 @@ return ok({
 
       if (action === "getHistorial7Dias") {
         pedidos = leerHistorial7Dias();
+      }
+
+      if (action === "getHistorialOperativo") {
+        const dias = Number(params.dias);
+        if (![7, 15, 30, 60].includes(dias)) return err("Selecciona un período válido");
+        pedidos = leerHistorialDias(dias);
       }
 
       if (action === "getHistorial30Dias") {
@@ -416,48 +494,68 @@ return ok({
     if (
       action === "getCatalogo" ||
       action === "getInventario" ||
+      action === "getConteosInventario" ||
+      action === "getDiferenciasInventario" ||
       action === "getTiendasAdmin" ||
       action === "getAvisosReposicion"
     ) {
-      if (!validarTokenEmpleado(params.token)) {
+      const sesion = obtenerSesionAdmin(params.token);
+      if (!sesion.ok) {
         return err("Token inválido");
       }
 
       if (action === "getCatalogo") {
         return ok({
-          productos: leerCatalogo()
-        });
-      }
-
-      if (action === "getInventario") {
-        const sesion = obtenerSesionAdmin(params.token);
-        const inventario = leerInventario();
-        const idTienda = sesion.rol === "master"
-          ? String(params.id_tienda || "")
-          : sesion.id_tienda;
-
-        return ok({
-          inventario: sesion.rol === "master"
-            ? inventario
-            : inventario.filter(item => item.id_tienda === sesion.id_tienda),
-          estado_inventario: idTienda
-            ? construirEstadoInventarioDiario(idTienda, sesion)
-            : null,
+          productos: leerCatalogo(),
           sesion
         });
       }
 
+      if (action === "getInventario") {
+        const inventario = leerInventario();
+        const idTienda = sesion.rol === "master"
+          ? String(params.id_tienda || "")
+          : sesion.id_tienda;
+        const stockTienda = idTienda ? inventario.filter(item => item.id_tienda === idTienda) : [];
+
+        return ok({
+          inventario: sesion.rol === "master" ? inventario : stockTienda,
+          estado_inventario: idTienda
+            ? construirEstadoInventarioDiario(idTienda, sesion)
+            : null,
+          ...(params.con_catalogo === "1" ? {
+            productos: productosParaConteo(leerCatalogo()),
+            version_existencias: versionExistencias(stockTienda)
+          } : {}),
+          sesion
+        });
+      }
+
+      if (action === "getConteosInventario") {
+        if (sesion.rol !== "master") return err("Consulta exclusiva del Master");
+        const idTienda = String(params.id_tienda || "");
+        const fecha = String(params.fecha || fechaLocalInventario(new Date()));
+        if (!idTienda || !/^\d{4}-\d{2}-\d{2}$/.test(fecha)) {
+          return err("Selecciona la sucursal y la fecha del conteo");
+        }
+        return ok({ estado_inventario: construirEstadoInventarioDiario(idTienda, sesion, fecha) });
+      }
+
+      if (action === "getDiferenciasInventario") {
+        if (sesion.rol !== "master") return err("Consulta exclusiva del Master");
+        return ok({ diferencias: diferenciasPendientesInventario() });
+      }
+
       if (action === "getAvisosReposicion") {
-        const sesion = obtenerSesionAdmin(params.token);
         return ok({
           avisos: leerAvisosReposicion(sesion),
           sesion
         });
       }
 
-      return ok({
-        tiendas: leerTiendas()
-      });
+      return ok(sesion.rol === "master"
+        ? datosTiendasConFichas(true)
+        : { tiendas: leerTiendas() });
     }
 
     // Acciones solo master
@@ -506,6 +604,7 @@ function doPost(e) {
     const body = JSON.parse(e.postData.contents || "{}");
 
     const action = body.action || "";
+    if (action === "iniciarSesionMaster") return iniciarSesionMaster(body.clave);
 
     const publicActions = [
       "registrarPedido",
@@ -517,6 +616,7 @@ function doPost(e) {
       "actualizarEstatus",
       "updateDisponible",
       "guardarInventarioDiario",
+      "registrarConteoInventario",
       "confirmarRevisionInventario",
       "reportarInconsistenciaInventario",
       "marcarAvisoReposicionEnviado"
@@ -532,7 +632,9 @@ function doPost(e) {
       "updateTienda",
       "crearUsuario",
       "updateUsuario",
-      "asignarSucursalSalida"
+      "asignarSucursalSalida",
+      "cambiarClaveMaster",
+      "revisarDiferenciaInventario"
     ];
 
     if (publicActions.includes(action)) {
@@ -576,7 +678,13 @@ function doPost(e) {
         return updateDisponible(body);
 
       case "guardarInventarioDiario":
-        return guardarInventarioDiario(body);
+        return guardarConteoInventario(body, true);
+
+      case "registrarConteoInventario":
+        return guardarConteoInventario(body, false);
+
+      case "revisarDiferenciaInventario":
+        return revisarDiferenciaInventario(body);
 
       case "confirmarRevisionInventario":
         return confirmarRevisionInventario(body);
@@ -593,11 +701,11 @@ function doPost(e) {
       case "crearProducto":
         return crearProducto(body);
 
-              case "crearTienda":
-        return crearTienda(body);
+      case "crearTienda":
+        return guardarTienda(body, true);
 
       case "updateTienda":
-        return updateTienda(body);
+        return guardarTienda(body, false);
 
       case "crearUsuario":
         return crearUsuario(body);
@@ -607,6 +715,9 @@ function doPost(e) {
 
       case "asignarSucursalSalida":
         return asignarSucursalSalida(body);
+
+      case "cambiarClaveMaster":
+        return cambiarClaveMaster(body);
 
       default:
         return err("Acción no reconocida");
@@ -1075,6 +1186,8 @@ function registrarLeadInterno(b) {
 // ════════════════════════════════════════════════════════════
 
 function actualizarEstatus(b) {
+  const lock = b.estatus_pedido === "Cancelado" ? LockService.getScriptLock() : null;
+  if (lock && !lock.tryLock(10000)) return err("La sucursal está actualizando existencias. Intenta nuevamente.");
 
   try {
 
@@ -1168,6 +1281,8 @@ function actualizarEstatus(b) {
     logEvent("ERROR_ESTATUS", b, error.toString());
 
     return err("Error actualizando estatus");
+  } finally {
+    if (lock) lock.releaseLock();
   }
 }
 
@@ -1544,16 +1659,14 @@ function marcarAvisoReposicionEnviado(b) {
 }
 
 function updateDisponible(b) {
+  const lock = b.id_tienda ? LockService.getScriptLock() : null;
+  if (lock && !lock.tryLock(10000)) return err("La sucursal está actualizando existencias. Intenta nuevamente.");
 
   try {
 
     const sesion = obtenerSesionAdmin(b.token);
 
-    if (
-      b.id_tienda &&
-      sesion.rol !== "master" &&
-      String(b.id_tienda) !== sesion.id_tienda
-    ) {
+    if (!sesion.ok || (sesion.rol !== "master" && (!b.id_tienda || String(b.id_tienda) !== sesion.id_tienda))) {
       return err("No puedes modificar el inventario de otra sucursal");
     }
 
@@ -1660,6 +1773,8 @@ function updateDisponible(b) {
     logEvent("ERROR_DISPONIBLE", b, error.toString());
 
     return err("Error actualizando producto");
+  } finally {
+    if (lock) lock.releaseLock();
   }
 }
 
@@ -1679,64 +1794,96 @@ function fechaLocalInventario(valor) {
     : Utilities.formatDate(fecha, TZ, "yyyy-MM-dd");
 }
 
+const COLUMNAS_APERTURA = [
+  "Fecha", "ID_Tienda", "Nombre_Tienda", "ID_Usuario",
+  "Nombre_Usuario", "Fecha_Hora_Confirmacion", "Productos_Capturados",
+  "Estado", "ID_Conteo", "Detalle_Conteo_JSON", "Control_Conteo_JSON"
+];
+const COLUMNAS_REVISION = [
+  "Fecha", "ID_Tienda", "Nombre_Tienda", "ID_Usuario",
+  "Nombre_Usuario", "Fecha_Hora_Revision", "Productos_Verificados",
+  "Observaciones", "Estado", "ID_Conteo", "Detalle_Conteo_JSON", "Control_Conteo_JSON"
+];
+const COLUMNAS_INCIDENCIA = [
+  "ID_Incidencia", "Fecha", "ID_Tienda", "Nombre_Tienda",
+  "ID_Usuario", "Nombre_Usuario", "ID_Producto", "Nombre_Producto",
+  "Cantidad_Sistema", "Cantidad_Observada", "Diferencia",
+  "Observaciones", "Fecha_Hora_Reporte", "Estado", "Control_Conteo_JSON"
+];
+
+function productosParaConteo(catalogo) {
+  return catalogo.filter(p => !safeBoolean(p.pedido_especial) && p.categoria !== "PedEsp");
+}
+
+function versionExistencias(existencias) {
+  const filas = existencias.map(p => [String(p.id_producto), p.cantidad, p.disponible, p.fecha_actualizacion]);
+  filas.sort((a, b) => a[0].localeCompare(b[0]));
+  return hashAccessToken(JSON.stringify(filas), "conteo-existencias");
+}
+
+function detalleConteoInventario(celda) {
+  try {
+    const detalle = JSON.parse(celda || "[]");
+    return Array.isArray(detalle) ? detalle : [];
+  } catch (_) {
+    return [];
+  }
+}
+
+function controlConteoInventario(celda) {
+  try {
+    const control = JSON.parse(celda || "{}");
+    return control && typeof control === "object" && !Array.isArray(control) ? control : {};
+  } catch (_) {
+    return {};
+  }
+}
+
 function asegurarHojasInventarioTurnos() {
   if (!SH_REV()) {
-    asegurarHojaMigracion("Revisiones_Inventario", 1, [
-      "Fecha", "ID_Tienda", "Nombre_Tienda", "ID_Usuario",
-      "Nombre_Usuario", "Fecha_Hora_Revision", "Productos_Verificados",
-      "Observaciones", "Estado"
-    ]);
+    asegurarHojaMigracion("Revisiones_Inventario", 1, COLUMNAS_REVISION);
   }
 
   if (!SH_INC()) {
-    asegurarHojaMigracion("Incidencias_Inventario", 1, [
-      "ID_Incidencia", "Fecha", "ID_Tienda", "Nombre_Tienda",
-      "ID_Usuario", "Nombre_Usuario", "ID_Producto", "Nombre_Producto",
-      "Cantidad_Sistema", "Cantidad_Observada", "Diferencia",
-      "Observaciones", "Fecha_Hora_Reporte", "Estado"
-    ]);
+    asegurarHojaMigracion("Incidencias_Inventario", 1, COLUMNAS_INCIDENCIA);
   }
 }
 
-function leerAperturaInventarioHoy(idTienda) {
+function leerAperturasInventario(idTienda) {
   const sh = SH_APE();
-  if (!sh) return null;
+  if (!sh) return [];
+  return sh.getDataRange().getValues().slice(1).filter(row =>
+    row[0] && row[1] && (!idTienda || String(row[1]) === idTienda)
+  ).map(row => ({
+    fecha: fechaLocalInventario(row[0]),
+    id_tienda: String(row[1]),
+    nombre_tienda: String(row[2] || ""),
+    id_usuario: String(row[3] || ""),
+    nombre_usuario: String(row[4] || ""),
+    fecha_hora_confirmacion: row[5] || "",
+    productos_capturados: safeNumber(row[6]),
+    estado: String(row[7] || "Completa"),
+    id_conteo: String(row[8] || ""),
+    tipo: "apertura",
+    detalle: detalleConteoInventario(row[9]),
+    control: controlConteoInventario(row[10])
+  }));
+}
 
-  const hoy = Utilities.formatDate(new Date(), TZ, "yyyy-MM-dd");
+function leerAperturaInventario(idTienda, fecha = fechaLocalInventario(new Date())) {
+  return leerAperturasInventario(idTienda).filter(item => item.fecha === fecha).pop() || null;
+}
+
+function leerRevisionesInventario(idTienda, fecha) {
+  const sh = SH_REV();
+  if (!sh) return [];
   const data = sh.getDataRange().getValues();
 
-  for (let i = data.length - 1; i >= 1; i--) {
-    const row = data[i];
-    if (
-      fechaLocalInventario(row[0]) === hoy &&
-      String(row[1] || "") === String(idTienda)
-    ) {
-      return {
-        fecha: hoy,
-        id_tienda: String(row[1] || ""),
-        nombre_tienda: String(row[2] || ""),
-        id_usuario: String(row[3] || ""),
-        nombre_usuario: String(row[4] || ""),
-        fecha_hora_confirmacion: row[5] || "",
-        productos_capturados: safeNumber(row[6]),
-        estado: String(row[7] || "Completa")
-      };
-    }
-  }
-
-  return null;
-}
-
-function leerRevisionesInventarioHoy(idTienda) {
-  asegurarHojasInventarioTurnos();
-  const hoy = Utilities.formatDate(new Date(), TZ, "yyyy-MM-dd");
-  const data = SH_REV().getDataRange().getValues();
-
   return data.slice(1).filter(row =>
-    fechaLocalInventario(row[0]) === hoy &&
-    String(row[1] || "") === String(idTienda)
+    row[0] && row[1] && (!fecha || fechaLocalInventario(row[0]) === fecha) &&
+    (!idTienda || String(row[1]) === idTienda)
   ).map(row => ({
-    fecha: hoy,
+    fecha: fechaLocalInventario(row[0]),
     id_tienda: String(row[1] || ""),
     nombre_tienda: String(row[2] || ""),
     id_usuario: String(row[3] || ""),
@@ -1744,21 +1891,25 @@ function leerRevisionesInventarioHoy(idTienda) {
     fecha_hora_revision: row[5] || "",
     productos_verificados: safeNumber(row[6]),
     observaciones: String(row[7] || ""),
-    estado: String(row[8] || "Confirmada")
+    estado: String(row[8] || "Confirmada"),
+    id_conteo: String(row[9] || ""),
+    detalle: detalleConteoInventario(row[10]),
+    control: controlConteoInventario(row[11]),
+    tipo: controlConteoInventario(row[11]).tipo || (row[9] ? "turno" : "revision")
   }));
 }
 
-function leerIncidenciasInventarioHoy(idTienda) {
-  asegurarHojasInventarioTurnos();
-  const hoy = Utilities.formatDate(new Date(), TZ, "yyyy-MM-dd");
-  const data = SH_INC().getDataRange().getValues();
+function leerIncidenciasInventario(idTienda, fecha) {
+  const sh = SH_INC();
+  if (!sh) return [];
+  const data = sh.getDataRange().getValues();
 
   return data.slice(1).filter(row =>
-    fechaLocalInventario(row[1]) === hoy &&
-    String(row[2] || "") === String(idTienda)
+    row[0] && row[2] && (!fecha || fechaLocalInventario(row[1]) === fecha) &&
+    (!idTienda || String(row[2]) === idTienda)
   ).map(row => ({
     id_incidencia: String(row[0] || ""),
-    fecha: hoy,
+    fecha: fechaLocalInventario(row[1]),
     id_tienda: String(row[2] || ""),
     nombre_tienda: String(row[3] || ""),
     id_usuario: String(row[4] || ""),
@@ -1770,130 +1921,249 @@ function leerIncidenciasInventarioHoy(idTienda) {
     diferencia: safeNumber(row[10]),
     observaciones: String(row[11] || ""),
     fecha_hora_reporte: row[12] || "",
-    estado: String(row[13] || "Pendiente")
+    estado: String(row[13] || "Pendiente"),
+    control: controlConteoInventario(row[14]),
+    tipo: "incidencia"
   }));
 }
 
-function construirEstadoInventarioDiario(idTienda, sesion) {
-  const revisiones = leerRevisionesInventarioHoy(idTienda);
+function horaConteo(item) {
+  return item.fecha_hora_confirmacion || item.fecha_hora_revision || item.fecha_hora_reporte || item.fecha;
+}
+
+function construirEstadoInventarioDiario(idTienda, sesion, fecha = fechaLocalInventario(new Date())) {
+  const aperturas = leerAperturasInventario(idTienda).filter(item => item.fecha <= fecha);
+  const revisiones = leerRevisionesInventario(idTienda).filter(item => item.fecha <= fecha);
+  const apertura = aperturas.filter(item => item.fecha === fecha).pop() || null;
+  const delDia = revisiones.filter(item => item.fecha === fecha);
+  const ultimaApertura = aperturas.pop();
+  const ultimaRevision = revisiones.filter(item => item.id_conteo).pop();
+  const ultimoConteo = ultimaRevision && (!ultimaApertura || new Date(horaConteo(ultimaRevision)) >= new Date(horaConteo(ultimaApertura)))
+    ? ultimaRevision : ultimaApertura;
+  const turnoPropio = Boolean(apertura && ultimoConteo?.fecha === fecha && ultimoConteo.tipo !== "cierre" &&
+    ultimoConteo.id_usuario === sesion.id_usuario);
 
   return {
-    fecha: Utilities.formatDate(new Date(), TZ, "yyyy-MM-dd"),
-    apertura_hoy: leerAperturaInventarioHoy(idTienda),
-    revisiones_hoy: revisiones,
-    revision_usuario_hoy: revisiones.some(item =>
+    fecha,
+    apertura_hoy: apertura,
+    revisiones_hoy: delDia,
+    revision_usuario_hoy: delDia.some(item =>
       item.id_usuario === String(sesion.id_usuario || "")
     ),
-    incidencias_hoy: leerIncidenciasInventarioHoy(idTienda)
+    conteo_pendiente: !apertura ? "apertura" : turnoPropio ? "" : "turno",
+    puede_cerrar_turno: turnoPropio && sesion.rol === "tienda",
+    referencia_conteo: ultimoConteo ? ultimoConteo.id_conteo || `apertura-${ultimoConteo.fecha}` : "",
+    ultimo_conteo: ultimoConteo || null,
+    incidencias_hoy: leerIncidenciasInventario(idTienda, fecha)
   };
 }
 
-function guardarInventarioDiario(b) {
-  const lock = LockService.getScriptLock();
+function diferenciaDeConteo(p) {
+  return p.cantidad_sistema != null && p.cantidad !== p.cantidad_sistema;
+}
+
+function respuestaConteoInventario(idTienda, detalle, tipo) {
+  return ok({
+    id_tienda: idTienda,
+    tipo_conteo: tipo,
+    productos_capturados: detalle.length,
+    apertura_completa: true,
+    diferencias: detalle.filter(diferenciaDeConteo).length
+  });
+}
+
+function aplicarConteoApertura(ficha, detalle, ahora, sesion) {
+  const sh = SH_INV();
+  const rangoStock = sh.getDataRange();
+  const datos = rangoStock.getValues();
+  const formulas = rangoStock.getFormulas();
+  const filas = new Map();
+  datos.slice(1).forEach((row, i) => {
+    if (String(row[0]) === ficha[1]) filas.set(String(row[1]), i + 2);
+  });
+  const apertura = SH_APE()?.getLastColumn() >= COLUMNAS_APERTURA.length
+    ? SH_APE()
+    : asegurarHojaMigracion("Aperturas_Diarias", 1, COLUMNAS_APERTURA);
+  const filaApertura = apertura.getLastRow() + 1;
+  const filaNueva = sh.getLastRow() + 1;
+  const nuevas = [];
+  const restaurar = [];
+  let rangoNuevo;
+  let guardaApertura = false;
 
   try {
-    if (!lock.tryLock(10000)) {
-      return err("Otra empleada está actualizando el inventario. Intenta nuevamente.");
+    detalle.forEach(p => {
+      const fila = filas.get(String(p.id_producto));
+      const valores = [p.cantidad > 0, p.cantidad, ahora, sesion.id_usuario, sesion.nombre_usuario];
+      if (fila) {
+        const rango = sh.getRange(fila, 3, 1, valores.length);
+        const anterior = valores.map((_, i) => formulas[fila - 1][i + 2] || (datos[fila - 1][i + 2] ?? ""));
+        restaurar.push({ rango, anterior });
+        rango.setValues([valores]);
+      } else {
+        nuevas.push([ficha[1], p.id_producto, ...valores]);
+      }
+    });
+    if (nuevas.length) {
+      const ultima = filaNueva + nuevas.length - 1;
+      if (sh.getMaxRows() < ultima) sh.insertRowsAfter(sh.getMaxRows(), ultima - sh.getMaxRows());
+      rangoNuevo = sh.getRange(filaNueva, 1, nuevas.length, nuevas[0].length);
+      rangoNuevo.setValues(nuevas);
     }
+    guardaApertura = true;
+    apertura.appendRow(ficha);
+    SpreadsheetApp.flush();
+  } catch (error) {
+    if (guardaApertura && apertura.getLastRow() >= filaApertura) {
+      apertura.getRange(filaApertura, 1, 1, ficha.length).clearContent();
+    }
+    if (rangoNuevo) rangoNuevo.clearContent();
+    restaurar.forEach(({ rango, anterior }) => rango.setValues([anterior]));
+    SpreadsheetApp.flush();
+    throw error;
+  }
+}
 
+function motivoDiferenciaInventario(item, diferencia) {
+  const motivo = item?.motivo;
+  if (diferencia < 0 && ["caducidad", "antiguedad"].includes(motivo)) return { motivo, explicacion: "" };
+  const explicacion = String(item?.explicacion || "").trim();
+  return motivo === "otro" && explicacion && explicacion.length <= 500 ? { motivo, explicacion } : null;
+}
+
+function prepararDetalleConteo(catalogo, cantidades, stockTienda, ultimoConteo, tipo, soloApertura) {
+  const existencias = new Map(stockTienda.map(item => [String(item.id_producto), item.cantidad]));
+  const previo = new Map((ultimoConteo?.detalle || []).map(p => [String(p.id_producto), p]));
+  return catalogo.map(producto => {
+    const id = String(producto.id);
+    const cantidad = cantidades.get(id).cantidad;
+    const stock = existencias.get(id) ?? null;
+    const anterior = previo.get(id);
+    const referencia = anterior && (anterior.stock_despues !== undefined ? anterior.stock_despues :
+      ultimoConteo.tipo === "apertura" ? anterior.cantidad : anterior.cantidad_sistema);
+    let esperado = null;
+    if (!soloApertura && ultimoConteo) {
+      esperado = anterior && referencia != null && stock != null
+        ? anterior.cantidad + stock - referencia
+        : tipo === "apertura" ? null : stock;
+    }
+    return {
+      id_producto: producto.id,
+      nombre_producto: producto.nombre,
+      cantidad,
+      cantidad_sistema: esperado,
+      stock_despues: tipo === "apertura" ? cantidad : stock
+    };
+  });
+}
+
+function guardarConteoInventario(b, soloApertura) {
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) return err("Otra operación está actualizando las existencias. Intenta nuevamente.");
+
+  try {
     const sesion = obtenerSesionAdmin(b.token);
-    const idTienda = sesion.rol === "master"
-      ? String(b.id_tienda || "")
-      : sesion.id_tienda;
-    const productos = Array.isArray(b.productos) ? b.productos : [];
+    const idTienda = sesion.rol === "master" ? String(b.id_tienda || "") : sesion.id_tienda;
+    const tienda = idTienda && leerTiendas().find(t => t.id_tienda === idTienda);
+    if (!sesion.ok || !tienda || (b.id_tienda && b.id_tienda !== idTienda)) return err("Sucursal no autorizada");
 
-    if (!idTienda || !productos.length) {
-      return err("Sucursal e inventario requeridos");
-    }
+    const ahora = new Date();
+    const fecha = fechaLocalInventario(ahora);
+    const estado = construirEstadoInventarioDiario(idTienda, sesion, fecha);
+    const tipo = soloApertura ? "apertura" : b.tipo === "cierre" ? "cierre" : estado.conteo_pendiente;
+    const permitido = tipo === "cierre" ? estado.puede_cerrar_turno : Boolean(estado.conteo_pendiente);
+    const idConteo = soloApertura ? Utilities.getUuid() : b.id_conteo;
 
-    const aperturaExistente = leerAperturaInventarioHoy(idTienda);
-    if (aperturaExistente) {
+    if (soloApertura && estado.apertura_hoy) {
       return err("El inventario de apertura ya fue confirmado hoy", {
         codigo: "APERTURA_YA_CONFIRMADA",
-        apertura: aperturaExistente
+        apertura: estado.apertura_hoy
       });
     }
 
-    const catalogo = leerCatalogo();
-    const idsEsperados = catalogo
-      .filter(p => p.disponible === true && p.pedido_especial !== true && p.categoria !== "PedEsp")
-      .map(p => p.id);
-    const cantidades = {};
-
-    productos.forEach(item => {
-      cantidades[String(item.id_producto || item.id || "")] = Math.max(
-        0,
-        Math.floor(safeNumber(item.cantidad))
-      );
-    });
-
-    const faltantes = idsEsperados.filter(id => cantidades[id] === undefined);
-
-    if (faltantes.length) {
-      return err("Debes capturar todos los productos", { faltantes });
+    if (!soloApertura) {
+      if (typeof idConteo !== "string" || !/^[a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12}$/i.test(idConteo)) {
+        return err("Abre de nuevo la pantalla del conteo");
+      }
+      const anterior = [estado.apertura_hoy, ...estado.revisiones_hoy].find(item => item?.id_conteo === idConteo);
+      if (anterior) {
+        if (anterior.id_usuario !== sesion.id_usuario) return err("El registro pertenece a otra empleada");
+        return respuestaConteoInventario(idTienda, anterior.detalle, anterior.tipo);
+      }
+      if (b.fecha !== fecha || b.referencia_conteo !== estado.referencia_conteo || !permitido || (b.tipo && b.tipo !== tipo)) {
+        return err("Cambió el turno o la fecha. Revisa el conteo actual.", { codigo: "CONTEO_DESACTUALIZADO" });
+      }
     }
 
-    const sh = SH_INV();
-    const data = sh.getDataRange().getValues();
-    const ahora = new Date();
-
-    idsEsperados.forEach(idProducto => {
-      const cantidad = cantidades[idProducto];
-      let fila = 0;
-
-      for (let i = 1; i < data.length; i++) {
-        if (data[i][0] === idTienda && data[i][1] === idProducto) {
-          fila = i + 1;
-          break;
-        }
+    const productos = Array.isArray(b.productos) ? b.productos : [];
+    const catalogo = productosParaConteo(leerCatalogo()).filter(p => !soloApertura || p.disponible === true);
+    const cantidades = new Map();
+    for (const item of productos) {
+      const id = String(item?.id_producto || item?.id || "");
+      const cantidad = item?.cantidad;
+      if (!id || cantidades.has(id) || !Number.isSafeInteger(cantidad) || cantidad < 0) {
+        return err("Captura una cantidad entera por producto, incluso si es cero");
       }
+      cantidades.set(id, item);
+    }
+    if (!catalogo.length || catalogo.some(p => !cantidades.has(String(p.id))) ||
+        (!soloApertura && cantidades.size !== catalogo.length)) {
+      return err("Revisa la lista y captura todos los productos", { codigo: "CATALOGO_ACTUALIZADO" });
+    }
 
-      const valores = [[
-        cantidad > 0,
-        cantidad,
-        ahora,
-        sesion.id_usuario || "MASTER",
-        sesion.nombre_usuario || "Karla"
-      ]];
-
-      if (fila) {
-        sh.getRange(fila, 3, 1, 5).setValues(valores);
-      } else {
-        sh.appendRow([idTienda, idProducto].concat(valores[0]));
+    const stockTienda = leerInventario().filter(item => item.id_tienda === idTienda);
+    if (!soloApertura && b.version_existencias !== versionExistencias(stockTienda)) {
+      return err("Hubo movimientos en las existencias mientras contabas", { codigo: "EXISTENCIAS_ACTUALIZADAS" });
+    }
+    const anterior = estado.ultimo_conteo;
+    const control = {
+      tipo,
+      referencia: !soloApertura && anterior ? {
+        id_conteo: anterior.id_conteo,
+        tipo: anterior.tipo,
+        nombre_usuario: anterior.nombre_usuario,
+        hora: horaConteo(anterior)
+      } : null,
+      falta_cierre: !soloApertura && tipo !== "cierre" && Boolean(anterior?.id_conteo && anterior.tipo !== "cierre")
+    };
+    const detalle = prepararDetalleConteo(catalogo, cantidades, stockTienda, anterior, tipo, soloApertura);
+    const diferencias = detalle.filter(diferenciaDeConteo);
+    for (const producto of diferencias) {
+      const motivo = motivoDiferenciaInventario(cantidades.get(String(producto.id_producto)), producto.cantidad - producto.cantidad_sistema);
+      if (motivo) Object.assign(producto, motivo);
+    }
+    if (diferencias.some(p => !p.motivo)) {
+      return err("Indica el motivo de cada diferencia", { codigo: "MOTIVOS_PENDIENTES", diferencias, referencia: control.referencia });
+    }
+    const ficha = [fecha, idTienda, tienda.nombre, sesion.id_usuario, sesion.nombre_usuario, ahora, detalle.length];
+    const registro = [idConteo, JSON.stringify(detalle), JSON.stringify(control)];
+    if (tipo === "apertura") {
+      aplicarConteoApertura([...ficha, "Completa", ...registro], detalle, ahora, sesion);
+      try {
+        CacheService.getScriptCache().remove("catalogo_publico");
+        marcarAvisosListosPorInventario(idTienda);
+      } catch (error) {
+        logEvent("ERROR_AVISOS_APERTURA", { id_tienda: idTienda }, error.toString());
       }
-    });
-
-    const tienda = leerTiendas().find(t => t.id_tienda === idTienda);
-    SH_APE().appendRow([
-      Utilities.formatDate(ahora, TZ, "yyyy-MM-dd"),
-      idTienda,
-      tienda ? tienda.nombre : idTienda,
-      sesion.id_usuario || "MASTER",
-      sesion.nombre_usuario || "Karla",
-      ahora,
-      idsEsperados.length,
-      "Completa"
-    ]);
-
-    CacheService.getScriptCache().remove("catalogo_publico");
-    SpreadsheetApp.flush();
-    marcarAvisosListosPorInventario(idTienda);
-    logEvent("INVENTARIO_DIARIO", {
+    } else {
+      const revisiones = SH_REV()?.getLastColumn() >= COLUMNAS_REVISION.length
+        ? SH_REV()
+        : asegurarHojaMigracion("Revisiones_Inventario", 1, COLUMNAS_REVISION);
+      revisiones.appendRow([...ficha, "", "Confirmada", ...registro]);
+      SpreadsheetApp.flush();
+    }
+    logEvent(tipo === "apertura" ? "INVENTARIO_DIARIO" : tipo === "cierre" ? "CIERRE_INVENTARIO" : "REVISION_INVENTARIO", {
       id_tienda: idTienda,
       id_usuario: sesion.id_usuario,
-      productos: idsEsperados.length
+      id_conteo: idConteo,
+      productos: detalle.length
     });
-
-    return ok({
-      id_tienda: idTienda,
-      productos_capturados: idsEsperados.length,
-      apertura_completa: true
-    });
+    return respuestaConteoInventario(idTienda, detalle, tipo);
   } catch (error) {
-    logEvent("ERROR_INVENTARIO_DIARIO", b, error.toString());
-    return err("Error guardando inventario diario", { detail: error.toString() });
+    logEvent("ERROR_CONTEO_INVENTARIO", { id_conteo: b.id_conteo }, error.toString());
+    return err("No se pudo guardar el conteo. Intenta nuevamente.");
   } finally {
-    try { lock.releaseLock(); } catch (_) {}
+    lock.releaseLock();
   }
 }
 
@@ -1906,11 +2176,11 @@ function confirmarRevisionInventario(b) {
       : sesion.id_tienda;
 
     if (!idTienda) return err("Sucursal requerida");
-    if (!leerAperturaInventarioHoy(idTienda)) {
+    if (!leerAperturaInventario(idTienda)) {
       return err("Primero debe confirmarse el inventario de apertura");
     }
 
-    const revisiones = leerRevisionesInventarioHoy(idTienda);
+    const revisiones = leerRevisionesInventario(idTienda, fechaLocalInventario(new Date()));
     const existente = revisiones.find(item =>
       item.id_usuario === String(sesion.id_usuario || "")
     );
@@ -1960,13 +2230,16 @@ function reportarInconsistenciaInventario(b) {
       ? String(b.id_tienda || "")
       : sesion.id_tienda;
     const idProducto = String(b.id_producto || "").trim();
-    const cantidadObservada = Math.max(0, Math.floor(safeNumber(b.cantidad_observada)));
+    const cantidadObservada = b.cantidad_observada;
 
     if (!idTienda || !idProducto) {
       return err("Sucursal y producto requeridos");
     }
+    if (!Number.isSafeInteger(cantidadObservada) || cantidadObservada < 0) {
+      return err("Indica cuántas piezas observaste");
+    }
 
-    if (!leerAperturaInventarioHoy(idTienda)) {
+    if (!leerAperturaInventario(idTienda)) {
       return err("Primero debe confirmarse el inventario de apertura");
     }
 
@@ -1980,11 +2253,19 @@ function reportarInconsistenciaInventario(b) {
     }
 
     const cantidadSistema = Math.max(0, Math.floor(safeNumber(inventario.cantidad)));
+    const diferencia = cantidadObservada - cantidadSistema;
+    const control = b.motivo === undefined ? {} : motivoDiferenciaInventario(b, diferencia);
+    if (b.motivo !== undefined && (diferencia === 0 || !control)) {
+      return err(diferencia === 0 ? "El conteo coincide con las existencias" : "Indica el motivo de la diferencia");
+    }
     const ahora = new Date();
     const tienda = leerTiendas().find(t => t.id_tienda === idTienda);
     const idIncidencia = "INC-" + Utilities.getUuid().slice(0, 8).toUpperCase();
+    const incidencias = SH_INC().getLastColumn() >= COLUMNAS_INCIDENCIA.length
+      ? SH_INC()
+      : asegurarHojaMigracion("Incidencias_Inventario", 1, COLUMNAS_INCIDENCIA);
 
-    SH_INC().appendRow([
+    incidencias.appendRow([
       idIncidencia,
       Utilities.formatDate(ahora, TZ, "yyyy-MM-dd"),
       idTienda,
@@ -1995,10 +2276,11 @@ function reportarInconsistenciaInventario(b) {
       producto.nombre,
       cantidadSistema,
       cantidadObservada,
-      cantidadObservada - cantidadSistema,
-      String(b.observaciones || "").trim().slice(0, 500),
+      diferencia,
+      b.motivo === undefined ? String(b.observaciones || "").trim().slice(0, 500) : "",
       ahora,
-      "Pendiente"
+      "Pendiente",
+      JSON.stringify(control)
     ]);
 
     logEvent("INCIDENCIA_INVENTARIO", {
@@ -2012,11 +2294,58 @@ function reportarInconsistenciaInventario(b) {
 
     return ok({
       id_incidencia: idIncidencia,
-      diferencia: cantidadObservada - cantidadSistema
+      diferencia
     });
   } catch (error) {
     logEvent("ERROR_INCIDENCIA_INVENTARIO", b, error.toString());
     return err("Error registrando la inconsistencia", { detail: error.toString() });
+  }
+}
+
+function diferenciasPendientesInventario() {
+  const conteos = [...leerAperturasInventario(), ...leerRevisionesInventario()]
+    .filter(item => item.id_conteo && !item.control.revision && (item.control.falta_cierre || item.detalle.some(diferenciaDeConteo)))
+    .map(item => ({ ...item, detalle: item.detalle.filter(diferenciaDeConteo) }));
+  const reportes = leerIncidenciasInventario().filter(item => item.diferencia && !item.control.revision && item.estado === "Pendiente");
+  return [...conteos, ...reportes].sort((a, b) => new Date(horaConteo(b)) - new Date(horaConteo(a)));
+}
+
+function revisarDiferenciaInventario(b) {
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) return err("Intenta confirmar la revisión nuevamente");
+  try {
+    const sesion = obtenerSesionAdmin(b.token);
+    if (sesion.rol !== "master") return err("Revisión exclusiva del Master");
+    const id = String(b.id_registro || "");
+    if (!id) return err("Selecciona la diferencia que revisaste");
+    const fuentes = [
+      { hoja: "Aperturas_Diarias", columnas: COLUMNAS_APERTURA, id: 8, detalle: 9 },
+      { hoja: "Revisiones_Inventario", columnas: COLUMNAS_REVISION, id: 9, detalle: 10 },
+      { hoja: "Incidencias_Inventario", columnas: COLUMNAS_INCIDENCIA, id: 0 }
+    ];
+    for (const fuente of fuentes) {
+      let sh = SS.getSheetByName(fuente.hoja);
+      if (!sh) continue;
+      const filas = sh.getDataRange().getValues();
+      const i = filas.findIndex((fila, indice) => indice > 0 && String(fila[fuente.id]) === id);
+      if (i < 0) continue;
+      const fila = filas[i];
+      const columna = fuente.columnas.length;
+      const control = controlConteoInventario(fila[columna - 1]);
+      if (control.revision) return ok({ ya_revisada: true });
+      const pendiente = fuente.detalle === undefined
+        ? safeNumber(fila[10]) !== 0 && String(fila[13] || "Pendiente") === "Pendiente"
+        : control.falta_cierre || detalleConteoInventario(fila[fuente.detalle]).some(diferenciaDeConteo);
+      if (!pendiente) return err("El registro no tiene diferencias pendientes");
+      if (sh.getLastColumn() < columna) sh = asegurarHojaMigracion(fuente.hoja, 1, fuente.columnas);
+      control.revision = { fecha_hora: new Date().toISOString(), id_usuario: sesion.id_usuario, nombre_usuario: sesion.nombre_usuario };
+      sh.getRange(i + 1, columna).setValue(JSON.stringify(control));
+      SpreadsheetApp.flush();
+      return ok({ revisada: true });
+    }
+    return err("No encontramos ese registro de inventario");
+  } finally {
+    lock.releaseLock();
   }
 }
 
@@ -2171,172 +2500,246 @@ function buscarProductoPorId(idProducto) {
 // TIENDAS
 // ════════════════════════════════════════════════════════════
 
-function crearTienda(b) {
+const COLUMNA_FICHA_WEB_TIENDA = "Ficha_Web";
+const CAMPOS_TIENDA = ["id_tienda", "nombre", "direccion", "lat", "lng", "whatsapp", "activa", "delivery_ok"];
 
-  try {
-
-    if (!b.id_tienda) {
-      return err("ID de tienda requerido");
-    }
-
-    if (!b.nombre) {
-      return err("Nombre requerido");
-    }
-
-    if (buscarTiendaPorId(b.id_tienda)) {
-      return err("Ya existe una tienda con ese ID");
-    }
-
-    const sh = SH_TIE();
-
-    sh.appendRow([
-      b.id_tienda,
-      b.nombre || "",
-      b.direccion || "",
-      safeNumber(b.lat),
-      safeNumber(b.lng),
-      b.whatsapp || "",
-      b.activa !== false,
-      b.delivery_ok === true
-    ]);
-
-    crearInventarioParaTienda(b.id_tienda);
-
-    logEvent("TIENDA_CREADA", b);
-
-    return ok({
-      id_tienda: b.id_tienda
-    });
-
-  } catch (error) {
-
-    logEvent("ERROR_CREAR_TIENDA", b, error.toString());
-
-    return err("Error creando tienda");
-  }
+function normalizarFichaSucursal(ficha, activa) {
+  const orden = Number(ficha.orden);
+  return {
+    visible: ficha.visible === undefined ? safeBoolean(activa) : safeBoolean(ficha.visible),
+    telefono: String(ficha.telefono || "").trim(),
+    lunes_sabado: String(ficha.lunes_sabado || "").trim(),
+    domingo: String(ficha.domingo || "").trim(),
+    foto: String(ficha.foto || "").trim(),
+    orden: Number.isInteger(orden) && orden > 0 ? orden : null
+  };
 }
 
-function updateTienda(b) {
-
+function leerFichaSucursal(valor, activa) {
+  let ficha = {};
   try {
+    ficha = JSON.parse(valor) || {};
+  } catch (_) {}
+  return normalizarFichaSucursal(ficha, activa);
+}
 
+function asegurarColumnaFichaSucursal(sh, encabezados) {
+  const existente = encabezados.indexOf(COLUMNA_FICHA_WEB_TIENDA) + 1;
+  if (existente) return existente;
+
+  const columna = Math.max(9, encabezados.length) + 1;
+  const maxColumnas = sh.getMaxColumns();
+  if (columna > maxColumnas) {
+    sh.insertColumnsAfter(maxColumnas, columna - maxColumnas);
+  }
+  sh.getRange(1, columna).setValue(COLUMNA_FICHA_WEB_TIENDA);
+  return columna;
+}
+
+function guardarTienda(b, esNueva) {
+  const id = String(b.id_tienda || "").trim().toUpperCase();
+  if (!id) return err("ID de tienda requerido");
+
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) return err("Hay otra operación en curso. Intenta nuevamente.");
+  try {
     const sh = SH_TIE();
     const data = sh.getDataRange().getValues();
+    const indice = data.findIndex((fila, i) =>
+      i > 0 && String(fila[0]).trim().toUpperCase() === id);
+    if (esNueva && indice !== -1) return err("Ya existe una tienda con ese ID");
+    if (!esNueva && indice === -1) return err("Tienda no encontrada");
 
-    for (let i = 1; i < data.length; i++) {
-
-      if (data[i][0] === b.id_tienda) {
-
-        if (b.nombre !== undefined) {
-          sh.getRange(i + 1, 2).setValue(b.nombre);
-        }
-
-        if (b.direccion !== undefined) {
-          sh.getRange(i + 1, 3).setValue(b.direccion);
-        }
-
-        if (b.lat !== undefined) {
-          sh.getRange(i + 1, 4).setValue(safeNumber(b.lat));
-        }
-
-        if (b.lng !== undefined) {
-          sh.getRange(i + 1, 5).setValue(safeNumber(b.lng));
-        }
-
-        if (b.whatsapp !== undefined) {
-          sh.getRange(i + 1, 6).setValue(b.whatsapp);
-        }
-
-        if (b.activa !== undefined) {
-          sh.getRange(i + 1, 7).setValue(Boolean(b.activa));
-        }
-
-        if (b.delivery_ok !== undefined) {
-          sh.getRange(i + 1, 8).setValue(Boolean(b.delivery_ok));
-        }
-
-        logEvent("TIENDA_ACTUALIZADA", b);
-
-        return ok({
-          id_tienda: b.id_tienda
-        });
+    const anterior = esNueva ? [id, "", "", 0, 0, "", true, false] : data[indice];
+    const campos = [
+      anterior[0],
+      b.nombre === undefined ? anterior[1] : String(b.nombre || "").trim(),
+      b.direccion === undefined ? anterior[2] : String(b.direccion || "").trim(),
+      b.lat === undefined ? anterior[3] : safeNumber(b.lat),
+      b.lng === undefined ? anterior[4] : safeNumber(b.lng),
+      b.whatsapp === undefined ? anterior[5] : String(b.whatsapp || "").trim(),
+      b.activa === undefined ? anterior[6] : safeBoolean(b.activa),
+      b.delivery_ok === undefined ? anterior[7] : safeBoolean(b.delivery_ok)
+    ];
+    if (!campos[1]) return err("Nombre requerido");
+    if (safeBoolean(campos[6]) && (esNueva || b.activa !== undefined || b.whatsapp !== undefined)) {
+      const digitos = String(campos[5]).replace(/\D/g, "");
+      if (digitos.length < 10 || digitos.length > 15) {
+        return err("Indica el WhatsApp que recibirá los pedidos web");
       }
     }
 
-    return err("Tienda no encontrada");
-
-  } catch (error) {
-
-    logEvent("ERROR_UPDATE_TIENDA", b, error.toString());
-
-    return err("Error actualizando tienda");
-  }
-}
-
-function buscarTiendaPorId(idTienda) {
-
-  const data = SH_TIE()
-    .getDataRange()
-    .getValues();
-
-  for (let i = 1; i < data.length; i++) {
-
-    if (data[i][0] === idTienda) {
-      return true;
+    let columnaFicha = 0;
+    let ficha;
+    if (b.ficha_web !== undefined) {
+      const fichaAnterior = leerFichaSucursal(
+        anterior[data[0].indexOf(COLUMNA_FICHA_WEB_TIENDA)], campos[6]);
+      ficha = normalizarFichaSucursal({ ...fichaAnterior, ...b.ficha_web }, campos[6]);
+      if (ficha.foto && !/^(?:\/pande\/[\w./-]+|https:\/\/[^\s\\]+)$/i.test(ficha.foto)) {
+        return err("Usa una ruta /pande/ o un enlace HTTPS para la foto");
+      }
+      columnaFicha = asegurarColumnaFichaSucursal(sh, data[0]);
     }
-  }
 
-  return false;
+    if (esNueva) {
+      crearInventarioParaTienda(id);
+      while (campos.length < columnaFicha) campos.push("");
+      if (columnaFicha) campos[columnaFicha - 1] = JSON.stringify(ficha);
+      sh.appendRow(campos);
+    } else {
+      const rango = sh.getRange(indice + 1, 1, 1, Math.max(8, columnaFicha));
+      const formulas = rango.getFormulas()[0];
+      const fila = rango.getValues()[0].map((valor, i) => formulas[i] || valor);
+      // Conserva las fórmulas y columnas existentes, incluida la comisión.
+      for (let i = 1; i < CAMPOS_TIENDA.length; i++) {
+        if (b[CAMPOS_TIENDA[i]] !== undefined) fila[i] = campos[i];
+      }
+      if (columnaFicha) fila[columnaFicha - 1] = JSON.stringify(ficha);
+      rango.setValues([fila]);
+    }
+
+    SpreadsheetApp.flush();
+    logEvent(esNueva ? "TIENDA_CREADA" : "TIENDA_ACTUALIZADA", { id_tienda: campos[0] });
+    return ok({ id_tienda: campos[0] });
+  } catch (error) {
+    logEvent("ERROR_GUARDAR_TIENDA", { id_tienda: id }, error.toString());
+    return err("Error guardando tienda");
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 function crearInventarioParaTienda(idTienda) {
-
-  const catalogo = leerCatalogo();
-
   const sh = SH_INV();
+  const existentes = new Set(leerInventario()
+    .filter(item => item.id_tienda === idTienda)
+    .map(item => String(item.id_producto)));
+  const filas = leerCatalogo()
+    .filter(producto => !existentes.has(String(producto.id)))
+    .map(producto => [idTienda, producto.id, false, 0]);
+  if (!filas.length) return;
 
-  catalogo.forEach(p => {
-    sh.appendRow([
-      idTienda,
-      p.id,
-      true
-    ]);
-  });
+  const inicio = sh.getLastRow() + 1;
+  const ultFila = inicio + filas.length - 1;
+  const maxFilas = sh.getMaxRows();
+  if (ultFila > maxFilas) sh.insertRowsAfter(maxFilas, ultFila - maxFilas);
+  sh.getRange(inicio, 1, filas.length, 4).setValues(filas);
 }
 
+function datosTiendasConFichas(incluirInactivas) {
+  const sucursales = leerTiendas(true);
+  return {
+    tiendas: sucursales
+      .filter(tienda => tienda.activa)
+      .map(({ ficha_web, ...tienda }) => tienda),
+    sucursales: incluirInactivas
+      ? sucursales
+      : sucursales.filter(tienda => tienda.ficha_web.visible)
+  };
+}
+
+// Ejecutar una vez desde el editor de Apps Script antes de publicar la vitrina.
+function migrarFichasSucursales() {
+  const fichas = [
+    {
+      id: "LAVIN",
+      direccion: "Calle 30, Av. Andrés García Lavín 323 a-x 39 y 41, San Ramón Nte, 97117 Mérida, Yuc.",
+      foto: "/pande/vitrina/sucursal-garcia-lavin.jpg",
+      lunes_sabado: "08:00 a 21:00",
+      domingo: "08:00 a 21:00",
+      orden: 10
+    },
+    {
+      id: "DZITYA",
+      direccion: "Dzitya - Entronque Carretera Mérida Progreso, 97302 Mérida, Yuc.",
+      foto: "/pande/vitrina/sucursal-dzitya.jpg",
+      lunes_sabado: "09:00 a 20:00",
+      domingo: "11:00 a 19:00",
+      orden: 20
+    },
+    {
+      id: "TEMOZON",
+      direccion: "Av. Temozon 16, Temozon Norte, Temozón Nte, 97302 Mérida, Yuc.",
+      foto: "/pande/vitrina/sucursal-temozon-norte.jpg",
+      telefono: "529992419391",
+      lunes_sabado: "08:00 a 21:00",
+      domingo: "08:00 a 21:00",
+      orden: 30
+    }
+  ];
+
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const sh = SH_TIE();
+    const data = sh.getDataRange().getValues();
+    const sucursales = fichas.map(ficha => {
+      const filas = data.flatMap((fila, indice) =>
+        indice > 0 && String(fila[0]).trim().toUpperCase() === ficha.id ? [indice] : []);
+      if (filas.length !== 1) throw new Error("Se esperaba una fila para " + ficha.id);
+      return { ficha, indice: filas[0] };
+    });
+    const columna = asegurarColumnaFichaSucursal(sh, data[0]);
+    const migradas = [];
+    sucursales.forEach(({ ficha, indice }) => {
+      const valores = data[indice];
+      if (valores[columna - 1]) return;
+
+      const fila = indice + 1;
+      const direccion = String(valores[2] || "").trim();
+      if (!direccion || /^pendiente$/i.test(direccion) ||
+          (ficha.id === "TEMOZON" && /ubicaci[oó]n aproximada pendiente/i.test(direccion))) {
+        sh.getRange(fila, 3).setValue(ficha.direccion);
+      }
+      if (ficha.id === "TEMOZON") {
+        if (!valores[1] || /^temoz[oó]n$/i.test(String(valores[1]).trim())) {
+          sh.getRange(fila, 2).setValue("Temozón Norte");
+        }
+        const lat = safeNumber(valores[3]);
+        const lng = safeNumber(valores[4]);
+        if ((!lat && !lng) || (lat === 21.0612 && lng === -89.6280271)) {
+          sh.getRange(fila, 4, 1, 2).setValues([[21.0612023, -89.6277506]]);
+        }
+      }
+      sh.getRange(fila, columna).setValue(JSON.stringify(
+        normalizarFichaSucursal({ ...ficha, visible: true }, valores[6])));
+      migradas.push(ficha.id);
+    });
+    SpreadsheetApp.flush();
+    return { migradas };
+  } finally {
+    lock.releaseLock();
+  }
+}
 
 // ════════════════════════════════════════════════════════════
 // LECTURAS
 // ════════════════════════════════════════════════════════════
 
-function leerTiendas() {
-
-  const data = SH_TIE()
-    .getDataRange()
-    .getValues();
-
-  const result = [];
-
+function leerTiendas(conFicha = false) {
+  const data = SH_TIE().getDataRange().getValues();
+  const resultado = [];
+  const columnaFicha = data[0].indexOf(COLUMNA_FICHA_WEB_TIENDA);
   for (let i = 1; i < data.length; i++) {
-
     const row = data[i];
+    const activa = safeBoolean(row[6]);
+    if (!row[0] || (!conFicha && !activa)) continue;
 
-    if (!row[0]) continue;
-   if (!safeBoolean(row[6])) continue;
-
-    result.push({
+    const tienda = {
       id_tienda: row[0],
       nombre: row[1],
       direccion: row[2],
       lat: safeNumber(row[3]),
       lng: safeNumber(row[4]),
       whatsapp: row[5],
-      activa: row[6],
+      activa,
       delivery_ok: safeBoolean(row[7])
-    });
+    };
+    if (conFicha) tienda.ficha_web = leerFichaSucursal(row[columnaFicha], activa);
+    resultado.push(tienda);
   }
 
-  return result;
+  return resultado;
 }
 
 function leerInventario() {
@@ -3304,22 +3707,9 @@ function migrarEstructuraOperacionV2() {
       "ID_Usuario", "Nombre", "Token_Hash", "Salt", "ID_Tienda",
       "Nombre_Tienda", "Rol", "Activo", "Fecha_Alta", "Ultimo_Acceso"
     ]);
-    asegurarHojaMigracion("Aperturas_Diarias", 1, [
-      "Fecha", "ID_Tienda", "Nombre_Tienda", "ID_Usuario",
-      "Nombre_Usuario", "Fecha_Hora_Confirmacion", "Productos_Capturados",
-      "Estado"
-    ]);
-    asegurarHojaMigracion("Revisiones_Inventario", 1, [
-      "Fecha", "ID_Tienda", "Nombre_Tienda", "ID_Usuario",
-      "Nombre_Usuario", "Fecha_Hora_Revision", "Productos_Verificados",
-      "Observaciones", "Estado"
-    ]);
-    asegurarHojaMigracion("Incidencias_Inventario", 1, [
-      "ID_Incidencia", "Fecha", "ID_Tienda", "Nombre_Tienda",
-      "ID_Usuario", "Nombre_Usuario", "ID_Producto", "Nombre_Producto",
-      "Cantidad_Sistema", "Cantidad_Observada", "Diferencia",
-      "Observaciones", "Fecha_Hora_Reporte", "Estado"
-    ]);
+    asegurarHojaMigracion("Aperturas_Diarias", 1, COLUMNAS_APERTURA);
+    asegurarHojaMigracion("Revisiones_Inventario", 1, COLUMNAS_REVISION);
+    asegurarHojaMigracion("Incidencias_Inventario", 1, COLUMNAS_INCIDENCIA);
     asegurarHojaMigracion("Logs", 1, [
       "Fecha", "Tipo", "Payload", "Respuesta"
     ]);

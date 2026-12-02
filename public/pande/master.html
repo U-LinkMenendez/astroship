@@ -5,483 +5,34 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Pandé — Master</title>
-  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
-  <style>
-    :root {
-      --cafe:#5c3b2e; --cafe-dark:#3d271e; --cafe-light:#8a5c47;
-      --cream:#f5f1ea; --cream2:#ede8df; --dark:#0d0d0d; --white:#fff;
-      --verde:#2e7d32; --azul:#1565c0; --naranja:#e65100;
-      --gris:#757575; --rojo:#b00020; --radius:14px;
-      --shadow:0 4px 20px rgba(0,0,0,.08);
-    }
-    * { margin:0; padding:0; box-sizing:border-box; }
-    body { font-family:'DM Sans',sans-serif; background:var(--cream); color:var(--dark); min-height:100vh; }
-    #login-screen { min-height:100vh; display:flex; align-items:center; justify-content:center; background:var(--dark); }
-    .login-box { background:var(--white); border-radius:24px; padding:48px 40px; width:100%; max-width:400px; text-align:center; box-shadow:0 20px 60px rgba(0,0,0,.4); }
-    .login-box h1 { font-family:'Playfair Display',serif; font-size:36px; color:var(--cafe); margin-bottom:6px; }
-    .login-box .sub { color:var(--gris); font-size:14px; margin-bottom:32px; }
-    .login-box input { width:100%; padding:14px 18px; border:2px solid var(--cream2); border-radius:var(--radius); font-size:15px; font-family:inherit; margin-bottom:16px; text-align:center; letter-spacing:2px; }
-    .login-box input:focus { outline:none; border-color:var(--cafe); }
-    button { font-family:inherit; }
-    .login-box button, .primary-btn { width:100%; padding:14px; background:var(--cafe); color:white; border:none; border-radius:var(--radius); font-size:15px; font-weight:600; cursor:pointer; }
-    .login-error { color:var(--rojo); font-size:13px; margin-top:12px; display:none; }
-    #app { display:none; }
-    .topbar { background:var(--dark); padding:16px 24px; display:flex; align-items:center; justify-content:space-between; position:sticky; top:0; z-index:100; }
-    .topbar-brand { font-family:'Playfair Display',serif; color:white; font-size:22px; }
-    .topbar-brand span { color:var(--cafe-light); font-size:13px; font-family:'DM Sans',sans-serif; margin-left:8px; font-weight:400; }
-    .topbar-right { display:flex; align-items:center; gap:16px; }
-    .refresh-btn { background:rgba(255,255,255,.1); color:white; border:none; padding:8px 16px; border-radius:999px; font-size:13px; cursor:pointer; }
-    .logout-btn { background:none; color:rgba(255,255,255,.5); border:none; font-size:13px; cursor:pointer; }
-    .tabs { display:flex; gap:0; background:var(--white); border-bottom:2px solid var(--cream2); padding:0 24px; overflow-x:auto; }
-    .tab { padding:16px 24px; font-size:14px; font-weight:600; color:var(--gris); cursor:pointer; border-bottom:3px solid transparent; margin-bottom:-2px; background:none; border-top:none; border-left:none; border-right:none; white-space:nowrap; }
-    .tab.active { color:var(--cafe); border-bottom-color:var(--cafe); }
-    .content { padding:24px; max-width:1150px; margin:0 auto; }
-    .tab-panel { display:none; }
-    .tab-panel.active { display:block; }
-    .section-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:20px; gap:12px; flex-wrap:wrap; }
-    .section-title { font-family:'Playfair Display',serif; font-size:26px; color:var(--cafe); }
-    .badge-count { background:var(--cafe); color:white; font-size:12px; font-weight:700; padding:4px 10px; border-radius:999px; margin-left:10px; }
-    .pedidos-grid { display:flex; flex-direction:column; gap:16px; }
-    .pedido-card { background:var(--white); border-radius:var(--radius); padding:20px 24px; box-shadow:var(--shadow); border-left:5px solid var(--cafe); }
-    .pedido-card.estatus-Nuevo { border-left-color:var(--azul); }
-    .pedido-card.estatus-Confirmado { border-left-color:var(--naranja); }
-    .pedido-card.estatus-Listo { border-left-color:var(--verde); }
-    .pedido-top { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; flex-wrap:wrap; }
-    .pedido-id { font-size:12px; color:var(--gris); font-weight:500; margin-bottom:4px; }
-    .pedido-cliente { font-size:18px; font-weight:700; color:var(--cafe-dark); }
-    .pedido-meta { font-size:13px; color:var(--gris); margin-top:2px; }
-    .pedido-total { font-size:22px; font-weight:700; color:var(--cafe); white-space:nowrap; }
-    .pedido-productos { margin-top:12px; padding:12px 14px; background:var(--cream); border-radius:10px; font-size:14px; line-height:1.7; color:var(--cafe-dark); }
-    .pedido-entrega { margin-top:12px; padding:12px 14px; background:#eef7f8; border:1px solid #cfe5e7; border-radius:10px; color:var(--cafe-dark); font-size:13px; line-height:1.55; }
-    .pedido-entrega-title { margin-bottom:6px; color:#007f86; font-size:12px; font-weight:800; text-transform:uppercase; }
-    .pedido-entrega a { display:inline-block; margin-top:7px; color:#007f86; font-weight:800; }
-    .pedido-actions { margin-top:16px; display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
-    .estatus-badge { padding:5px 12px; border-radius:999px; font-size:12px; font-weight:700; letter-spacing:.5px; }
-    .badge-Nuevo { background:#e3f0ff; color:var(--azul); }
-    .badge-Confirmado { background:#fff3e0; color:var(--naranja); }
-    .badge-Listo { background:#e8f5e9; color:var(--verde); }
-    .btn-accion { padding:8px 16px; border-radius:999px; font-size:13px; font-weight:600; cursor:pointer; border:none; }
-    .btn-pago { background:#e8f5e9; color:var(--verde); }
-    .btn-entregar { background:#f5f5f5; color:var(--gris); }
-    .btn-cancelar { background:#fce4e8; color:var(--rojo); }
-    .catalogo-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(320px,1fr)); gap:14px; }
-    .categoria-stock { font-family:'Playfair Display',serif; color:var(--cafe); margin:24px 0 12px; font-size:20px; }
-    .producto-card { background:var(--white); border-radius:var(--radius); padding:16px 18px; box-shadow:var(--shadow); display:flex; flex-direction:column; gap:12px; }
-    .producto-top { display:flex; justify-content:space-between; gap:12px; align-items:flex-start; }
-    .producto-nombre { font-size:15px; font-weight:700; color:var(--cafe-dark); margin-bottom:4px; }
-    .producto-meta { font-size:12px; color:var(--gris); }
-    .producto-precio { font-weight:700; color:var(--cafe); }
-    .producto-actions { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
-    .small-btn { border:none; border-radius:999px; padding:8px 13px; font-size:12px; font-weight:700; cursor:pointer; }
-    .edit-btn { background:#fff3e0; color:var(--naranja); }
-    .toggle-wrap { display:flex; flex-direction:column; align-items:center; gap:4px; flex-shrink:0; }
-    .toggle { position:relative; width:44px; height:24px; }
-    .toggle input { opacity:0; width:0; height:0; }
-    .toggle-slider { position:absolute; inset:0; background:#ccc; border-radius:999px; cursor:pointer; transition:.3s; }
-    .toggle-slider:before { content:""; position:absolute; width:18px; height:18px; left:3px; bottom:3px; background:white; border-radius:50%; transition:.3s; }
-    .toggle input:checked + .toggle-slider { background:var(--verde); }
-    .toggle input:checked + .toggle-slider:before { transform:translateX(20px); }
-    .toggle-label { font-size:10px; font-weight:700; color:var(--gris); }
-    .form-card { background:var(--white); border-radius:var(--radius); padding:20px; box-shadow:var(--shadow); margin-bottom:22px; }
-    .form-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
-    .field { display:flex; flex-direction:column; gap:6px; }
-    .field.full { grid-column:1 / -1; }
-    .field label { font-size:12px; font-weight:700; color:var(--cafe-dark); }
-    .field input, .field select, .field textarea { width:100%; padding:11px 12px; border:1px solid var(--cream2); border-radius:10px; font-family:inherit; font-size:14px; background:white; }
-    .field textarea { min-height:80px; resize:vertical; }
-    .check-row { display:flex; align-items:center; gap:8px; font-size:13px; color:var(--cafe-dark); }
-    .empty-state, .loading { text-align:center; padding:60px 20px; color:var(--gris); }
-    .toast { position:fixed; bottom:24px; right:24px; background:var(--cafe-dark); color:white; padding:14px 20px; border-radius:var(--radius); font-size:14px; font-weight:500; box-shadow:0 8px 24px rgba(0,0,0,.2); opacity:0; transform:translateY(10px); transition:.3s; z-index:9999; pointer-events:none; }
-
-        .matrix-wrap { background:var(--white); border-radius:var(--radius); box-shadow:var(--shadow); overflow:auto; }
-    .matrix-table { width:100%; border-collapse:collapse; min-width:720px; }
-    .matrix-table th, .matrix-table td { padding:12px 14px; border-bottom:1px solid var(--cream2); text-align:center; font-size:13px; }
-    .matrix-table th:first-child, .matrix-table td:first-child { text-align:left; position:sticky; left:0; background:var(--white); z-index:1; }
-    .stock-dot { width:22px; height:22px; border-radius:6px; border:none; cursor:pointer; display:inline-block; }
-    .stock-dot.on { background:var(--verde); }
-    .stock-dot.off { background:var(--rojo); }
-    .matrix-legend { display:flex; gap:14px; align-items:center; margin-bottom:14px; color:var(--gris); font-size:13px; }
-    .legend-item { display:flex; gap:6px; align-items:center; }
-    
-    .toast.show { opacity:1; transform:translateY(0); }
-    @media (max-width:700px) {
-      .content { padding:16px; }
-      .login-box { padding:36px 24px; }
-      .topbar { padding:14px 16px; }
-      .tabs { padding:0 16px; }
-      .tab { padding:14px 16px; font-size:13px; }
-      .pedido-card { padding:16px; }
-      .form-grid { grid-template-columns:1fr; }
-      .catalogo-grid { grid-template-columns:1fr; }
-    }
-
-@media (max-width: 700px) {
-  .topbar {
-    padding: 10px 14px;
-    gap: 10px;
-  }
-
-  .topbar-brand {
-    font-size: 20px;
-    min-width: 0;
-  }
-
-  .topbar-brand span {
-    display: none;
-  }
-
-  .topbar-right {
-    gap: 8px;
-    flex-shrink: 0;
-  }
-
-  .refresh-btn {
-    padding: 7px 10px;
-    font-size: 12px;
-  }
-
-  .logout-btn {
-    font-size: 12px;
-  }
-
-  .tabs {
-    position: sticky;
-    top: 56px;
-    z-index: 90;
-    overflow-x: auto;
-    scrollbar-width: none;
-    padding: 0 12px;
-  }
-
-  .tabs::-webkit-scrollbar {
-    display: none;
-  }
-
-  .tab {
-    padding: 12px 14px;
-    font-size: 13px;
-    white-space: nowrap;
-  }
-
-  .content {
-    padding: 14px;
-  }
-
-  .section-title {
-    font-size: 24px;
-  }
-
-  .matrix-wrap {
-    width: 100%;
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-  }
-
-  .matrix-table {
-    min-width: 620px;
-  }
-
-  .matrix-table th,
-  .matrix-table td {
-    padding: 10px 8px;
-    font-size: 12px;
-  }
-
-  .matrix-table th:first-child,
-  .matrix-table td:first-child {
-    min-width: 190px;
-    max-width: 190px;
-  }
-
-  .stock-dot {
-    width: 26px;
-    height: 26px;
-  }
-}
-
-html,
-body {
-  width: 100%;
-  max-width: 100%;
-  overflow-x: hidden;
-}
-
-#app {
-  width: 100%;
-  max-width: 100vw;
-  overflow-x: hidden;
-}
-
-@media (max-width: 700px) {
-  .topbar {
-    position: sticky;
-    top: 0;
-    z-index: 120;
-    width: 100%;
-    max-width: 100vw;
-    min-height: 60px;
-    padding: 10px 14px;
-    gap: 8px;
-    overflow: hidden;
-  }
-
-  .topbar-brand {
-    flex: 1;
-    min-width: 0;
-    font-size: 20px;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .topbar-brand span {
-    display: none;
-  }
-
-  .topbar-right {
-    flex-shrink: 0;
-    gap: 8px;
-  }
-
-  .refresh-btn {
-    padding: 7px 10px;
-    font-size: 12px;
-  }
-
-  .logout-btn {
-    font-size: 12px;
-    white-space: nowrap;
-  }
-
-  .tabs {
-    position: sticky;
-    top: 60px;
-    z-index: 110;
-    width: 100%;
-    max-width: 100vw;
-    overflow-x: auto;
-    scrollbar-width: none;
-    padding: 0 12px;
-    background: var(--white);
-    border-top: none;
-  }
-
-  .tabs::-webkit-scrollbar {
-    display: none;
-  }
-
-  .tab {
-    padding: 12px 14px;
-    font-size: 13px;
-    white-space: nowrap;
-    flex-shrink: 0;
-  }
-
-  .content {
-    padding: 14px;
-    width: 100%;
-    max-width: 100%;
-    overflow-x: hidden;
-  }
-
-  .matrix-wrap {
-    width: 100%;
-    max-width: 100%;
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-  }
-
-  .matrix-table {
-    min-width: 760px;
-  }
-
-  .matrix-table th:first-child,
-  .matrix-table td:first-child {
-    position: static;
-    left: auto;
-    z-index: auto;
-    min-width: 220px;
-    max-width: none;
-    background: var(--white);
-  }
-}
-
-/* AJUSTE FINAL MOVIL: layout movil estable */
-html,
-body {
-  width: 100%;
-  max-width: 100%;
-  overflow-x: clip;
-}
-
-@media (max-width: 700px) {
-  body {
-    overflow-x: clip;
-  }
-
-  #app {
-    width: 100%;
-    max-width: 100%;
-    overflow-x: clip;
-    padding-top: 112px;
-  }
-
-  .topbar {
-    position: fixed;
-    top: 0;
-    left: 0;
-    z-index: 300;
-    width: 100%;
-    height: 60px;
-    padding: 10px 14px;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 8px;
-    overflow: hidden;
-  }
-
-  .topbar-brand {
-    min-width: 0;
-    font-size: 20px;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .topbar-brand span {
-    display: none;
-  }
-
-  .topbar-right {
-    min-width: 0;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-
-  .refresh-btn {
-    padding: 7px 10px;
-    font-size: 16px;
-  }
-
-  .logout-btn {
-    font-size: 16px;
-    white-space: nowrap;
-  }
-
-  .tabs {
-    position: fixed;
-    top: 60px;
-    left: 0;
-    z-index: 290;
-    width: 100%;
-    height: 52px;
-    padding: 0 12px;
-    display: flex;
-    overflow-x: auto;
-    overflow-y: hidden;
-    background: var(--white);
-    scrollbar-width: none;
-  }
-
-  .tabs::-webkit-scrollbar {
-    display: none;
-  }
-
-  .tab {
-    flex: 0 0 auto;
-    padding: 12px 14px;
-    font-size: 16px;
-    white-space: nowrap;
-  }
-
-  .content {
-    width: 100%;
-    max-width: 100%;
-    overflow-x: clip;
-    padding: 14px;
-  }
-
-  .pedidos-grid,
-  .catalogo-grid {
-    width: 100%;
-    max-width: 100%;
-    overflow-x: clip;
-  }
-
-  .pedido-card,
-  .producto-card,
-  .form-card {
-    width: 100%;
-    max-width: 100%;
-  }
-
-  .matrix-wrap {
-    width: 100%;
-    max-width: 100%;
-    overflow-x: auto;
-    overflow-y: visible;
-    -webkit-overflow-scrolling: touch;
-  }
-
-  .matrix-table {
-    min-width: 760px;
-    max-width: none;
-  }
-
-  .matrix-table th,
-  .matrix-table td {
-    max-width: none;
-  }
-
-  .matrix-table th:first-child,
-  .matrix-table td:first-child {
-    position: static;
-    max-width: none;
-  }
-
-  input,
-  select,
-  textarea,
-  button {
-    font-size: 16px;
-  }
-}
-    
-    .avisos-toolbar { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
-    .avisos-toolbar select { min-height:40px; padding:0 12px; border:1px solid #d8cec2; border-radius:10px; background:#fff; }
-    .avisos-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(285px,1fr)); gap:14px; }
-    .aviso-card { padding:18px; border:1px solid #e5ddd4; border-radius:16px; background:#fff; box-shadow:0 8px 24px rgba(45,29,20,.06); }
-    .aviso-card h3 { margin:8px 0 5px; color:var(--cafe); font-size:17px; }
-    .aviso-card p { margin:4px 0; color:var(--gris); font-size:13px; line-height:1.45; }
-    .aviso-badge { display:inline-flex; padding:5px 9px; border-radius:999px; background:#eee8e2; color:var(--cafe); font-size:11px; font-weight:800; }
-    .aviso-badge.listo { background:#e4f5e8; color:#1f6d32; }
-    .aviso-badge.enviado { background:#e7edf7; color:#2e4f7d; }
-    .aviso-actions { display:flex; gap:8px; flex-wrap:wrap; margin-top:13px; }
-    .aviso-actions a, .aviso-actions button { min-height:38px; padding:0 12px; border:0; border-radius:10px; font:inherit; font-size:12px; font-weight:800; text-decoration:none; cursor:pointer; }
-    .aviso-actions a { display:inline-flex; align-items:center; background:#25d366; color:#083e1e; }
-    .aviso-actions button { background:var(--cafe); color:#fff; }
-  </style>
+  <link rel="stylesheet" href="./css/panel.css?v=20261202-turnos">
 </head>
 <body>
 <div id="login-screen">
   <div class="login-box">
-    <h1>Pandé</h1>
-    <div class="sub">Panel Master</div>
-    <input type="password" id="token-input" placeholder="Token Master" autocomplete="off" />
-    <button onclick="iniciarSesion()">Entrar</button>
-    <div class="login-error" id="login-error">Token incorrecto</div>
+    <img class="login-logo" src="./vitrina/logo-pande.webp" alt="Pandé">
+    <h1>Acceso Master</h1>
+    <label class="field" for="token-input">Contraseña de acceso
+      <input type="password" id="token-input" autocomplete="current-password">
+    </label>
+    <button class="primary-btn" type="button" id="login-entrar" onclick="iniciarSesion()">Iniciar sesión</button>
+    <div class="login-error" id="login-error" role="alert"></div>
   </div>
 </div>
 <div id="app">
   <div class="topbar">
-    <div class="topbar-brand">Pandé <span>Master</span></div>
+    <div class="topbar-brand">
+      <img class="topbar-logo" src="./vitrina/logo-pande.webp" alt="Pandé">
+      <span id="panel-contexto">Master</span>
+    </div>
     <div class="topbar-right">
+      <button type="button" class="secondary-btn" id="clave-abrir">Mi acceso</button>
       <button class="refresh-btn" onclick="recargarTodo()">Actualizar</button>
       <button class="logout-btn" onclick="cerrarSesion()">Salir</button>
     </div>
   </div>
-  <div class="tabs">
+  <div class="panel-layout">
+  <nav class="tabs" aria-label="Secciones del panel">
     <button class="tab active" onclick="cambiarTab('pedidos')" id="tab-pedidos">
       Pedidos <span class="badge-count" id="badge-pedidos">0</span>
     </button>
@@ -495,33 +46,37 @@ body {
     <button class="tab" onclick="cambiarTab('usuarios')" id="tab-usuarios">Usuarios</button>
     <button class="tab" onclick="cambiarTab('reporte')" id="tab-reporte">Reporte mensual</button>
     <button class="tab" onclick="cambiarTab('nuevo')" id="tab-nuevo">Nuevo producto</button>
-  </div>
-  <div class="content">
+  </nav>
+  <main class="content">
     <div class="tab-panel active" id="panel-pedidos">
-      <div class="section-header"><div class="section-title">Pedidos activos</div></div>
+      <div class="section-header"><h1 class="section-title">Pedidos activos</h1></div>
+      <div id="pedidos-operacion" class="section-status" role="status" hidden></div>
+      <details class="form-card alerta-inventario" id="diferencias-inventario" hidden>
+        <summary>Diferencias de inventario <span id="diferencias-cantidad" aria-live="polite"></span></summary>
+        <div class="inventory-activity" id="diferencias-lista"></div>
+      </details>
       <div id="pedidos-lista"><div class="loading">Cargando pedidos...</div></div>
     </div>
     <div class="tab-panel" id="panel-historial">
-  <div class="section-header">
-    <div class="section-title">Historial últimos 30 días</div>
-  </div>
-  <div id="historial-lista">
-    <div class="loading">Cargando historial...</div>
-  </div>
-</div>
+      <div class="section-header">
+        <h1 class="section-title">Historial de pedidos</h1>
+        <div class="history-controls" role="group" aria-label="Período del historial"><button class="segment" type="button" data-historial-dias="7" aria-pressed="false">7 días</button><button class="segment" type="button" data-historial-dias="15" aria-pressed="false">15 días</button><button class="segment" type="button" data-historial-dias="30" aria-pressed="true">30 días</button><button class="segment" type="button" data-historial-dias="60" aria-pressed="false">60 días</button></div>
+      </div>
+      <div id="historial-lista"><div class="loading">Cargando historial…</div></div>
+    </div>
     <div class="tab-panel" id="panel-avisos">
       <div class="section-header">
         <div>
-          <div class="section-title">Avisos de reposici&oacute;n</div>
-          <p>Los productos disponibles aparecen como listos para contactar. Abrir WhatsApp no marca el aviso como enviado.</p>
+          <h1 class="section-title">Avisos de reposici&oacute;n</h1>
+          <p>Aquí ves los avisos que pidieron los clientes. Al registrar existencias, el aviso pasa a Listos para contactar. Envíalo por WhatsApp y registra el envío.</p>
         </div>
         <div class="avisos-toolbar">
-          <select id="avisos-filtro" onchange="pintarAvisosReposicion()">
+          <select id="avisos-filtro" aria-label="Estado de los avisos" onchange="pintarAvisosReposicion()">
+            <option value="TODOS">Todos los estados</option>
             <option value="ACTIVOS">Pendientes y listos</option>
             <option value="LISTO">Listos para enviar</option>
             <option value="PENDIENTE">Pendientes de inventario</option>
             <option value="ENVIADO">Enviados</option>
-            <option value="TODOS">Todos</option>
           </select>
           <button class="refresh-btn" onclick="cargarAvisosReposicion()">Actualizar</button>
         </div>
@@ -529,20 +84,33 @@ body {
       <div id="avisos-lista"><div class="loading">Cargando avisos...</div></div>
     </div>
     <div class="tab-panel" id="panel-catalogo">
-      <div class="section-header"><div class="section-title">Editar catálogo</div></div>
+      <div class="section-header"><h1 class="section-title">Editar catálogo</h1></div>
       <div id="catalogo-lista"><div class="loading">Cargando catálogo...</div></div>
     </div>
 
     <div class="tab-panel" id="panel-matriz">
       <div class="section-header">
-        <div class="section-title">Matriz de stock</div>
+        <h1 class="section-title">Matriz de stock</h1>
       </div>
+      <details class="form-card conteos-consulta" id="conteos-sucursal">
+        <summary>Conteos por sucursal</summary>
+        <form class="conteos-sucursal-filtros" id="conteos-consulta-form">
+          <label class="field" for="conteos-sucursal-select">Sucursal
+            <select id="conteos-sucursal-select" required></select>
+          </label>
+          <label class="field" for="conteos-fecha">Fecha
+            <input id="conteos-fecha" type="date" required>
+          </label>
+          <button class="secondary-btn" type="submit">Consultar conteos</button>
+        </form>
+        <div class="inventory-activity" id="conteos-sucursal-lista" aria-live="polite"></div>
+      </details>
       <div class="matrix-legend">
         <div class="legend-item">
-          <span class="stock-dot on"></span> En stock
+          <span class="stock-dot on" aria-hidden="true">✓</span> En stock
         </div>
         <div class="legend-item">
-          <span class="stock-dot off"></span> Agotado
+          <span class="stock-dot off" aria-hidden="true">×</span> Agotado
         </div>
       </div>
       <div id="matriz-stock">
@@ -552,58 +120,91 @@ body {
 
     <div class="tab-panel" id="panel-tiendas">
       <div class="section-header">
-        <div class="section-title">Tiendas</div>
+        <h1 class="section-title">Tiendas</h1>
       </div>
 
-      <div class="form-card">
+      <form class="form-card" id="tienda-form" hidden>
         <div class="form-grid">
+          <div class="field full">
+            <div class="producto-nombre" id="tienda-editando" hidden></div>
+            <p class="producto-meta">Elige si la ficha se muestra al público y si la sucursal acepta pedidos por la web.</p>
+          </div>
           <div class="field">
-            <label>ID tienda</label>
-            <input id="tienda-id" placeholder="NORTE" />
+            <label for="tienda-id">ID tienda</label>
+            <input id="tienda-id" name="id_tienda" placeholder="NORTE" required />
           </div>
 
           <div class="field">
-            <label>Nombre</label>
-            <input id="tienda-nombre" placeholder="Sucursal Norte" />
+            <label for="tienda-nombre">Nombre</label>
+            <input id="tienda-nombre" name="nombre" placeholder="Sucursal Norte" required />
           </div>
 
           <div class="field full">
-            <label>Dirección</label>
-            <input id="tienda-direccion" placeholder="Dirección completa" />
+            <label for="tienda-direccion">Dirección</label>
+            <input id="tienda-direccion" name="direccion" placeholder="Dirección completa" />
           </div>
 
           <div class="field">
-            <label>Lat</label>
-            <input id="tienda-lat" type="number" step="0.000001" />
+            <label for="tienda-lat">Latitud</label>
+            <input id="tienda-lat" name="lat" type="number" min="-90" max="90" step="any" />
           </div>
 
           <div class="field">
-            <label>Lng</label>
-            <input id="tienda-lng" type="number" step="0.000001" />
+            <label for="tienda-lng">Longitud</label>
+            <input id="tienda-lng" name="lng" type="number" min="-180" max="180" step="any" />
           </div>
 
           <div class="field">
-            <label>WhatsApp</label>
-            <input id="tienda-whatsapp" placeholder="52999..." />
+            <label for="tienda-whatsapp">WhatsApp de pedidos</label>
+            <input id="tienda-whatsapp" name="whatsapp" type="tel" placeholder="+52 999…" />
+          </div>
+
+          <div class="field">
+            <label for="tienda-telefono">Teléfono en la ficha</label>
+            <input id="tienda-telefono" name="telefono" type="tel" placeholder="Usar el número de WhatsApp" />
+          </div>
+
+          <div class="field">
+            <label for="tienda-horario-semana">Horario de lunes a sábado</label>
+            <input id="tienda-horario-semana" name="lunes_sabado" placeholder="08:00 a 21:00" />
+          </div>
+
+          <div class="field">
+            <label for="tienda-horario-domingo">Horario de domingo</label>
+            <input id="tienda-horario-domingo" name="domingo" placeholder="08:00 a 21:00" />
+          </div>
+
+          <div class="field">
+            <label for="tienda-foto">Foto de la fachada</label>
+            <input id="tienda-foto" name="foto" placeholder="Ruta /pande/… o enlace HTTPS" />
+          </div>
+
+          <div class="field">
+            <label for="tienda-orden">Orden en la vitrina</label>
+            <input id="tienda-orden" name="orden" type="number" min="1" step="1" />
           </div>
 
           <label class="check-row">
-            <input id="tienda-activa" type="checkbox" checked />
-            Activa
+            <input id="tienda-visible" name="visible" type="checkbox" checked />
+            Mostrar tarjeta en la web
           </label>
 
           <label class="check-row">
-            <input id="tienda-delivery" type="checkbox" />
-            Delivery OK
+            <input id="tienda-activa" name="activa" type="checkbox" checked />
+            Aceptar pedidos web
+          </label>
+
+          <label class="check-row">
+            <input id="tienda-delivery" name="delivery_ok" type="checkbox" />
+            Ofrecer envío a domicilio en pedidos web
           </label>
 
           <div class="field full">
-            <button class="primary-btn" onclick="crearTienda()">
-              Crear tienda
-            </button>
+            <button class="primary-btn" id="tienda-guardar" type="submit">Crear tienda</button>
+            <button class="small-btn edit-btn" id="tienda-cancelar" type="button" hidden>Cancelar edición</button>
           </div>
         </div>
-      </div>
+      </form>
 
       <div id="tiendas-lista">
         <div class="loading">Cargando tiendas...</div>
@@ -611,7 +212,7 @@ body {
     </div>
 
     <div class="tab-panel" id="panel-usuarios">
-      <div class="section-header"><div class="section-title">Accesos individuales</div></div>
+      <div class="section-header"><h1 class="section-title">Accesos individuales</h1></div>
       <div class="form-card">
         <div class="form-grid">
           <div class="field"><label>Nombre del empleado</label><input id="usuario-nombre" /></div>
@@ -624,7 +225,7 @@ body {
 
     <div class="tab-panel" id="panel-reporte">
       <div class="section-header">
-        <div class="section-title">Reporte mensual</div>
+        <h1 class="section-title">Reporte mensual</h1>
         <div>
           <input id="reporte-mes" type="month" />
           <button class="refresh-btn" onclick="cargarReporteMensual()">Generar reporte</button>
@@ -634,35 +235,94 @@ body {
     </div>
     
     <div class="tab-panel" id="panel-nuevo">
-      <div class="section-header"><div class="section-title">Nuevo producto</div></div>
-      <div class="form-card">
+      <div class="section-header"><h1 class="section-title" id="producto-form-titulo">Nuevo producto</h1></div>
+      <div id="producto-alta">
+      <form class="form-card" id="producto-form">
         <div class="form-grid">
-          <div class="field"><label>ID</label><input id="nuevo-id" placeholder="M03" /></div>
-          <div class="field"><label>Nombre</label><input id="nuevo-nombre" placeholder="Muffin..." /></div>
+          <div class="field"><label for="nuevo-id">SKU</label><input id="nuevo-id" name="id" placeholder="M03" required /></div>
+          <div class="field"><label for="nuevo-nombre">Nombre</label><input id="nuevo-nombre" name="nombre" placeholder="Muffin..." required /></div>
           <div class="field">
-            <label>Categoría</label>
-            <select id="nuevo-categoria">
-              <option value="Muffin">Muffin</option>
-              <option value="Pan">Pan</option>
-              <option value="Temporada">Temporada</option>
-              <option value="Rebanada">Rebanada</option>
-              <option value="PedEsp">PedEsp</option>
-            </select>
+            <label for="nuevo-categoria">Categoría</label>
+            <select id="nuevo-categoria" name="categoria" required></select>
           </div>
-          <div class="field"><label>Línea</label><input id="nuevo-linea" placeholder="Keto" /></div>
-          <div class="field"><label>Precio</label><input id="nuevo-precio" type="number" min="0" step="1" /></div>
-          <div class="field"><label>Imagen URL</label><input id="nuevo-img" placeholder="https://..." /></div>
-          <div class="field full"><label>Descripción</label><textarea id="nuevo-desc"></textarea></div>
-          <label class="check-row"><input id="nuevo-disponible" type="checkbox" checked /> Disponible</label>
-          <label class="check-row"><input id="nuevo-delivery" type="checkbox" checked /> Delivery OK</label>
-          <label class="check-row"><input id="nuevo-especial" type="checkbox" /> Pedido especial</label>
-          <div class="field full"><button class="primary-btn" onclick="crearProducto()">Crear producto</button></div>
+          <div class="field"><label for="nuevo-linea">Línea</label><input id="nuevo-linea" name="linea" placeholder="Keto" /></div>
+          <div class="field"><label for="nuevo-precio">Precio</label><input id="nuevo-precio" name="precio" type="number" min="0" step="0.01" /></div>
+          <div class="field">
+            <label for="nuevo-img">Enlace de la foto</label>
+            <input id="nuevo-img" name="img_url" placeholder="https://…" aria-describedby="producto-foto-ayuda" />
+            <small id="producto-foto-ayuda" class="form-note">Pega la URL directa de la imagen publicada.</small>
+            <img id="producto-foto-previa" class="product-photo-preview" alt="Vista previa de la foto" referrerpolicy="no-referrer" hidden />
+            <small id="producto-foto-error" class="form-note" role="status" hidden>El enlace no cargó una imagen.</small>
+          </div>
+          <div class="field full"><label for="nuevo-desc">Descripción</label><textarea id="nuevo-desc" name="descripcion"></textarea></div>
+          <div class="checklist">
+            <label>
+              <input id="nuevo-disponible" name="disponible" type="checkbox" checked>
+              <span><strong>Disponible</strong><small class="form-note">Publica el producto. Cada sucursal registra sus existencias.</small></span>
+            </label>
+            <label>
+              <input id="nuevo-delivery" name="delivery_ok" type="checkbox" checked>
+              <span><strong>Delivery OK</strong><small class="form-note">Guarda la preferencia del producto. El carrito aplica el envío de la sucursal.</small></span>
+            </label>
+            <label>
+              <input id="nuevo-especial" name="pedido_especial" type="checkbox">
+              <span><strong>Pedido especial</strong><small class="form-note">Se cotiza con la sucursal desde Pedidos especiales.</small></span>
+            </label>
+          </div>
+          <div class="field full">
+            <button class="primary-btn" id="producto-guardar" type="submit">Crear producto</button>
+            <button class="small-btn edit-btn" id="producto-cancelar" type="button" hidden>Cancelar edición</button>
+          </div>
         </div>
+      </form>
       </div>
     </div>
+  </main>
   </div>
 </div>
-<div class="toast" id="toast"></div>
+<dialog class="panel-dialog" id="producto-dialog" aria-labelledby="producto-edicion-titulo">
+  <div class="dialog-section">
+    <div class="dialog-heading">
+      <h2 id="producto-edicion-titulo">Editar producto</h2>
+      <button class="secondary-btn" type="button" id="producto-cerrar">Cerrar</button>
+    </div>
+    <div id="producto-edicion-form"></div>
+    <p id="producto-edicion-error" class="form-note" role="alert" hidden></p>
+    <section id="producto-confirmar-cierre" class="inventory-status pending" aria-labelledby="producto-sin-guardar" hidden>
+      <h3 id="producto-sin-guardar">¿Guardar los cambios?</h3>
+      <div class="producto-actions">
+        <button class="primary-btn" type="button" id="producto-guardar-cerrar">Guardar y cerrar</button>
+        <button class="secondary-btn" type="button" id="producto-descartar">Descartar cambios</button>
+        <button class="secondary-btn" type="button" id="producto-seguir">Seguir editando</button>
+      </div>
+    </section>
+  </div>
+</dialog>
+<dialog class="panel-dialog" id="clave-dialog" aria-labelledby="clave-titulo">
+  <div class="dialog-section">
+    <div class="dialog-heading">
+      <h2 id="clave-titulo">Cambiar contraseña</h2>
+      <button class="secondary-btn" type="button" id="clave-cerrar">Cerrar</button>
+    </div>
+    <form id="clave-form" class="clave-form">
+      <label class="field" for="clave-actual">Contraseña actual
+        <input id="clave-actual" name="actual" type="password" autocomplete="current-password" required>
+      </label>
+      <label class="field" for="clave-nueva">Nueva contraseña
+        <input id="clave-nueva" name="nueva" type="text" class="clave-nueva" autocomplete="off" spellcheck="false" readonly>
+      </label>
+      <div class="producto-actions">
+        <button class="secondary-btn" id="clave-generar" type="button">Generar contraseña</button>
+        <button class="secondary-btn" id="clave-copiar" type="button" disabled>Copiar</button>
+      </div>
+      <p class="form-note">Guarda la nueva contraseña en tu gestor antes de confirmar. La anterior dejará de funcionar.</p>
+      <p id="clave-mensaje" class="form-note" role="status"></p>
+      <div class="modal-actions"><button type="submit" class="primary-btn" id="clave-guardar" disabled>Guardar contraseña</button></div>
+    </form>
+  </div>
+</dialog>
+<div class="toast" id="toast" role="status"></div>
+<script src="./js/panel.js?v=20261202-turnos"></script>
 <script>
   const SCRIPT_URL =
     "https://script.google.com/macros/s/AKfycbwGxnv1CbQvLTF9fnQwa3kg6aICwHLWM4n05kGT6x5P7Osjt16-BIe2_AXZ0L-5MmR0/exec";
@@ -670,49 +330,263 @@ body {
   let TOKEN = "";
   let PRODUCTOS = [];
   let TIENDAS = [];
+  let SUCURSALES = [];
   let INVENTARIO = [];
   let AVISOS_REPOSICION = [];
+  let tiendaEnEdicion = null;
+  let productoEnEdicion = null;
+  let revisionSesion = 0;
+  let revisionCatalogo = 0;
+  let revisionPedidos = 0;
+  let revisionHistorial = 0;
+  let revisionUsuarios = 0;
+  let revisionMatriz = 0;
+  let revisionAvisos = 0;
+  let revisionConteos = 0;
+  let revisionDiferencias = 0;
+  let pedidosActivos = null;
+  let historialCargado = false;
+  let historialDias = 30;
+  let usuariosCargadosEn = 0;
+  let avisosCargados = false;
+  let cargaUsuarios = null;
+  const anulacionesPendientes = new Set();
+  const celdasEnEspera = new Set();
+  const conteosSucursal = document.getElementById("conteos-sucursal");
+  const selectConteos = document.getElementById("conteos-sucursal-select");
+  const fechaConteos = document.getElementById("conteos-fecha");
+  const listaConteos = document.getElementById("conteos-sucursal-lista");
+  const diferenciasInventario = document.getElementById("diferencias-inventario");
+  const listaDiferencias = document.getElementById("diferencias-lista");
+
+  listaDiferencias.addEventListener("click", async evento => {
+    const boton = evento.target.closest("[data-revisar-conteo]");
+    if(!boton || boton.disabled) return;
+    boton.disabled = true;
+    const data = await postMaster({ action: "revisarDiferenciaInventario", id_registro: boton.dataset.revisarConteo });
+    boton.disabled = false;
+    if(data){
+      toast("Diferencia revisada");
+      cargarDiferenciasInventario();
+      if(conteosSucursal.open) cargarConteosSucursal();
+    }
+  });
+
+  conteosSucursal.addEventListener("toggle", () => {
+    if(conteosSucursal.open && selectConteos.value) cargarConteosSucursal();
+  });
+  document.getElementById("conteos-consulta-form").addEventListener("submit", evento => {
+    evento.preventDefault();
+    cargarConteosSucursal();
+  });
+
+  document.querySelector(".history-controls").addEventListener("click", evento => {
+    const boton = evento.target.closest("[data-historial-dias]");
+    const dias = Number(boton?.dataset.historialDias);
+    if(!boton || dias === historialDias) return;
+    historialDias = dias;
+    historialCargado = false;
+    document.querySelectorAll("[data-historial-dias]").forEach(opcion =>
+      opcion.setAttribute("aria-pressed", String(opcion === boton)));
+    cargarHistorial();
+  });
+
+  document.getElementById("pedidos-lista").addEventListener("click", evento => {
+    const boton = evento.target.closest("[data-accion-pedido]");
+    if(!boton) return;
+    const id = boton.dataset.pedidoId;
+    if(boton.dataset.accionPedido === "pago") aprobarPago(id);
+    if(boton.dataset.accionPedido === "en-camino") actualizarEstatus(id, "En camino", "Pedido en camino");
+    if(boton.dataset.accionPedido === "entregar") entregarPedido(id);
+    if(boton.dataset.accionPedido === "cancelar") cancelarPedido(id);
+  });
+  document.getElementById("avisos-lista").addEventListener("click", evento => {
+    const boton = evento.target.closest("[data-aviso-enviado]");
+    if(boton) marcarAvisoEnviado(boton.dataset.avisoEnviado);
+  });
+
+  const productoForm = document.getElementById("producto-form");
+  const productoAlta = document.getElementById("producto-alta");
+  const productoDialog = document.getElementById("producto-dialog");
+  const productoConfirmacion = document.getElementById("producto-confirmar-cierre");
+  const productoError = document.getElementById("producto-edicion-error");
+  let borradorAlta = null;
+  const productoGuardar = document.getElementById("producto-guardar");
+  const productoCancelar = document.getElementById("producto-cancelar");
+  const fotoProducto = document.getElementById("producto-foto-previa");
+  const errorFoto = document.getElementById("producto-foto-error");
+  productoForm.addEventListener("submit", guardarProducto);
+  productoCancelar.addEventListener("click", pedirCerrarProducto);
+  document.getElementById("producto-cerrar").addEventListener("click", pedirCerrarProducto);
+  document.getElementById("producto-seguir").addEventListener("click", () => {
+    productoConfirmacion.hidden = true;
+    productoForm.hidden = false;
+    productoForm.elements.nombre.focus();
+  });
+  document.getElementById("producto-descartar").addEventListener("click", cerrarEdicionProducto);
+  document.getElementById("producto-guardar-cerrar").addEventListener("click", () => {
+    productoConfirmacion.hidden = true;
+    productoForm.hidden = false;
+    productoForm.requestSubmit();
+  });
+  productoDialog.addEventListener("cancel", evento => {
+    evento.preventDefault();
+    pedirCerrarProducto();
+  });
+  productoDialog.addEventListener("click", evento => {
+    if(evento.target === productoDialog) pedirCerrarProducto();
+  });
+  productoForm.elements.img_url.addEventListener("change", previsualizarFotoProducto);
+  fotoProducto.addEventListener("load", () => { fotoProducto.hidden = false; });
+  fotoProducto.addEventListener("error", () => {
+    fotoProducto.hidden = true;
+    errorFoto.hidden = false;
+  });
+  document.getElementById("catalogo-lista").addEventListener("click", evento => {
+    const boton = evento.target.closest("[data-editar-producto]");
+    if(boton) editarProducto(boton.dataset.editarProducto);
+  });
+  document.getElementById("catalogo-lista").addEventListener("change", evento => {
+    const input = evento.target.closest("[data-disponibilidad-producto]");
+    if(input) toggleDisponible(input.dataset.disponibilidadProducto, input.checked, input);
+  });
+  document.getElementById("matriz-stock").addEventListener("click", evento => {
+    const boton = evento.target.closest("[data-stock-producto]");
+    if(boton) toggleMatriz(boton);
+  });
+
+  const tiendaForm = document.getElementById("tienda-form");
+  const tiendaGuardar = document.getElementById("tienda-guardar");
+  const tiendaCancelar = document.getElementById("tienda-cancelar");
+  const tiendaEditando = document.getElementById("tienda-editando");
+  const tiendasLista = document.getElementById("tiendas-lista");
+  tiendaForm.addEventListener("submit", guardarTienda);
+  tiendaCancelar.addEventListener("click", limpiarFormularioTienda);
+  tiendasLista.addEventListener("click", evento => {
+    const boton = evento.target.closest("[data-editar-tienda]");
+    if(boton) editarTienda(boton.dataset.editarTienda);
+  });
 
   document.getElementById("token-input")
     .addEventListener("keydown", e => {
       if(e.key === "Enter") iniciarSesion();
     });
 
-  async function iniciarSesion(){
+  async function iniciarSesion(guardado = ""){
     const input = document.getElementById("token-input");
-    TOKEN = input.value.trim();
-
-    if(!TOKEN){
-      mostrarError("Ingresa el token");
+    const boton = document.getElementById("login-entrar");
+    const clave = input.value.trim();
+    if(boton.disabled) return;
+    if(!guardado && !clave){
+      mostrarError("Ingresa tu contraseña");
       return;
     }
 
+    const sesion = ++revisionSesion;
+    boton.disabled = true;
+    boton.textContent = "Iniciando sesión…";
     try {
+      let token = guardado;
+      if(!token){
+        const res = await fetch(SCRIPT_URL, {
+          method: "POST",
+          body: JSON.stringify({ action: "iniciarSesionMaster", clave })
+        });
+        const acceso = await res.json();
+        if(!res.ok || !acceso.ok) throw new Error(acceso.error || "Revisa tu contraseña");
+        token = acceso.token;
+      }
       const res = await fetch(
-        `${SCRIPT_URL}?action=getCatalogo&token=${TOKEN}`
+        `${SCRIPT_URL}?action=getCatalogo&token=${encodeURIComponent(token)}`
       );
       const data = await res.json();
-
-      if(data.ok){
-        sessionStorage.setItem("pande_master_token", TOKEN);
-        document.getElementById("login-screen").style.display = "none";
-        document.getElementById("app").style.display = "block";
-        window.scrollTo(0, 0);
-        PRODUCTOS = data.productos || [];
-        pintarCatalogo(PRODUCTOS);
-        await cargarDatosMatriz();
-cargarPedidos();
-cargarHistorial();
-cargarAvisosReposicion();
-      }else{
-        mostrarError("Token Master incorrecto");
-        TOKEN = "";
+      if(sesion !== revisionSesion) return;
+      if(!res.ok || !data.ok || data.sesion?.rol !== "master"){
+        throw new Error(guardado ? "Vuelve a iniciar sesión en el Master" : "No se pudo cargar el Master");
       }
+
+      TOKEN = token;
+      input.value = "";
+      sessionStorage.setItem("pande_master_token", TOKEN);
+      document.getElementById("login-screen").style.display = "none";
+      document.getElementById("app").style.display = "block";
+      cambiarTab("pedidos");
+      pintarCatalogo(data.productos || []);
+      cargarPedidos();
+      cargarUsuarios();
+      cargarDatosMatriz();
+      cargarAvisosReposicion();
+      cargarDiferenciasInventario();
     }catch(err){
-      mostrarError("Error de conexion");
+      if(sesion !== revisionSesion) return;
       TOKEN = "";
+      if(guardado) sessionStorage.removeItem("pande_master_token");
+      mostrarError(err.message || "Error de conexión");
+    }finally{
+      boton.disabled = false;
+      boton.textContent = "Iniciar sesión";
     }
   }
+
+  const claveDialog = document.getElementById("clave-dialog");
+  const claveForm = document.getElementById("clave-form");
+  const claveGuardar = document.getElementById("clave-guardar");
+  const claveGenerar = document.getElementById("clave-generar");
+  const claveCopiar = document.getElementById("clave-copiar");
+  const claveMensaje = document.getElementById("clave-mensaje");
+
+  document.getElementById("clave-abrir").addEventListener("click", () => {
+    claveDialog.showModal();
+    claveForm.elements.actual.focus();
+  });
+  document.getElementById("clave-cerrar").addEventListener("click", () => {
+    if(!claveGenerar.disabled) claveDialog.close();
+  });
+  claveDialog.addEventListener("cancel", evento => {
+    if(claveGenerar.disabled) evento.preventDefault();
+  });
+  claveDialog.addEventListener("close", () => {
+    claveForm.reset();
+    claveMensaje.textContent = "";
+    claveGuardar.disabled = true;
+    claveCopiar.disabled = true;
+  });
+  claveGenerar.addEventListener("click", () => {
+    const bytes = crypto.getRandomValues(new Uint8Array(24));
+    const alfanumerico = btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_");
+    claveForm.elements.nueva.value = "PDM-" + alfanumerico;
+    claveGuardar.disabled = false;
+    claveCopiar.disabled = false;
+    claveMensaje.textContent = "";
+  });
+  claveCopiar.addEventListener("click", async () => {
+    try{
+      await navigator.clipboard.writeText(claveForm.elements.nueva.value);
+      claveMensaje.textContent = "Contraseña copiada";
+    }catch(_){
+      claveForm.elements.nueva.select();
+      claveMensaje.textContent = "Copia la contraseña seleccionada";
+    }
+  });
+  claveForm.addEventListener("submit", async evento => {
+    evento.preventDefault();
+    if(claveGuardar.disabled) return;
+    claveGuardar.disabled = true;
+    claveGenerar.disabled = true;
+    claveMensaje.textContent = "Guardando…";
+    const data = await postMaster({
+      action: "cambiarClaveMaster",
+      clave_actual: claveForm.elements.actual.value.trim(),
+      clave_nueva: claveForm.elements.nueva.value
+    }, mensaje => { claveMensaje.textContent = mensaje; });
+    claveGenerar.disabled = false;
+    claveGuardar.disabled = false;
+    if(!data) return;
+    TOKEN = data.token;
+    sessionStorage.setItem("pande_master_token", TOKEN);
+    claveDialog.close();
+    toast("Contraseña actualizada");
+  });
 
   function mostrarError(msg){
     const el = document.getElementById("login-error");
@@ -723,7 +597,31 @@ cargarAvisosReposicion();
 
   function cerrarSesion(){
     sessionStorage.removeItem("pande_master_token");
+    revisionSesion++;
     TOKEN = "";
+    pedidosActivos = null;
+    historialCargado = false;
+    usuariosCargadosEn = 0;
+    avisosCargados = false;
+    AVISOS_REPOSICION = [];
+    cargaUsuarios = null;
+    anulacionesPendientes.clear();
+    celdasEnEspera.clear();
+    productosEnEspera.clear();
+    conteosSucursal.open = false;
+    listaConteos.replaceChildren();
+    diferenciasInventario.hidden = true;
+    diferenciasInventario.open = false;
+    listaDiferencias.replaceChildren();
+    productoGuardar.disabled = false;
+    productoCancelar.disabled = false;
+    if(productoDialog.open) cerrarEdicionProducto();
+    limpiarFormProducto();
+    document.getElementById("pedidos-operacion").hidden = true;
+    document.getElementById("pedidos-lista").innerHTML = '<div class="loading">Cargando pedidos...</div>';
+    document.getElementById("historial-lista").innerHTML = '<div class="loading">Cargando historial...</div>';
+    document.getElementById("usuarios-lista").innerHTML = '<div class="loading">Cargando usuarios...</div>';
+    cambiarTab("pedidos");
     document.getElementById("login-screen").style.display = "flex";
     document.getElementById("app").style.display = "none";
     document.getElementById("token-input").value = "";
@@ -731,106 +629,135 @@ cargarAvisosReposicion();
 
   function cambiarTab(tab){
     document.querySelectorAll(".tab")
-      .forEach(t => t.classList.remove("active"));
+      .forEach(t => {
+        t.classList.remove("active");
+        t.removeAttribute("aria-current");
+      });
     document.querySelectorAll(".tab-panel")
       .forEach(p => p.classList.remove("active"));
-    document.getElementById(`tab-${tab}`).classList.add("active");
+    const opcion = document.getElementById(`tab-${tab}`);
+    opcion.classList.add("active");
+    opcion.setAttribute("aria-current", "page");
     document.getElementById(`panel-${tab}`).classList.add("active");
+    window.scrollTo(0, 0);
     if(tab === "usuarios") cargarUsuarios();
+    if(tab === "historial") cargarHistorial();
     if(tab === "reporte") cargarReporteMensual();
     if(tab === "avisos") cargarAvisosReposicion();
   }
 
   function pintarTiendas(){
-
-    const cont =
-      document.getElementById("tiendas-lista");
-
-    if(!cont) return;
-
-    if(!TIENDAS.length){
-      cont.innerHTML =
-        '<div class="empty-state"><p>Sin tiendas</p></div>';
+    if(!SUCURSALES.length){
+      tiendasLista.innerHTML = '<div class="empty-state"><p>Sin tiendas</p></div>';
       return;
     }
 
-    let html = '<div class="catalogo-grid">';
-
-    TIENDAS.forEach(tienda => {
-      html += `
+    tiendasLista.innerHTML = `<div class="catalogo-grid">${SUCURSALES.map(tienda => {
+      const visible = tienda.ficha_web?.visible ?? tienda.activa;
+      const telefono = tienda.ficha_web?.telefono || tienda.whatsapp;
+      return `
         <div class="producto-card">
           <div class="producto-top">
             <div>
-              <div class="producto-nombre">
-                ${tienda.nombre}
-              </div>
+              <div class="producto-nombre">${escaparHtml(tienda.nombre)}</div>
+              <div class="producto-meta">${escaparHtml(tienda.id_tienda)}${telefono ? ` · ${escaparHtml(telefono)}` : ""}</div>
+              <div class="producto-meta">${escaparHtml(tienda.direccion || "Sin dirección")}</div>
               <div class="producto-meta">
-                ${tienda.id_tienda} · ${tienda.whatsapp || "Sin WhatsApp"}
-              </div>
-              <div class="producto-meta">
-                ${tienda.direccion || "Sin dirección"}
-              </div>
-              <div class="producto-meta">
-                Delivery: ${tienda.delivery_ok ? "Sí" : "No"} ·
-                Activa: ${tienda.activa ? "Sí" : "No"}
+                Ficha pública ${visible ? "visible" : "oculta"} ·
+                Pedidos web ${tienda.activa ? "activos" : "desactivados"}
               </div>
             </div>
           </div>
-          <div class="producto-actions">
-            <button
-              class="small-btn edit-btn"
-              onclick="editarTienda('${tienda.id_tienda}')"
-            >
-              Editar
-            </button>
-          </div>
-        </div>
-      `;
-    });
-
-    html += '</div>';
-
-    cont.innerHTML = html;
+          ${tiendaForm.hidden ? "" : `
+            <div class="producto-actions">
+              <button class="small-btn edit-btn" type="button" data-editar-tienda="${escaparHtml(tienda.id_tienda)}"
+                aria-label="Editar ${escaparHtml(tienda.nombre)}">Editar</button>
+            </div>`}
+        </div>`;
+    }).join("")}</div>`;
   }
-  
+
   async function cargarDatosMatriz(){
-
+    if(!TOKEN) return;
+    const sesion = revisionSesion;
+    const solicitud = ++revisionMatriz;
     try{
-      const tiendasRes = await fetch(
-        `${SCRIPT_URL}?action=getTiendasAdmin&token=${TOKEN}`
-      );
-
-      const inventarioRes = await fetch(
-        `${SCRIPT_URL}?action=getInventario&token=${TOKEN}`
-      );
-
-      const tiendasData = await tiendasRes.json();
-      const inventarioData = await inventarioRes.json();
-
-      if(!tiendasData.ok || !inventarioData.ok){
-        document.getElementById("matriz-stock").innerHTML =
-          '<div class="empty-state"><p>Error cargando matriz</p></div>';
-        return;
-      }
+      const tiendasData = await consultarMaster("getTiendasAdmin");
+      if(sesion !== revisionSesion || solicitud !== revisionMatriz) return;
 
       TIENDAS = tiendasData.tiendas || [];
-      INVENTARIO = inventarioData.inventario || [];
-
+      tiendaForm.hidden = !Array.isArray(tiendasData.sucursales);
+      SUCURSALES = [...(tiendasData.sucursales || TIENDAS)].sort((a, b) =>
+        (a.ficha_web?.orden ?? Number.MAX_SAFE_INTEGER) - (b.ficha_web?.orden ?? Number.MAX_SAFE_INTEGER));
       pintarTiendas();
-      pintarMatriz();
       sincronizarSelectUsuarios();
+      sincronizarConteosSucursal();
 
+      const inventarioData = await consultarMaster("getInventario");
+      if(sesion !== revisionSesion || solicitud !== revisionMatriz) return;
+      INVENTARIO = inventarioData.inventario || [];
+      pintarMatriz();
     }catch(err){
-      document.getElementById("matriz-stock").innerHTML =
-        '<div class="empty-state"><p>Error de conexion</p></div>';
+      if(sesion !== revisionSesion || solicitud !== revisionMatriz) return;
+      const matriz = document.getElementById("matriz-stock");
+      if(!matriz.querySelector("table")){
+        matriz.innerHTML = '<div class="empty-state"><p>Error cargando la matriz de stock</p></div>';
+      }
+      if(tiendaForm.hidden && !SUCURSALES.length){
+        tiendasLista.textContent = "No se pudieron cargar las tiendas.";
+      }
+    }
+  }
+
+  function sincronizarConteosSucursal(){
+    const seleccion = selectConteos.value;
+    selectConteos.innerHTML = SUCURSALES.map(tienda =>
+      `<option value="${escaparHtml(tienda.id_tienda)}">${escaparHtml(tienda.nombre)}</option>`).join("");
+    if(SUCURSALES.some(tienda => String(tienda.id_tienda) === seleccion)) selectConteos.value = seleccion;
+    if(conteosSucursal.open && selectConteos.value) cargarConteosSucursal();
+  }
+
+  async function cargarConteosSucursal(){
+    if(!TOKEN || !selectConteos.value) return;
+    const sesion = revisionSesion;
+    const solicitud = ++revisionConteos;
+    fechaConteos.max = PanelPande.diaDeOperacion();
+    if(!fechaConteos.value) fechaConteos.value = fechaConteos.max;
+    listaConteos.textContent = "Consultando conteos…";
+    try{
+      const data = await consultarMaster("getConteosInventario", { id_tienda: selectConteos.value, fecha: fechaConteos.value });
+      if(sesion !== revisionSesion || solicitud !== revisionConteos) return;
+      listaConteos.innerHTML = PanelPande.conteosHTML(data.estado_inventario);
+    }catch(error){
+      if(sesion === revisionSesion && solicitud === revisionConteos) listaConteos.textContent = error.message;
+    }
+  }
+
+  async function cargarDiferenciasInventario(){
+    if(!TOKEN) return;
+    const sesion = revisionSesion;
+    const solicitud = ++revisionDiferencias;
+    const cantidad = document.getElementById("diferencias-cantidad");
+    try{
+      const data = await consultarMaster("getDiferenciasInventario");
+      if(sesion !== revisionSesion || solicitud !== revisionDiferencias) return;
+      diferenciasInventario.hidden = !data.diferencias.length;
+      cantidad.textContent = `${data.diferencias.length} por revisar`;
+      const html = PanelPande.diferenciasInventarioHTML(data.diferencias);
+      if(listaDiferencias.innerHTML !== html) listaDiferencias.innerHTML = html;
+    }catch(error){
+      if(sesion !== revisionSesion || solicitud !== revisionDiferencias) return;
+      diferenciasInventario.hidden = false;
+      cantidad.textContent = "Consulta pendiente";
+      if(!listaDiferencias.childElementCount) listaDiferencias.textContent = error.message;
     }
   }
 
   function disponibleEnMatriz(idTienda, idProducto){
 
     const item = INVENTARIO.find(inv =>
-      inv.id_tienda === idTienda &&
-      inv.id_producto === idProducto
+      String(inv.id_tienda) === String(idTienda) &&
+      String(inv.id_producto) === String(idProducto)
     );
 
     return item ? item.disponible === true : false;
@@ -840,6 +767,7 @@ cargarAvisosReposicion();
 
     const cont =
       document.getElementById("matriz-stock");
+    const desplazamiento = cont.querySelector(".matrix-wrap")?.scrollLeft || 0;
 
     if(!PRODUCTOS.length || !TIENDAS.length){
       cont.innerHTML =
@@ -852,8 +780,8 @@ cargarAvisosReposicion();
         <table class="matrix-table">
           <thead>
             <tr>
-              <th>Producto</th>
-              ${TIENDAS.map(t => `<th>${t.nombre}</th>`).join("")}
+              <th scope="col">Producto</th>
+              ${TIENDAS.map(t => `<th scope="col">${escaparHtml(t.nombre)}</th>`).join("")}
             </tr>
           </thead>
           <tbody>
@@ -863,8 +791,8 @@ cargarAvisosReposicion();
       html += `
         <tr>
           <td>
-            <strong>${p.nombre}</strong><br>
-            <span class="producto-meta">${p.id} · ${p.categoria}</span>
+            <strong>${escaparHtml(p.nombre)}</strong><br>
+            <span class="producto-meta">${escaparHtml(p.id)} · ${escaparHtml(p.categoria)}</span>
           </td>
           ${TIENDAS.map(tienda => {
             const disponible =
@@ -872,14 +800,21 @@ cargarAvisosReposicion();
                 tienda.id_tienda,
                 p.id
               );
+            const estado = disponible ? "En stock" : "Agotado";
+            const detalle = `${p.nombre} en ${tienda.nombre}. ${estado}. Marcar como ${disponible ? "agotado" : "disponible"}.`;
+            const modificando = celdasEnEspera.has(JSON.stringify([String(tienda.id_tienda), String(p.id)]));
 
             return `
               <td>
                 <button
+                  type="button"
                   class="stock-dot ${disponible ? "on" : "off"}"
-                  title="${disponible ? "En stock" : "Agotado"}"
-                  onclick="toggleMatriz('${tienda.id_tienda}','${p.id}',${!disponible})"
-                ></button>
+                  title="${estado}"
+                  aria-label="${escaparHtml(detalle)}"
+                  data-stock-tienda="${escaparHtml(tienda.id_tienda)}"
+                  data-stock-producto="${escaparHtml(p.id)}"
+                  ${modificando ? "disabled" : ""}
+                ><span aria-hidden="true">${disponible ? "✓" : "×"}</span></button>
               </td>
             `;
           }).join("")}
@@ -894,262 +829,199 @@ cargarAvisosReposicion();
     `;
 
     cont.innerHTML = html;
+    cont.querySelector(".matrix-wrap").scrollLeft = desplazamiento;
   }
 
-  async function toggleMatriz(idTienda, idProducto, disponible){
+  async function toggleMatriz(boton){
+    const sesion = revisionSesion;
+    const idTienda = boton.dataset.stockTienda;
+    const idProducto = boton.dataset.stockProducto;
+    const clave = JSON.stringify([idTienda, idProducto]);
+    if(boton.disabled || celdasEnEspera.has(clave)) return;
+    celdasEnEspera.add(clave);
+    const disponible = !disponibleEnMatriz(idTienda, idProducto);
+    const devolverFoco = document.activeElement === boton;
+    boton.disabled = true;
+    const data = await postMaster({
+      action: "updateDisponible",
+      id_tienda: idTienda,
+      id_producto: PRODUCTOS.find(p => String(p.id) === idProducto)?.id ?? idProducto,
+      disponible
+    });
+    if(sesion !== revisionSesion) return;
+    celdasEnEspera.delete(clave);
+    if(data){
+      revisionMatriz++;
+      const item = INVENTARIO.find(inv =>
+        String(inv.id_tienda) === idTienda && String(inv.id_producto) === idProducto
+      );
+      if(item) item.disponible = disponible;
+      else INVENTARIO.push({ id_tienda: idTienda, id_producto: idProducto, disponible });
+    }
 
-    try{
-      const res = await fetch(SCRIPT_URL, {
-        method: "POST",
-        body: JSON.stringify({
-          action: "updateDisponible",
-          token: TOKEN,
-          id_tienda: idTienda,
-          id_producto: idProducto,
-          disponible
-        })
-      });
-
-      const data = await res.json();
-
-      if(data.ok){
-
-        const item = INVENTARIO.find(inv =>
-          inv.id_tienda === idTienda &&
-          inv.id_producto === idProducto
-        );
-
-        if(item){
-          item.disponible = disponible;
-        }else{
-          INVENTARIO.push({
-            id_tienda: idTienda,
-            id_producto: idProducto,
-            disponible
-          });
-        }
-
-        pintarMatriz();
-        toast(disponible ? "Producto disponible" : "Producto agotado");
-        if(disponible) cargarAvisosReposicion();
-
-      }else{
-        toast("Error al actualizar matriz");
-      }
-
-    }catch(err){
-      toast("Error de conexion");
+    pintarMatriz();
+    if(devolverFoco){
+      const celda = document.querySelector(`[data-stock-tienda="${CSS.escape(idTienda)}"][data-stock-producto="${CSS.escape(idProducto)}"]`);
+      celda?.focus({ preventScroll: true });
+    }
+    if(data){
+      toast(disponible ? "Producto disponible" : "Producto agotado");
+      if(disponible) cargarAvisosReposicion();
     }
   }
 
-  async function crearTienda(){
+  async function guardarTienda(evento){
+    evento.preventDefault();
+    if(tiendaGuardar.disabled) return;
 
+    const { telefono, lunes_sabado, domingo, foto, orden, ...campos } =
+      Object.fromEntries(new FormData(tiendaForm));
     const payload = {
-      action: "crearTienda",
+      ...campos,
+      action: tiendaEnEdicion ? "updateTienda" : "crearTienda",
       token: TOKEN,
-      id_tienda: document.getElementById("tienda-id").value
-        .trim()
-        .toUpperCase(),
-      nombre: document.getElementById("tienda-nombre").value.trim(),
-      direccion: document.getElementById("tienda-direccion").value.trim(),
-      lat: document.getElementById("tienda-lat").value,
-      lng: document.getElementById("tienda-lng").value,
-      whatsapp: document.getElementById("tienda-whatsapp").value.trim(),
-      activa: document.getElementById("tienda-activa").checked,
-      delivery_ok: document.getElementById("tienda-delivery").checked
+      id_tienda: tiendaEnEdicion || campos.id_tienda.trim().toUpperCase(),
+      activa: tiendaForm.elements.activa.checked,
+      delivery_ok: tiendaForm.elements.delivery_ok.checked,
+      ficha_web: {
+        visible: tiendaForm.elements.visible.checked,
+        telefono,
+        lunes_sabado,
+        domingo,
+        foto,
+        orden
+      }
     };
-
-    if(!payload.id_tienda || !payload.nombre){
+    if(!payload.id_tienda || !payload.nombre.trim()){
       toast("Completa ID y nombre");
       return;
     }
 
+    tiendaGuardar.disabled = true;
+    tiendaCancelar.disabled = true;
     try{
       const res = await fetch(SCRIPT_URL, {
         method: "POST",
         body: JSON.stringify(payload)
       });
-
       const data = await res.json();
-
-      if(data.ok){
-        toast("Tienda creada");
-        limpiarFormularioTienda();
-        await cargarDatosMatriz();
-      }else{
-        toast(data.error || "Error creando tienda");
+      if(!data.ok){
+        toast(data.error || "Error guardando tienda");
+        return;
       }
 
+      toast(tiendaEnEdicion ? "Tienda actualizada" : "Tienda creada");
+      limpiarFormularioTienda();
+      await cargarDatosMatriz();
     }catch(err){
-      toast("Error de conexion");
+      toast("Error de conexión");
+    }finally{
+      tiendaGuardar.disabled = false;
+      tiendaCancelar.disabled = false;
     }
   }
 
   function limpiarFormularioTienda(){
-    [
-      "tienda-id",
-      "tienda-nombre",
-      "tienda-direccion",
-      "tienda-lat",
-      "tienda-lng",
-      "tienda-whatsapp"
-    ].forEach(id => {
-      document.getElementById(id).value = "";
-    });
-
-    document.getElementById("tienda-activa").checked = true;
-    document.getElementById("tienda-delivery").checked = false;
+    tiendaEnEdicion = null;
+    tiendaForm.reset();
+    tiendaForm.elements.id_tienda.readOnly = false;
+    tiendaEditando.hidden = true;
+    tiendaGuardar.textContent = "Crear tienda";
+    tiendaCancelar.hidden = true;
   }
 
-  async function editarTienda(idTienda){
-
-    const tienda =
-      TIENDAS.find(t => t.id_tienda === idTienda);
-
+  function editarTienda(idTienda){
+    if(tiendaForm.hidden || tiendaGuardar.disabled) return;
+    const tienda = SUCURSALES.find(item => String(item.id_tienda) === idTienda);
     if(!tienda) return;
 
-    const nombre =
-      prompt("Nombre de la tienda:", tienda.nombre || "");
-
-    if(nombre === null) return;
-
-    const direccion =
-      prompt("Dirección:", tienda.direccion || "");
-
-    if(direccion === null) return;
-
-    const whatsapp =
-      prompt("WhatsApp:", tienda.whatsapp || "");
-
-    if(whatsapp === null) return;
-
-    try{
-      const res = await fetch(SCRIPT_URL, {
-        method: "POST",
-        body: JSON.stringify({
-          action: "updateTienda",
-          token: TOKEN,
-          id_tienda: idTienda,
-          nombre: nombre.trim(),
-          direccion: direccion.trim(),
-          whatsapp: whatsapp.trim()
-        })
-      });
-
-      const data = await res.json();
-
-      if(data.ok){
-        toast("Tienda actualizada");
-        cargarDatosMatriz();
+    tiendaEnEdicion = idTienda;
+    const campos = { ...tienda, ...tienda.ficha_web };
+    for(const control of tiendaForm.elements){
+      if(!control.name) continue;
+      if(control.type === "checkbox"){
+        control.checked = campos[control.name] === true;
       }else{
-        toast(data.error || "Error actualizando tienda");
+        control.value = campos[control.name] ?? "";
       }
-
-    }catch(err){
-      toast("Error de conexion");
     }
+    tiendaForm.elements.id_tienda.readOnly = true;
+    tiendaEditando.textContent = "Editar " + tienda.nombre;
+    tiendaEditando.hidden = false;
+    tiendaGuardar.textContent = "Guardar tienda";
+    tiendaCancelar.hidden = false;
+    tiendaForm.scrollIntoView({ block: "center" });
+    tiendaForm.elements.nombre.focus({ preventScroll: true });
+  }
+
+  async function consultarMaster(accion, parametros = {}){
+    const params = new URLSearchParams({ action: accion, token: TOKEN, ...parametros });
+    const res = await fetch(`${SCRIPT_URL}?${params}`);
+    const data = await res.json();
+    if(!res.ok || !data.ok) throw new Error(data.error || "Error de conexión");
+    return data;
   }
 
   async function cargarHistorial(){
-
-    const lista =
-      document.getElementById("historial-lista");
-
-    if(!lista) return;
-
-    lista.innerHTML =
-      '<div class="loading">Cargando historial...</div>';
-
+    if(!TOKEN) return;
+    const sesion = revisionSesion;
+    const solicitud = ++revisionHistorial;
+    if(!historialCargado) document.getElementById("historial-lista").innerHTML = '<div class="loading">Cargando historial…</div>';
     try{
-      const res = await fetch(
-        `${SCRIPT_URL}?action=getHistorial30Dias&token=${TOKEN}`
-      );
-
-      const data = await res.json();
-
-      if(!data.ok){
-        lista.innerHTML =
-          '<div class="empty-state"><p>Error cargando historial</p></div>';
-        return;
-      }
-
+      const data = await consultarMaster("getHistorialOperativo", { dias: historialDias });
+      if(sesion !== revisionSesion || solicitud !== revisionHistorial) return;
+      historialCargado = true;
       pintarHistorial(data.pedidos || []);
-
     }catch(err){
-      lista.innerHTML =
-        '<div class="empty-state"><p>Error de conexion</p></div>';
+      if(sesion !== revisionSesion || solicitud !== revisionHistorial || historialCargado) return;
+      document.getElementById("historial-lista").innerHTML =
+        '<div class="empty-state"><p>No se pudo cargar el historial.</p></div>';
     }
   }
 
   function pintarHistorial(pedidos){
-
-    const lista =
-      document.getElementById("historial-lista");
-
-    if(pedidos.length === 0){
-      lista.innerHTML =
-        '<div class="empty-state"><p>Sin pedidos recientes</p></div>';
-      return;
-    }
-
-    let html = '<div class="pedidos-grid">';
-
-    pedidos.forEach(p => {
-      html += renderPedido(p);
-    });
-
-    html += '</div>';
-
-    lista.innerHTML = html;
+    document.getElementById("historial-lista").innerHTML = PanelPande.pedidosHTML(pedidos, null, true);
   }
-  
+
   async function cargarPedidos(){
-    const lista = document.getElementById("pedidos-lista");
-    lista.innerHTML = '<div class="loading">Cargando pedidos...</div>';
-
+    if(!TOKEN) return;
+    const sesion = revisionSesion;
+    const solicitud = ++revisionPedidos;
     try{
-      const res = await fetch(
-        `${SCRIPT_URL}?action=getPedidosPendientes&token=${TOKEN}`
-      );
-      const data = await res.json();
-
-      if(!data.ok){
-        lista.innerHTML =
-          '<div class="empty-state"><p>Error cargando pedidos</p></div>';
-        return;
-      }
-
-      pintarPedidos(data.pedidos || []);
+      const data = await consultarMaster("getPedidosPendientes");
+      if(sesion !== revisionSesion || solicitud !== revisionPedidos) return;
+      pedidosActivos = data.pedidos || [];
+      pintarPedidos();
     }catch(err){
-      lista.innerHTML =
-        '<div class="empty-state"><p>Error de conexion</p></div>';
+      if(sesion !== revisionSesion || solicitud !== revisionPedidos || pedidosActivos !== null) return;
+      document.getElementById("pedidos-lista").innerHTML =
+        '<div class="empty-state"><p>No se pudieron cargar los pedidos.</p></div>';
     }
   }
 
-  function pintarPedidos(pedidos){
+  function pintarPedidos(){
+    const pedidos = (pedidosActivos || []).filter(p => !anulacionesPendientes.has(p.id_pedido));
+    const estado = document.getElementById("pedidos-operacion");
+    const pendientes = anulacionesPendientes.size;
+    estado.hidden = !pendientes;
+    estado.textContent = pendientes === 1 ? "Anulando 1 pedido…" : `Anulando ${pendientes} pedidos…`;
     const lista = document.getElementById("pedidos-lista");
     document.getElementById("badge-pedidos").textContent = pedidos.length;
 
-    if(pedidos.length === 0){
-      lista.innerHTML = '<div class="empty-state"><p>No hay pedidos activos</p></div>';
-      return;
-    }
-
-    let html = '<div class="pedidos-grid">';
-    pedidos.forEach(p => html += renderPedido(p));
-    html += '</div>';
-    lista.innerHTML = html;
+    lista.innerHTML = PanelPande.pedidosHTML(pedidos, accionesPedidoMaster);
   }
 
-  function esPedidoDomicilio(p){
-    const tipoEntrega =
-      String(p.tipo_entrega || "").toLowerCase();
-
-    return (
-      tipoEntrega.includes("domicilio") ||
-      Number(p.costo_envio_estimado || 0) > 0 ||
-      Boolean(p.ubicacion_url)
-    );
+  function accionesPedidoMaster(pedido, pago){
+    const acciones = [];
+    if(pago.requiereAutorizacion) acciones.push({ accion: "pago", etiqueta: "Autorizar transferencia" });
+    if(pedido.estatus_pedido === "Listo") acciones.push({ accion: "en-camino", etiqueta: "Marcar en camino" });
+    if(pedido.estatus_pedido === "En camino" && !pago.requiereAutorizacion){
+      acciones.push({ accion: "entregar", etiqueta: "Marcar entregado" });
+    }
+    if(["Nuevo", "Confirmado", "Listo", "En camino"].includes(pedido.estatus_pedido || "Nuevo")){
+      acciones.push({ accion: "cancelar", etiqueta: "Cancelar", secundaria: true });
+    }
+    return acciones;
   }
 
   function escaparHtml(valor){
@@ -1160,131 +1032,6 @@ cargarAvisosReposicion();
         '"':"&quot;", "'":"&#039;"
       })[caracter]
     );
-  }
-
-  function obtenerUrlUbicacionSegura(valor){
-    try{
-      const url = new URL(String(valor || ""));
-      return ["https:", "http:"].includes(url.protocol)
-        ? url.href
-        : "";
-    }catch(_){
-      return "";
-    }
-  }
-
-  function renderDatosEntrega(p){
-    if(!esPedidoDomicilio(p)) return "";
-
-    const receptor =
-      p.nombre_receptor || p.nombre_cliente || "Por confirmar";
-    const direccion =
-      p.direccion_entrega || "Dirección no disponible";
-    const ubicacion =
-      obtenerUrlUbicacionSegura(p.ubicacion_url);
-    const costo = Number(p.costo_envio_estimado || 0);
-    const distancia = Number(p.distancia_envio_km || 0);
-
-    return `
-      <div class="pedido-entrega">
-        <div class="pedido-entrega-title">Datos de entrega</div>
-        <div><strong>Recibe:</strong> ${escaparHtml(receptor)}</div>
-        <div><strong>Dirección:</strong> ${escaparHtml(direccion)}</div>
-        ${distancia > 0
-          ? `<div><strong>Distancia:</strong> ${distancia.toFixed(1)} km</div>`
-          : ""}
-        <div><strong>Envío:</strong> ${costo > 0 ? `$${costo}` : "Sujeto a confirmación"}</div>
-        ${ubicacion
-          ? `<a href="${escaparHtml(ubicacion)}" target="_blank" rel="noopener noreferrer">Abrir ubicación en el mapa</a>`
-          : ""}
-      </div>
-    `;
-  }
-
-  function etiquetaEntregaPedido(p){
-    return esPedidoDomicilio(p)
-      ? "A domicilio"
-      : "Recoger en tienda";
-  }
-
-  function etiquetaPagoPedido(p){
-    const metodo = p.metodo_pago || "";
-    const estatus = p.estatus_pago || "Pendiente";
-    const metodoLower = metodo.toLowerCase();
-    const domicilio = esPedidoDomicilio(p);
-
-    if(metodoLower.includes("transfer")){
-      return `Transferencia - ${estatus}`;
-    }
-
-    if(metodoLower.includes("linea")){
-      return `Tarjeta en linea - ${estatus}`;
-    }
-
-    if(metodoLower.includes("tarjeta")){
-      return domicilio
-        ? "Tarjeta al recibir (terminal)"
-        : "Tarjeta en tienda (terminal)";
-    }
-
-    if(metodoLower.includes("efectivo")){
-      return domicilio
-        ? "Efectivo al recibir"
-        : "Efectivo en tienda";
-    }
-
-    return `${metodo || "-"} - ${estatus}`;
-  }
-
-  function renderPedido(p){
-    const estatus = p.estatus_pedido || "Nuevo";
-    let metodoPago = p.metodo_pago || "";
-    let estatusPago = p.estatus_pago || "Pendiente";
-    const esTransferencia = metodoPago.toLowerCase().includes("transfer");
-    const pagoPendiente = esTransferencia && estatusPago !== "Pagado";
-    const fecha = p.fecha_pedido
-      ? new Date(p.fecha_pedido).toLocaleString("es-MX", {
-          day:"numeric", month:"short", hour:"2-digit", minute:"2-digit"
-        })
-      : "";
-    const btnPago = pagoPendiente
-      ? `<button class="btn-accion btn-pago" onclick="aprobarPago('${p.id_pedido}')">Aprobar pago</button>`
-      : "";
-    const btnEnCamino = estatus === "Listo"
-      ? `<button class="btn-accion btn-entregar" onclick="actualizarEstatus('${p.id_pedido}','En camino','Pedido en camino')">Marcar en camino</button>`
-      : "";
-    const btnEntregar = estatus === "En camino"
-      ? `<button class="btn-accion btn-entregar" onclick="entregarPedido('${p.id_pedido}')">Marcar entregado</button>`
-      : "";
-
-    metodoPago =
-      `${etiquetaEntregaPedido(p)} - ${etiquetaPagoPedido(p)}`;
-
-    estatusPago = "";
-
-    return `
-      <div class="pedido-card estatus-${estatus}">
-        <div class="pedido-top">
-          <div>
-            <div class="pedido-id">${p.id_pedido} · ${fecha}</div>
-            <div class="pedido-cliente">${p.nombre_cliente || "—"}</div>
-            <div class="pedido-meta">
-              ${p.sucursal || ""} · Pago: ${metodoPago || "—"} · ${estatusPago}
-            </div>
-          </div>
-          <div class="pedido-total">$${p.total || 0}</div>
-        </div>
-        <div class="pedido-productos">${p.productos || "—"}</div>
-        ${renderDatosEntrega(p)}
-        <div class="pedido-actions">
-          <span class="estatus-badge badge-${estatus}">${estatus}</span>
-          ${btnPago}
-          ${btnEnCamino}
-          ${btnEntregar}
-          <button class="btn-accion btn-cancelar" onclick="cancelarPedido('${p.id_pedido}')">Cancelar</button>
-        </div>
-      </div>
-    `;
   }
 
   async function aprobarPago(idPedido){
@@ -1314,260 +1061,390 @@ cargarAvisosReposicion();
   }
 
   async function cancelarPedido(idPedido){
+    if(!pedidosActivos?.some(p => p.id_pedido === idPedido) || anulacionesPendientes.has(idPedido)) return;
     const motivo = prompt(`Motivo excepcional para anular ${idPedido}:`);
     if(motivo === null || !motivo.trim()) return;
-    await actualizarEstatus(
+
+    const sesion = revisionSesion;
+    anulacionesPendientes.add(idPedido);
+    pintarPedidos();
+    const anulacionConfirmada = await actualizarEstatus(
       idPedido,
       "Cancelado",
       "Pedido anulado",
-      { motivo_anulacion: motivo.trim() }
+      { motivo_anulacion: motivo.trim() },
+      false
     );
-  }
-
-  async function actualizarEstatus(idPedido, estatus, mensaje, extra = {}){
-    try{
-      const res = await fetch(SCRIPT_URL, {
-        method: "POST",
-        body: JSON.stringify({
-          action: "actualizarEstatus",
-          token: TOKEN,
-          id_pedido: idPedido,
-          estatus_pedido: estatus,
-          ...extra
-        })
-      });
-      const data = await res.json();
-      if(data.ok){
-        toast(mensaje);
-        cargarPedidos();
-      }else{
-        toast("Error al actualizar");
-      }
-    }catch(err){
-      toast("Error de conexion");
+    if(sesion !== revisionSesion) return;
+    anulacionesPendientes.delete(idPedido);
+    if(anulacionConfirmada){
+      revisionPedidos++;
+      pedidosActivos = pedidosActivos.filter(p => p.id_pedido !== idPedido);
+      cargarDatosMatriz();
+      cargarAvisosReposicion();
+    }
+    pintarPedidos();
+    cargarPedidos();
+    if(historialCargado || document.getElementById("panel-historial").classList.contains("active")){
+      cargarHistorial();
     }
   }
+
+  async function actualizarEstatus(idPedido, estatus, mensaje, extra = {}, recargar = true){
+    const data = await postMaster({
+      action: "actualizarEstatus",
+      id_pedido: idPedido,
+      estatus_pedido: estatus,
+      ...extra
+    });
+    if(!data) return false;
+    toast(mensaje);
+    if(recargar) cargarPedidos();
+    return true;
+  }
+
+  const categoriasProducto = new Map([
+    ["Muffin", "Muffin · Individuales"],
+    ["Pan", "Pan · Individuales"],
+    ["Individual", "Individuales"],
+    ["Para compartir", "Para compartir"],
+    ["Frios", "Fríos"],
+    ["Rebanada", "Rebanada · Fríos"],
+    ["Temporada", "De temporada"],
+    ["PedEsp", "Pedidos especiales"]
+  ]);
+  const productosEnEspera = new Set();
 
   async function cargarCatalogo(){
-    const lista = document.getElementById("catalogo-lista");
-    lista.innerHTML = '<div class="loading">Cargando catálogo...</div>';
-
-    try{
-      const res = await fetch(
-        `${SCRIPT_URL}?action=getCatalogo&token=${TOKEN}`
-      );
-      const data = await res.json();
-
-      if(!data.ok){
-        lista.innerHTML =
-          '<div class="empty-state"><p>Error cargando catálogo</p></div>';
-        return;
-      }
-
+    if(!TOKEN) return;
+    const sesion = revisionSesion;
+    const solicitud = ++revisionCatalogo;
+    try {
+      const data = await consultarMaster("getCatalogo");
+      if(sesion !== revisionSesion || solicitud !== revisionCatalogo) return;
       pintarCatalogo(data.productos || []);
-    }catch(err){
-      lista.innerHTML =
-        '<div class="empty-state"><p>Error de conexion</p></div>';
+      if(TIENDAS.length) pintarMatriz();
+    }catch(_){
+      if(sesion !== revisionSesion || solicitud !== revisionCatalogo || PRODUCTOS.length) return;
+      document.getElementById("catalogo-lista").innerHTML =
+        '<div class="empty-state"><p>No se pudo cargar el catálogo.</p></div>';
     }
+  }
+
+  function pintarCategoriasProducto(){
+    const select = productoForm.elements.categoria;
+    const seleccionada = select.value;
+    const opciones = new Map(categoriasProducto);
+    for(const producto of PRODUCTOS){
+      if(producto.categoria && !opciones.has(producto.categoria)){
+        opciones.set(producto.categoria, producto.categoria);
+      }
+    }
+    select.replaceChildren(...[...opciones].map(([valor, etiqueta]) =>
+      new Option(etiqueta, valor, valor === "Muffin")));
+    if(opciones.has(seleccionada)) select.value = seleccionada;
   }
 
   function pintarCatalogo(productos){
     PRODUCTOS = productos;
+    pintarCategoriasProducto();
     const lista = document.getElementById("catalogo-lista");
-
-    if(productos.length === 0){
-      lista.innerHTML =
-        '<div class="empty-state"><p>Sin productos</p></div>';
+    if(!productos.length){
+      lista.innerHTML = '<div class="empty-state"><p>Sin productos</p></div>';
       return;
     }
 
-    const grupos = {};
-    productos.forEach(p => {
-      const cat = p.categoria || "Otros";
-      if(!grupos[cat]) grupos[cat] = [];
-      grupos[cat].push(p);
-    });
+    const grupos = new Map();
+    for(const producto of productos){
+      const categoria = producto.categoria || "Otros";
+      if(!grupos.has(categoria)) grupos.set(categoria, []);
+      grupos.get(categoria).push(producto);
+    }
 
-    let html = "";
-    Object.keys(grupos).forEach(cat => {
-      html += `<h3 class="categoria-stock">${cat}</h3>`;
-      html += '<div class="catalogo-grid">';
-      grupos[cat].forEach(p => html += renderProducto(p));
-      html += "</div>";
-    });
-
-    lista.innerHTML = html;
+    lista.innerHTML = [...grupos].map(([categoria, grupo]) => `
+      <h3 class="categoria-stock">${escaparHtml(categoria)}</h3>
+      <div class="catalogo-grid">${grupo.map(renderProducto).join("")}</div>
+    `).join("");
   }
 
   function renderProducto(p){
+    const id = escaparHtml(p.id);
+    const nombre = escaparHtml(p.nombre);
+    const ocupado = productosEnEspera.has(String(p.id));
     return `
-      <div class="producto-card" id="producto-${p.id}">
+      <div class="producto-card" id="producto-${id}">
         <div class="producto-top">
           <div>
-            <div class="producto-nombre">${p.nombre}</div>
+            <div class="producto-nombre">${nombre}</div>
             <div class="producto-meta">
-              ${p.id} · ${p.linea || ""} ·
-              <span class="producto-precio">$${p.precio}</span>
+              ${id} · ${escaparHtml(p.linea)} ·
+              <span class="producto-precio">$${escaparHtml(p.precio)}</span>
             </div>
           </div>
           <div class="toggle-wrap">
             <label class="toggle">
-              <input
-                type="checkbox"
-                ${p.disponible ? "checked" : ""}
-                onchange="toggleDisponible('${p.id}', this.checked, this)"
-              />
+              <input type="checkbox" aria-label="Disponible en catálogo: ${nombre}"
+                data-disponibilidad-producto="${id}" ${p.disponible ? "checked" : ""} ${ocupado ? "disabled" : ""} />
               <span class="toggle-slider"></span>
             </label>
-            <span class="toggle-label">${p.disponible ? "ACTIVO" : "OFF"}</span>
+            <span class="toggle-label">${p.disponible ? "ACTIVO" : "INACTIVO"}</span>
           </div>
         </div>
         <div class="producto-actions">
-          <button class="small-btn edit-btn" onclick="editarProducto('${p.id}')">Editar</button>
+          <button type="button" class="small-btn edit-btn" aria-label="Editar ${nombre}"
+            data-editar-producto="${id}" ${ocupado ? "disabled" : ""}>Editar</button>
         </div>
-      </div>
-    `;
+      </div>`;
+  }
+
+  function aplicarCambiosProducto(id, cambios){
+    revisionCatalogo++;
+    const indice = PRODUCTOS.findIndex(p => String(p.id) === String(id));
+    const anterior = PRODUCTOS[indice];
+    const producto = { ...anterior, id, ...cambios };
+    if(anterior) PRODUCTOS[indice] = producto;
+    else PRODUCTOS.push(producto);
+
+    const tarjeta = document.getElementById(`producto-${id}`);
+    if(anterior && anterior.categoria === producto.categoria && tarjeta){
+      tarjeta.outerHTML = renderProducto(producto);
+    }else{
+      pintarCatalogo(PRODUCTOS);
+    }
+    if(TIENDAS.length && (!anterior || "nombre" in cambios || "categoria" in cambios)){
+      pintarMatriz();
+    }
   }
 
   async function toggleDisponible(idProducto, disponible, input){
-    const label = input.closest(".toggle-wrap").querySelector(".toggle-label");
-    input.disabled = true;
-    try{
-      const res = await fetch(SCRIPT_URL, {
-        method: "POST",
-        body: JSON.stringify({
-          action: "updateDisponible",
-          token: TOKEN,
-          id_producto: idProducto,
-          disponible
-        })
-      });
-      const data = await res.json();
-      if(data.ok){
-        label.textContent = disponible ? "ACTIVO" : "OFF";
-        toast(disponible ? "Producto activado" : "Producto desactivado");
-      }else{
-        input.checked = !disponible;
-        toast("Error al actualizar");
-      }
-    }catch(err){
-      input.checked = !disponible;
-      toast("Error de conexion");
-    }
-    input.disabled = false;
-  }
-
-  async function editarProducto(idProducto){
-    const p = PRODUCTOS.find(item => item.id === idProducto);
-    if(!p) return;
-
-    const nombre = prompt("Nombre del producto:", p.nombre || "");
-    if(nombre === null) return;
-
-    const precio = prompt("Precio:", p.precio || "");
-    if(precio === null) return;
-
-    const descripcion = prompt("Descripción:", p.descripcion || "");
-    if(descripcion === null) return;
-
-    try{
-      const res = await fetch(SCRIPT_URL, {
-        method: "POST",
-        body: JSON.stringify({
-          action: "updateProducto",
-          token: TOKEN,
-          id_producto: idProducto,
-          nombre: nombre.trim(),
-          precio,
-          descripcion: descripcion.trim()
-        })
-      });
-      const data = await res.json();
-
-      if(data.ok){
-        toast("Producto actualizado");
-        cargarCatalogo();
-      }else{
-        toast(data.error || "Error al actualizar");
-      }
-    }catch(err){
-      toast("Error de conexion");
-    }
-  }
-
-  async function crearProducto(){
-    const payload = {
-      action: "crearProducto",
-      token: TOKEN,
-      id_producto: document.getElementById("nuevo-id").value.trim(),
-      nombre: document.getElementById("nuevo-nombre").value.trim(),
-      categoria: document.getElementById("nuevo-categoria").value,
-      linea: document.getElementById("nuevo-linea").value.trim(),
-      precio: document.getElementById("nuevo-precio").value,
-      img_url: document.getElementById("nuevo-img").value.trim(),
-      descripcion: document.getElementById("nuevo-desc").value.trim(),
-      disponible: document.getElementById("nuevo-disponible").checked,
-      delivery_ok: document.getElementById("nuevo-delivery").checked,
-      pedido_especial: document.getElementById("nuevo-especial").checked
-    };
-
-    if(!payload.id_producto || !payload.nombre || !payload.categoria){
-      toast("Completa ID, nombre y categoría");
+    const producto = PRODUCTOS.find(p => String(p.id) === idProducto);
+    if(!producto) return;
+    if(productosEnEspera.has(idProducto)){
+      input.checked = producto.disponible === true;
       return;
     }
 
-    try{
-      const res = await fetch(SCRIPT_URL, {
-        method: "POST",
-        body: JSON.stringify(payload)
-      });
-      const data = await res.json();
-
-      if(data.ok){
-        toast("Producto creado");
-        limpiarNuevoProducto();
-        cargarCatalogo();
-        cambiarTab("catalogo");
-      }else{
-        toast(data.error || "Error al crear producto");
+    const sesion = revisionSesion;
+    const devolverFoco = document.activeElement === input;
+    productosEnEspera.add(idProducto);
+    input.disabled = true;
+    const data = await postMaster({ action: "updateDisponible", id_producto: producto.id, disponible });
+    if(sesion !== revisionSesion) return;
+    productosEnEspera.delete(idProducto);
+    if(data){
+      aplicarCambiosProducto(producto.id, { disponible });
+      toast(disponible ? "Producto activado" : "Producto desactivado");
+      if(devolverFoco){
+        document.getElementById(`producto-${producto.id}`)?.querySelector("[data-disponibilidad-producto]")?.focus();
       }
-    }catch(err){
-      toast("Error de conexion");
+    }else{
+      const actual = PRODUCTOS.find(p => String(p.id) === idProducto);
+      const tarjeta = document.getElementById(`producto-${producto.id}`);
+      if(tarjeta && actual) tarjeta.outerHTML = renderProducto(actual);
     }
   }
 
-  function limpiarNuevoProducto(){
-    ["nuevo-id","nuevo-nombre","nuevo-linea","nuevo-precio","nuevo-img","nuevo-desc"]
-      .forEach(id => document.getElementById(id).value = "");
-    document.getElementById("nuevo-categoria").value = "Muffin";
-    document.getElementById("nuevo-disponible").checked = true;
-    document.getElementById("nuevo-delivery").checked = true;
-    document.getElementById("nuevo-especial").checked = false;
+  function urlFotoProducto(valor){
+    if(!/^(?:https:\/\/|\/pande\/img\/|(?:\.\/)?img\/)/i.test(valor)) return null;
+    try {
+      return new URL(valor, window.location.href);
+    }catch(_){
+      return null;
+    }
+  }
+
+  function previsualizarFotoProducto(){
+    const valor = productoForm.elements.img_url.value.trim();
+    const url = urlFotoProducto(valor);
+    errorFoto.hidden = !valor || !!url;
+    if(url && fotoProducto.getAttribute("src") === url.href && fotoProducto.complete){
+      fotoProducto.hidden = !fotoProducto.naturalWidth;
+      errorFoto.hidden = !!fotoProducto.naturalWidth;
+      return;
+    }
+    fotoProducto.hidden = true;
+    if(url) fotoProducto.src = url.href;
+    else fotoProducto.removeAttribute("src");
+  }
+
+  function leerFormularioProducto(){
+    const campos = productoForm.elements;
+    return {
+      nombre: campos.nombre.value.trim(),
+      categoria: campos.categoria.value,
+      linea: campos.linea.value.trim(),
+      precio: Number(campos.precio.value),
+      img_url: campos.img_url.value.trim(),
+      descripcion: campos.descripcion.value.trim(),
+      disponible: campos.disponible.checked,
+      delivery_ok: campos.delivery_ok.checked,
+      pedido_especial: campos.pedido_especial.checked
+    };
+  }
+
+  function editarProducto(idProducto){
+    if(productoDialog.open || productoGuardar.disabled || productosEnEspera.has(idProducto)) return;
+    const producto = PRODUCTOS.find(p => String(p.id) === idProducto);
+    if(!producto) return;
+
+    borradorAlta = Object.fromEntries(Array.from(productoForm.elements)
+      .filter(campo => campo.name)
+      .map(campo => [campo.name, campo.type === "checkbox" ? campo.checked : campo.value]));
+    rellenarProducto(producto);
+    productoEnEdicion = { id: producto.id, campos: leerFormularioProducto() };
+    productoForm.elements.id.readOnly = true;
+    document.getElementById("producto-edicion-titulo").textContent = `Editar ${producto.nombre}`;
+    productoGuardar.textContent = "Guardar cambios";
+    productoCancelar.hidden = false;
+    productoError.hidden = true;
+    productoConfirmacion.hidden = true;
+    document.getElementById("producto-edicion-form").append(productoForm);
+    previsualizarFotoProducto();
+    productoDialog.showModal();
+    productoForm.elements.nombre.focus();
+  }
+
+  function rellenarProducto(datos){
+    for(const campo of productoForm.elements){
+      if(!campo.name) continue;
+      if(campo.type === "checkbox") campo.checked = datos[campo.name] === true;
+      else campo.value = datos[campo.name] ?? "";
+    }
+  }
+
+  function pedirCerrarProducto(){
+    if(!productoEnEdicion || productoGuardar.disabled) return;
+    const datos = leerFormularioProducto();
+    const cambios = Object.keys(datos).some(campo => datos[campo] !== productoEnEdicion.campos[campo]);
+    if(!cambios){
+      cerrarEdicionProducto();
+      return;
+    }
+    productoForm.hidden = true;
+    productoError.hidden = true;
+    productoConfirmacion.hidden = false;
+    document.getElementById("producto-seguir").focus();
+  }
+
+  function cerrarEdicionProducto(){
+    if(!productoEnEdicion || productoGuardar.disabled) return;
+    const id = productoEnEdicion.id;
+    productoDialog.close();
+    productoAlta.append(productoForm);
+    limpiarFormProducto();
+    if(borradorAlta){
+      rellenarProducto(borradorAlta);
+      previsualizarFotoProducto();
+      borradorAlta = null;
+    }
+    document.getElementById(`producto-${id}`)?.querySelector("[data-editar-producto]")?.focus({ preventScroll: true });
+  }
+
+  function mostrarErrorProducto(mensaje){
+    if(productoDialog.open){
+      productoError.textContent = mensaje;
+      productoError.hidden = false;
+    }else{
+      toast(mensaje);
+    }
+  }
+
+  function limpiarFormProducto(){
+    productoEnEdicion = null;
+    productoForm.hidden = false;
+    productoForm.reset();
+    productoForm.elements.id.readOnly = false;
+    productoGuardar.textContent = "Crear producto";
+    productoCancelar.hidden = true;
+    previsualizarFotoProducto();
+  }
+
+  async function guardarProducto(evento){
+    evento.preventDefault();
+    if(productoGuardar.disabled) return;
+    const edicion = productoEnEdicion;
+    productoError.hidden = true;
+    const id = edicion?.id ?? productoForm.elements.id.value.trim();
+    const datos = leerFormularioProducto();
+    if(!id || !datos.nombre || !datos.categoria){
+      mostrarErrorProducto("Completa SKU, nombre y categoría");
+      return;
+    }
+    if(datos.img_url && !urlFotoProducto(datos.img_url) && datos.img_url !== edicion?.campos.img_url){
+      mostrarErrorProducto("Usa una URL HTTPS de una imagen o la ruta publicada del archivo");
+      productoForm.elements.img_url.focus();
+      return;
+    }
+
+    const cambios = edicion
+      ? Object.fromEntries(Object.entries(datos).filter(([campo, valor]) => valor !== edicion.campos[campo]))
+      : datos;
+    if(edicion && !Object.keys(cambios).length){
+      cerrarEdicionProducto();
+      return;
+    }
+
+    const sesion = revisionSesion;
+    const clave = String(id);
+    if(productosEnEspera.has(clave)) return;
+    productosEnEspera.add(clave);
+    productoGuardar.disabled = true;
+    productoCancelar.disabled = true;
+    productoGuardar.textContent = "Guardando…";
+    const data = await postMaster({
+      action: edicion ? "updateProducto" : "crearProducto",
+      id_producto: id,
+      ...cambios
+    }, mostrarErrorProducto);
+    if(sesion !== revisionSesion) return;
+    productosEnEspera.delete(clave);
+    productoGuardar.disabled = false;
+    productoCancelar.disabled = false;
+    productoGuardar.textContent = productoEnEdicion ? "Guardar cambios" : "Crear producto";
+    if(!data) return;
+
+    aplicarCambiosProducto(id, cambios);
+    if(edicion){
+      cerrarEdicionProducto();
+      toast("Producto actualizado");
+    }else{
+      limpiarFormProducto();
+      toast("Producto creado");
+      cambiarTab("catalogo");
+      document.getElementById(`producto-${id}`)?.querySelector("[data-editar-producto]")?.focus();
+    }
   }
 
   function sincronizarSelectUsuarios(){
     const select = document.getElementById("usuario-tienda");
     if(!select) return;
+    const seleccionada = select.value;
     select.innerHTML = TIENDAS.map(t =>
       `<option value="${escaparHtml(t.id_tienda)}">${escaparHtml(t.nombre)}</option>`
     ).join("");
+    if(TIENDAS.some(t => String(t.id_tienda) === seleccionada)) select.value = seleccionada;
   }
 
-  async function cargarUsuarios(){
+  async function cargarUsuarios(forzar = false){
     const cont = document.getElementById("usuarios-lista");
     if(!cont || !TOKEN) return;
-    cont.innerHTML = '<div class="loading">Cargando usuarios...</div>';
+    if(!forzar && (cargaUsuarios || Date.now() - usuariosCargadosEn < 30000)) return;
 
+    const sesion = revisionSesion;
+    const solicitud = ++revisionUsuarios;
+    const consulta = consultarMaster("getUsuarios");
+    cargaUsuarios = consulta;
     try{
-      const res = await fetch(`${SCRIPT_URL}?action=getUsuarios&token=${TOKEN}`);
-      const data = await res.json();
-      if(!data.ok){
-        cont.innerHTML = '<div class="empty-state"><p>No se pudieron cargar los usuarios.</p></div>';
-        return;
-      }
+      const data = await consulta;
+      if(sesion !== revisionSesion || solicitud !== revisionUsuarios) return;
+      usuariosCargadosEn = Date.now();
       pintarUsuarios(data.usuarios || []);
     }catch(_){
-      cont.innerHTML = '<div class="empty-state"><p>Error de conexión.</p></div>';
+      if(sesion === revisionSesion && solicitud === revisionUsuarios && !usuariosCargadosEn){
+        cont.innerHTML = '<div class="empty-state"><p>No se pudieron cargar los usuarios.</p></div>';
+      }
+    }finally{
+      if(cargaUsuarios === consulta) cargaUsuarios = null;
     }
   }
 
@@ -1602,7 +1479,7 @@ cargarAvisosReposicion();
     if(!data) return;
     document.getElementById("usuario-nombre").value = "";
     alert(`Acceso creado para ${nombre}.\n\nClave temporal: ${data.codigo_acceso}\n\nGuárdala ahora; no volverá a mostrarse.`);
-    cargarUsuarios();
+    cargarUsuarios(true);
   }
 
   async function transferirUsuario(idUsuario, actual){
@@ -1610,12 +1487,12 @@ cargarAvisosReposicion();
     const idTienda = prompt(`Escribe el ID de la nueva sucursal:\n${opciones}`, actual || "");
     if(idTienda === null) return;
     const data = await postMaster({ action:"updateUsuario", id_usuario:idUsuario, id_tienda:idTienda.trim().toUpperCase() });
-    if(data){ toast("Sucursal actualizada"); cargarUsuarios(); }
+    if(data){ toast("Sucursal actualizada"); cargarUsuarios(true); }
   }
 
   async function cambiarEstadoUsuario(idUsuario, activo){
     const data = await postMaster({ action:"updateUsuario", id_usuario:idUsuario, activo });
-    if(data){ toast(activo ? "Usuario activado" : "Usuario desactivado"); cargarUsuarios(); }
+    if(data){ toast(activo ? "Usuario activado" : "Usuario desactivado"); cargarUsuarios(true); }
   }
 
   async function restablecerUsuario(idUsuario){
@@ -1624,16 +1501,22 @@ cargarAvisosReposicion();
     if(data) alert(`Nueva clave temporal: ${data.codigo_acceso}\n\nGuárdala ahora; no volverá a mostrarse.`);
   }
 
-  async function postMaster(payload){
+  async function postMaster(payload, reportar = toast){
+    if(!TOKEN) return null;
+    const sesion = revisionSesion;
     try{
       const res = await fetch(SCRIPT_URL, {
         method:"POST",
         body:JSON.stringify({ ...payload, token:TOKEN })
       });
       const data = await res.json();
-      if(!data.ok){ toast(data.error || "No se pudo completar"); return null; }
+      if(sesion !== revisionSesion) return null;
+      if(!res.ok || !data.ok){ reportar(data.error || "No se pudo completar"); return null; }
       return data;
-    }catch(_){ toast("Error de conexión"); return null; }
+    }catch(_){
+      if(sesion === revisionSesion) reportar("Error de conexión");
+      return null;
+    }
   }
 
   function moneda(valor){
@@ -1687,79 +1570,31 @@ cargarAvisosReposicion();
     return `<div class="form-card"><h3 class="categoria-stock">${titulo}</h3><div class="matrix-wrap"><table class="matrix-table"><thead><tr>${encabezados.map(x => `<th>${x}</th>`).join("")}</tr></thead><tbody>${filas.length ? filas.map(f => `<tr>${f.map(x => `<td>${escaparHtml(x)}</td>`).join("")}</tr>`).join("") : `<tr><td colspan="${encabezados.length}">Sin datos</td></tr>`}</tbody></table></div></div>`;
   }
 
-  function mensajeAvisoReposicion(aviso){
-    return `Hola, ${aviso.nombre_cliente} 😊 Ya volvió a estar disponible ${aviso.nombre_producto} en Pandé ${aviso.nombre_tienda}. Puedes solicitarlo aquí: https://pande.vinculo.lat/pande/ Sujeto a disponibilidad.`;
-  }
-
-  function urlWhatsAppAviso(aviso){
-    const telefono = String(aviso.whatsapp || "").replace(/\D/g, "");
-    return `https://wa.me/${telefono}?text=${encodeURIComponent(mensajeAvisoReposicion(aviso))}`;
-  }
-
   async function cargarAvisosReposicion(){
     const lista = document.getElementById("avisos-lista");
     if(!lista || !TOKEN) return;
-    lista.innerHTML = '<div class="loading">Cargando avisos...</div>';
+    const sesion = revisionSesion;
+    const solicitud = ++revisionAvisos;
+    if(!avisosCargados) lista.innerHTML = '<div class="loading">Cargando avisos...</div>';
 
     try{
-      const res = await fetch(
-        `${SCRIPT_URL}?action=getAvisosReposicion&token=${TOKEN}`
-      );
-      const data = await res.json();
-      if(!data.ok){
-        lista.innerHTML = '<div class="empty-state"><p>Error cargando avisos</p></div>';
-        return;
-      }
+      const data = await consultarMaster("getAvisosReposicion");
+      if(sesion !== revisionSesion || solicitud !== revisionAvisos) return;
+      avisosCargados = true;
       AVISOS_REPOSICION = data.avisos || [];
       pintarAvisosReposicion();
     }catch(_){
-      lista.innerHTML = '<div class="empty-state"><p>Error de conexi&oacute;n</p></div>';
+      if(sesion === revisionSesion && solicitud === revisionAvisos && !avisosCargados){
+        lista.innerHTML = '<div class="empty-state"><p>No se pudieron cargar los avisos.</p></div>';
+      }
     }
   }
 
   function pintarAvisosReposicion(){
-    const lista = document.getElementById("avisos-lista");
-    const filtroEl = document.getElementById("avisos-filtro");
-    if(!lista) return;
-
     const activos = AVISOS_REPOSICION.filter(a => a.estado !== "ENVIADO");
     document.getElementById("badge-avisos").textContent = activos.length;
-
-    const filtro = filtroEl ? filtroEl.value : "ACTIVOS";
-    const avisos = AVISOS_REPOSICION.filter(aviso => {
-      if(filtro === "TODOS") return true;
-      if(filtro === "ACTIVOS") return aviso.estado !== "ENVIADO";
-      return aviso.estado === filtro;
-    });
-
-    if(!avisos.length){
-      lista.innerHTML = '<div class="empty-state"><p>No hay avisos en esta vista.</p></div>';
-      return;
-    }
-
-    lista.innerHTML = `<div class="avisos-grid">${avisos.map(aviso => `
-      <article class="aviso-card">
-        <span class="aviso-badge ${String(aviso.estado || "").toLowerCase()}">${escaparHtml(aviso.estado)}</span>
-        <h3>${escaparHtml(aviso.nombre_producto)}</h3>
-        <p><strong>${escaparHtml(aviso.nombre_cliente)}</strong> · ${escaparHtml(aviso.whatsapp)}</p>
-        <p>${escaparHtml(aviso.nombre_tienda)} · solicitado ${fechaHoraAviso(aviso.fecha_solicitud)}</p>
-        ${aviso.fecha_envio ? `<p>Enviado ${fechaHoraAviso(aviso.fecha_envio)} por ${escaparHtml(aviso.nombre_usuario_envio)}</p>` : ""}
-        ${aviso.estado === "LISTO" ? `
-          <div class="aviso-actions">
-            <a href="${urlWhatsAppAviso(aviso)}" target="_blank" rel="noopener">Abrir WhatsApp</a>
-            <button onclick="marcarAvisoEnviado('${escaparHtml(aviso.id_aviso)}')">Marcar como enviado</button>
-          </div>
-        ` : ""}
-      </article>
-    `).join("")}</div>`;
-  }
-
-  function fechaHoraAviso(valor){
-    if(!valor) return "";
-    const fecha = new Date(valor);
-    return Number.isNaN(fecha.getTime())
-      ? escaparHtml(valor)
-      : fecha.toLocaleString("es-MX", { day:"numeric", month:"short", hour:"2-digit", minute:"2-digit" });
+    const filtro = document.getElementById("avisos-filtro").value;
+    document.getElementById("avisos-lista").innerHTML = PanelPande.avisosHTML(AVISOS_REPOSICION, filtro);
   }
 
   async function marcarAvisoEnviado(idAviso){
@@ -1785,13 +1620,14 @@ cargarAvisosReposicion();
   }
 
   function recargarTodo(){
-  cargarPedidos();
-  cargarHistorial();
-  cargarCatalogo();
-  cargarDatosMatriz();
-  cargarAvisosReposicion();
-  toast("Actualizado");
-}
+    cargarPedidos();
+    cargarHistorial();
+    cargarCatalogo();
+    cargarDatosMatriz();
+    cargarAvisosReposicion();
+    cargarDiferenciasInventario();
+    cargarUsuarios(true);
+  }
 
   function toast(msg){
     const el = document.getElementById("toast");
@@ -1801,7 +1637,10 @@ cargarAvisosReposicion();
   }
 
   setInterval(() => {
-    if(TOKEN) cargarPedidos();
+    if(TOKEN){
+      cargarPedidos();
+      cargarDiferenciasInventario();
+    }
   }, 60000);
 
 function bloquearScrollHorizontal(){
@@ -1820,11 +1659,7 @@ document.addEventListener("touchmove", bloquearScrollHorizontal, {
 });
   
   const savedToken = sessionStorage.getItem("pande_master_token");
-  if(savedToken){
-    TOKEN = savedToken;
-    document.getElementById("token-input").value = savedToken;
-    iniciarSesion();
-  }
+  if(savedToken) iniciarSesion(savedToken);
 </script>
 </body>
 </html>

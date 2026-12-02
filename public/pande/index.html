@@ -153,52 +153,8 @@
 
     <section class="shell stores" id="sucursales" aria-labelledby="stores-title">
       <h2 id="stores-title">Nuestras sucursales</h2>
-      <div class="stores-grid">
-        <article class="store-card" aria-labelledby="sucursal-lavin">
-          <header class="store-cover" data-branch="LAVIN">
-            <img class="store-photo" src="./vitrina/sucursal-garcia-lavin.jpg" alt="" loading="lazy" decoding="async">
-            <h3 id="sucursal-lavin">García Lavín</h3>
-          </header>
-          <div class="store-detail">
-            <p>Recoger en tienda y envío a domicilio</p>
-            <p class="store-hours">Lun a sáb 08:00 a 21:00<br>Dom 08:00 a 21:00</p>
-            <address class="store-contact"><span class="store-address">Calle 30, Av. Andrés García Lavín 323 a-x 39 y 41, San Ramón Nte, 97117 Mérida, Yuc.</span>Tel. <a href="tel:+529995433776">+52 999 543 3776</a></address>
-            <div class="store-actions">
-              <a class="button outline" href="tel:+529995433776" data-choose-store="LAVIN">Pedir desde esta sucursal</a>
-              <a class="text-link" href="https://www.google.com/maps/search/?api=1&amp;query=21.0257978,-89.6052832" target="_blank" rel="noopener">Cómo llegar</a>
-            </div>
-          </div>
-        </article>
-        <article class="store-card" aria-labelledby="sucursal-dzitya">
-          <header class="store-cover" data-branch="DZITYA">
-            <img class="store-photo" src="./vitrina/sucursal-dzitya.jpg" alt="" loading="lazy" decoding="async">
-            <h3 id="sucursal-dzitya">Dzityá</h3>
-          </header>
-          <div class="store-detail">
-            <p>Recoger en tienda</p>
-            <p class="store-hours">Lun a sáb 09:00 a 20:00<br>Dom 11:00 a 19:00</p>
-            <address class="store-contact"><span class="store-address">Dzitya - Entronque Carretera Mérida Progreso, 97302 Mérida, Yuc.</span>Tel. <a href="tel:+529994393976">+52 999 439 3976</a></address>
-            <div class="store-actions">
-              <a class="button outline" href="tel:+529994393976" data-choose-store="DZITYA">Pedir desde esta sucursal</a>
-              <a class="text-link" href="https://www.google.com/maps/search/?api=1&amp;query=21.052209,-89.6662491" target="_blank" rel="noopener">Cómo llegar</a>
-            </div>
-          </div>
-        </article>
-        <article class="store-card" id="temozon" aria-labelledby="sucursal-temozon">
-          <header class="store-cover" data-branch="TEMOZON">
-            <img class="store-photo" src="./vitrina/sucursal-temozon-norte.jpg" alt="" loading="lazy" decoding="async">
-            <h3 id="sucursal-temozon">Temozón Norte</h3>
-          </header>
-          <div class="store-detail">
-            <p id="temozon-order-mode">Recoger en tienda · Pedidos por teléfono</p>
-            <p class="store-hours">Lun a sáb 08:00 a 21:00<br>Dom 08:00 a 21:00</p>
-            <address class="store-contact"><span class="store-address">Av. Temozon 16, Temozon Norte, Temozón Nte, 97302 Mérida, Yuc.</span>Tel. <a href="tel:+529992419391">+52 999 241 9391</a></address>
-            <div class="store-actions">
-              <a class="button outline" href="tel:+529992419391" data-choose-store="TEMOZON">Pedir desde esta sucursal</a>
-              <a class="text-link" href="https://www.google.com/maps/search/?api=1&amp;query=21.0612023,-89.6277506" target="_blank" rel="noopener">Cómo llegar</a>
-            </div>
-          </div>
-        </article>
+      <div class="stores-grid" id="store-cards" aria-live="polite">
+        <p>Cargando sucursales…</p>
       </div>
     </section>
   </main>
@@ -571,6 +527,6 @@
   <script
     src="./vendor/leaflet/leaflet.js?v=1.9.4"
   ></script>
-  <script src="./js/app.js?v=20261202-entrega-sucursal"></script>
+  <script src="./js/app.js?v=20261202-sucursales"></script>
 </body>
 </html>
