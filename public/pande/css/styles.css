@@ -563,6 +563,116 @@ h1 {
   background: #2e7d32;
 }
 
+.card button.product-photo-button,
+.card button.product-name-button {
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+}
+
+.card button.product-photo-button,
+.product-photo-button img {
+  display: block;
+}
+
+.card button.product-name-button {
+  text-align: left;
+}
+
+.product-name-button:hover {
+  text-decoration: underline;
+  text-underline-offset: .15em;
+}
+
+.card button.product-photo-button:focus-visible {
+  outline: 3px solid var(--brand-dark);
+  outline-offset: -3px;
+}
+
+.product-detail-dialog {
+  width: min(680px, calc(100% - 24px));
+  max-height: calc(100% - 24px);
+  margin: auto;
+  border: 0;
+  border-radius: 20px;
+  background: var(--cream);
+  color: var(--ink);
+  box-shadow: var(--shadow-soft);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+body:has(.product-detail-dialog[open]) {
+  overflow: hidden;
+}
+
+.product-detail-dialog::backdrop {
+  background: rgb(37 27 23 / .53);
+}
+
+.product-detail-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px clamp(14px, 3vw, 20px);
+  border-bottom: 1px solid var(--line);
+}
+
+.product-detail-header h2 {
+  font: 500 clamp(1.45rem, 4vw, 2rem)/1.18 'Playfair Display', serif;
+  overflow-wrap: anywhere;
+}
+
+.product-detail-close {
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ink);
+  font-size: 25px;
+}
+
+.product-detail-content {
+  display: grid;
+  gap: 12px;
+  padding: clamp(14px, 3vw, 20px);
+}
+
+.product-detail-content img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: min(39dvh, 330px);
+  border-radius: 12px;
+  object-fit: cover;
+  background: var(--cream-2);
+}
+
+.product-detail-category {
+  color: var(--brand-dark);
+  font-size: .85rem;
+  font-weight: 700;
+}
+
+.product-detail-action {
+  justify-self: start;
+  min-height: 46px;
+  padding: 0 18px;
+  border-radius: 100px;
+  background: var(--cafe);
+  color: white;
+  font-weight: 700;
+}
+
+.product-detail-action:hover {
+  background: var(--cafe-dark);
+}
+
 .agotados-section {
   margin-top: 42px;
   padding-top: 30px;

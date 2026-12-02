@@ -17,9 +17,8 @@
   />
   <link
     rel="stylesheet"
-    href="./css/styles.css?v=20260901-avisos2"
+    href="./css/styles.css?v=20261201-ficha"
   />
-  <link rel="stylesheet" href="./css/visor-foto.css?v=20261201">
 </head>
 <body>
   <nav class="navbar" id="top">
@@ -477,10 +476,25 @@
     </div>
   </div>
 
+  <dialog id="product-detail" class="product-detail-dialog" aria-labelledby="product-detail-title">
+    <header class="product-detail-header">
+      <h2 id="product-detail-title"></h2>
+      <form method="dialog">
+        <button type="submit" class="product-detail-close" aria-label="Cerrar producto">&times;</button>
+      </form>
+    </header>
+    <div class="product-detail-content">
+      <img id="product-detail-image" width="800" height="600" alt="">
+      <p id="product-detail-category" class="product-detail-category"></p>
+      <p id="product-detail-price" class="precio"></p>
+      <p id="product-detail-availability"></p>
+      <button type="button" id="product-detail-action" class="product-detail-action"></button>
+    </div>
+  </dialog>
+
   <script
     src="./vendor/leaflet/leaflet.js?v=1.9.4"
   ></script>
-  <script src="./js/app.js?v=20261201-foto"></script>
-  <script defer src="./js/visor-foto.js?v=20261201"></script>
+  <script src="./js/app.js?v=20261201-ficha"></script>
 </body>
 </html>
