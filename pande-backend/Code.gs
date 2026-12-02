@@ -2025,8 +2025,8 @@ function aplicarConteoApertura(ficha, detalle, ahora, sesion) {
 }
 
 function motivoDiferenciaInventario(item, diferencia) {
-  const motivo = item?.motivo;
-  if (diferencia < 0 && ["caducidad", "antiguedad"].includes(motivo)) return { motivo, explicacion: "" };
+  const motivo = item?.motivo === "antiguedad" ? "caducidad" : item?.motivo;
+  if (diferencia < 0 && ["dano", "caducidad"].includes(motivo)) return { motivo, explicacion: "" };
   const explicacion = String(item?.explicacion || "").trim();
   return motivo === "otro" && explicacion && explicacion.length <= 500 ? { motivo, explicacion } : null;
 }
