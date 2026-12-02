@@ -176,17 +176,21 @@ const PanelPande = (() => {
   }
 
   const tiposConteo = { apertura: "Apertura", cierre: "Cierre", turno: "Cambio de turno", revision: "Revisión anterior", incidencia: "Diferencia reportada" };
-  const motivos = { caducidad: "Merma por caducidad", antiguedad: "Merma por antigüedad", otro: "Otro motivo" };
+  const motivos = { dano: "Merma por daño", caducidad: "Merma por caducidad", otro: "Otro motivo" };
+
+  function normalizarMotivo(motivo){
+    return motivo === "antiguedad" ? "caducidad" : motivo;
+  }
 
   function opcionesMotivos(diferencia, seleccionado){
     const opciones = Object.entries(motivos).filter(([valor]) => diferencia < 0 || valor === "otro");
     return '<option value="">Selecciona un motivo</option>' + opciones.map(([valor, etiqueta]) =>
-      `<option value="${valor}"${valor === seleccionado ? " selected" : ""}>${etiqueta}</option>`).join("");
+      `<option value="${valor}"${valor === normalizarMotivo(seleccionado) ? " selected" : ""}>${etiqueta}</option>`).join("");
   }
 
   function diferenciaHTML(item){
     const cantidad = item.cantidad ?? item.cantidad_observada;
-    const motivo = motivos[item.motivo] || "";
+    const motivo = motivos[normalizarMotivo(item.motivo)] || "";
     return `<li>
       <strong>${escape(item.nombre_producto)}</strong>
       <span>Esperado ${escape(item.cantidad_sistema)} · Conteo ${escape(cantidad)} · <strong class="conteo-delta">${delta(cantidad - item.cantidad_sistema)}</strong></span>
