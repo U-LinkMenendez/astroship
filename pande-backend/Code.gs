@@ -62,8 +62,19 @@ function err(message, extra = {}) {
 // ════════════════════════════════════════════════════════════
 
 function normalizePhone(phone) {
-  if (!phone) return "";
-  return String(phone).replace(/\D/g, "").slice(-10);
+  const texto = String(phone ?? "").normalize("NFKC").trim();
+  if (!/^\+?[\d\s().-]+$/.test(texto)) return "";
+
+  let telefono = texto.replace(/[\s().-]/g, "").replace(/^00/, "+");
+  if (/^\d{10}$/.test(telefono)) telefono = "52" + telefono;
+  else if (/^\d{1,9}$/.test(telefono)) return "";
+
+  telefono = telefono.replace(/^\+/, "").replace(/^521(\d{10})$/, "52$1");
+  if (!/^[1-9]\d{6,14}$/.test(telefono)) return "";
+  if (telefono.startsWith("52") && telefono.length !== 12) return "";
+  if (telefono.startsWith("1") && telefono.length !== 11) return "";
+
+  return "+" + telefono;
 }
 
 function nowISO() {
@@ -857,7 +868,7 @@ function registrarPedido(b) {
 
     const telefono = normalizePhone(b.telefono);
 
-    if (telefono.length !== 10) {
+    if (!telefono) {
       return err("Teléfono inválido");
     }
 
@@ -1437,15 +1448,6 @@ function asegurarHojaAvisosReposicion() {
   );
 }
 
-function normalizarTelefonoAviso(valor) {
-  let telefono = String(valor || "").replace(/\D/g, "");
-
-  if (telefono.indexOf("00") === 0) telefono = telefono.slice(2);
-  if (telefono.length === 10) telefono = "52" + telefono;
-
-  return telefono;
-}
-
 function filaAAvisoReposicion(row) {
   return {
     id_aviso: String(row[0] || ""),
@@ -1478,11 +1480,11 @@ function registrarAvisoReposicion(b) {
     const idTienda = String(b.id_tienda || "").trim().toUpperCase();
     const idProducto = String(b.id_producto || "").trim();
     const nombreCliente = String(b.nombre || "").trim().slice(0, 80);
-    const whatsapp = normalizarTelefonoAviso(b.whatsapp);
+    const whatsapp = normalizePhone(b.whatsapp);
 
     if (!idTienda || !idProducto) return err("Sucursal y producto requeridos");
     if (nombreCliente.length < 2) return err("Ingresa tu nombre");
-    if (!/^\d{11,15}$/.test(whatsapp)) return err("WhatsApp inválido");
+    if (!whatsapp) return err("WhatsApp inválido");
     if (b.consentimiento !== true) {
       return err("Necesitamos tu autorización para enviarte el aviso");
     }
@@ -1510,7 +1512,7 @@ function registrarAvisoReposicion(b) {
       if (
         aviso.id_tienda === idTienda &&
         aviso.id_producto === idProducto &&
-        aviso.whatsapp === whatsapp &&
+        normalizePhone(aviso.whatsapp) === whatsapp &&
         ["PENDIENTE", "LISTO"].includes(aviso.estado)
       ) {
         return ok({ aviso, ya_registrado: true });
@@ -3129,7 +3131,7 @@ if (cVencimiento >= 0) {
       nombre: primerNombre,
       nombre_completo: nombreCompleto,
       telefono: cTelefono >= 0
-        ? String(row[cTelefono] || "").replace(/\D/g, "")
+        ? normalizePhone(row[cTelefono])
         : "",
       estatus: "activo",
       fecha_vencimiento: cVencimiento >= 0 && row[cVencimiento]
@@ -3179,6 +3181,7 @@ function leerClientes() {
 function buscarClientePorTel(tel) {
 
   const telefono = normalizePhone(tel);
+  if (!telefono) return null;
 
   const data = SH_CLI()
     .getDataRange()
@@ -3188,7 +3191,7 @@ function buscarClientePorTel(tel) {
 
     const t = normalizePhone(data[i][2]);
 
-    if (t === telefono) {
+    if (data[i][0] && t === telefono) {
       return data[i][0];
     }
   }

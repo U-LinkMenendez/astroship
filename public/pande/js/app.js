@@ -56,6 +56,16 @@ const notifyName =
 const notifyPhone =
   document.getElementById("notify-phone");
 
+const telefonoPedido = TelefonoPande.enlazar(
+  document.getElementById("cliente-pais"),
+  document.getElementById("cliente-telefono")
+);
+
+const telefonoAviso = TelefonoPande.enlazar(
+  document.getElementById("notify-country"),
+  notifyPhone
+);
+
 const notifyConsent =
   document.getElementById("notify-consent");
 
@@ -1255,20 +1265,12 @@ function aplicarClienteEnCheckout(cliente){
   const nombreInput =
     document.getElementById("cliente-nombre");
 
-  const telefonoInput =
-    document.getElementById("cliente-telefono");
-
   if(nombreInput && (cliente.nombre_completo || cliente.nombre)){
     nombreInput.value =
       cliente.nombre_completo || cliente.nombre;
   }
 
-  if(telefonoInput && cliente.telefono){
-    telefonoInput.value =
-      String(cliente.telefono)
-        .replace(/\D/g, "")
-        .slice(-10);
-  }
+  if(cliente.telefono) telefonoPedido.cargar(cliente.telefono);
 }
 
 function manejarRespuestaClienteSid(data){
@@ -1362,10 +1364,7 @@ function precargarClienteDesdeUrl(){
       nombre.trim();
   }
 
-  if(telefono){
-    document.getElementById("cliente-telefono").value =
-      telefono.replace(/\D/g, "").slice(-10);
-  }
+  if(telefono) telefonoPedido.cargar(telefono);
 }
 
 async function cargarCatalogo(){
@@ -2241,7 +2240,6 @@ function abrirAvisoReposicion(id){
   productoAvisoSeleccionado = producto;
   const cliente = obtenerClientePersonalizado();
   const nombreCheckout = document.getElementById("cliente-nombre");
-  const telefonoCheckout = document.getElementById("cliente-telefono");
 
   notifyProductName.textContent = producto.nombre || id;
   notifyStoreName.textContent = `Sucursal ${tiendaSeleccionada.nombre}`;
@@ -2250,11 +2248,7 @@ function abrirAvisoReposicion(id){
     cliente.nombre_completo ||
     cliente.nombre ||
     "";
-  notifyPhone.value = String(
-    (telefonoCheckout && telefonoCheckout.value.trim()) ||
-    cliente.telefono ||
-    ""
-  ).replace(/\D/g, "").slice(-10);
+  telefonoAviso.cargar(telefonoPedido.leer()?.number || cliente.telefono || "");
   notifyConsent.checked = false;
   notifyStatus.textContent = "";
   notifyStatus.className = "notify-status";
@@ -2262,6 +2256,7 @@ function abrirAvisoReposicion(id){
   notifySubmit.disabled = false;
   notifySubmit.dataset.completed = "false";
   notifyName.disabled = false;
+  telefonoAviso.pais.disabled = false;
   notifyPhone.disabled = false;
   notifyConsent.disabled = false;
   notifyModal.classList.add("show");
@@ -2288,7 +2283,7 @@ async function registrarAvisoReposicion(){
   if(!productoAvisoSeleccionado || !tiendaSeleccionada) return;
 
   const nombre = notifyName.value.trim();
-  const telefono = notifyPhone.value.replace(/\D/g, "");
+  const telefono = telefonoAviso.leer()?.number;
 
   notifyStatus.className = "notify-status";
 
@@ -2298,8 +2293,8 @@ async function registrarAvisoReposicion(){
     return;
   }
 
-  if(telefono.length !== 10 && (telefono.length < 11 || telefono.length > 15)){
-    notifyStatus.textContent = "Ingresa un número de WhatsApp válido.";
+  if(!telefono){
+    notifyStatus.textContent = "Revisa el país y el número de WhatsApp.";
     notifyPhone.focus();
     return;
   }
@@ -2344,6 +2339,7 @@ async function registrarAvisoReposicion(){
     notifySubmit.disabled = false;
     notifySubmit.dataset.completed = "true";
     notifyName.disabled = true;
+    telefonoAviso.pais.disabled = true;
     notifyPhone.disabled = true;
     notifyConsent.disabled = true;
   }catch(error){
@@ -2815,6 +2811,7 @@ async function validarPedido(){
 
   const telefono =
     document.getElementById("cliente-telefono");
+  const numeroWhatsapp = telefonoPedido.leer()?.number;
 
   const entrega =
     document.getElementById("tipo-entrega").value;
@@ -2855,7 +2852,8 @@ async function validarPedido(){
     valido = false;
   }
 
-  if(!/^\d{10}$/.test(telefono.value.trim())){
+  telefono.setAttribute("aria-invalid", String(!numeroWhatsapp));
+  if(!numeroWhatsapp){
     telefono.classList.add("error");
     errorTel.classList.add("visible");
     valido = false;
@@ -2995,7 +2993,7 @@ async function validarPedido(){
     actualizarEstadoBotonesCotizacion();
   }
 
-  if(!cotizacionEnvio) return;
+  if(!cotizacionEnvio || telefonoPedido.leer()?.number !== numeroWhatsapp) return;
 
   cotizacionPedidoConfirmada = Object.freeze({
     ...cotizacionEnvio
@@ -3063,7 +3061,7 @@ async function validarPedido(){
       </div>
       <div>
         <strong>WhatsApp:</strong>
-        ${telefono.value.trim()}
+        ${numeroWhatsapp}
       </div>
       <div>
         <strong>Entrega:</strong>
@@ -3126,9 +3124,12 @@ async function enviarPorWhatsapp(){
     document.getElementById("cliente-nombre")
       .value.trim();
 
-  const telefono =
-    document.getElementById("cliente-telefono")
-      .value.trim();
+  const telefono = telefonoPedido.leer()?.number;
+  if(!telefono){
+    ocultarResumenPedidoPorCambio();
+    await validarPedido();
+    return;
+  }
 
   const entrega =
     document.getElementById("tipo-entrega").value;
@@ -3420,8 +3421,7 @@ function limpiarFormulario(){
   document.getElementById("cliente-nombre")
     .value = "";
 
-  document.getElementById("cliente-telefono")
-    .value = "";
+  telefonoPedido.cargar("");
 
   document.getElementById("receptor-nombre")
     .value = "";
@@ -3494,6 +3494,7 @@ function limpiarFormulario(){
 
   document.getElementById("error-telefono")
     .classList.remove("visible");
+  document.getElementById("cliente-telefono").removeAttribute("aria-invalid");
 
 }
 
@@ -3582,6 +3583,16 @@ function cargarOpcionesHorario(){
 }
 
 cargarOpcionesHorario();
+
+[telefonoPedido.pais, document.getElementById("cliente-telefono")].forEach(campo => {
+  campo.addEventListener("input", () => {
+    const telefono = document.getElementById("cliente-telefono");
+    telefono.classList.remove("error");
+    telefono.removeAttribute("aria-invalid");
+    document.getElementById("error-telefono").classList.remove("visible");
+    if(cotizacionPedidoConfirmada) ocultarResumenPedidoPorCambio();
+  });
+});
 
 inicializarAccesoPersonalizado();
 

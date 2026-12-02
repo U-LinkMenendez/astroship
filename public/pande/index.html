@@ -13,7 +13,7 @@
   />
   <link
     rel="stylesheet"
-    href="./css/styles.css?v=20261201-ficha"
+    href="./css/styles.css?v=20261202-whatsapp-internacional"
   />
   <link rel="stylesheet" href="./vitrina/estilos.css?v=20261201-scroll">
 </head>
@@ -372,14 +372,22 @@
         >
 
         <label for="cliente-telefono">WhatsApp</label>
-        <input
-          type="tel"
-          id="cliente-telefono"
-          placeholder="WhatsApp (10 d&iacute;gitos)"
-          maxlength="10"
-        >
+        <div class="phone-fields">
+          <select id="cliente-pais" aria-label="País o región de WhatsApp">
+            <option value="MX">+52 · México</option>
+          </select>
+          <input
+            type="tel"
+            id="cliente-telefono"
+            placeholder="Número de WhatsApp"
+            inputmode="tel"
+            autocomplete="tel"
+            aria-describedby="error-telefono"
+            maxlength="40"
+          >
+        </div>
         <span class="field-error" id="error-telefono">
-          Ingresa 10 d&iacute;gitos sin espacios ni guiones
+          Revisa el país y el número de WhatsApp.
         </span>
 
         <label for="metodo-pago">Método de pago</label>
@@ -480,17 +488,22 @@
         >
       </label>
 
-      <label class="notify-field">
-        WhatsApp
-        <input
-          id="notify-phone"
-          type="tel"
-          maxlength="15"
-          inputmode="tel"
-          autocomplete="tel"
-          placeholder="10 d&iacute;gitos"
-        >
-      </label>
+      <div class="notify-field">
+        <label for="notify-phone">WhatsApp</label>
+        <div class="phone-fields">
+          <select id="notify-country" aria-label="País o región de WhatsApp">
+            <option value="MX">+52 · México</option>
+          </select>
+          <input
+            id="notify-phone"
+            type="tel"
+            maxlength="40"
+            inputmode="tel"
+            autocomplete="tel"
+            placeholder="Número de WhatsApp"
+          >
+        </div>
+      </div>
 
       <label class="notify-consent">
         <input id="notify-consent" type="checkbox">
@@ -527,6 +540,8 @@
   <script
     src="./vendor/leaflet/leaflet.js?v=1.9.4"
   ></script>
-  <script src="./js/app.js?v=20261202-sucursales"></script>
+  <script src="./vendor/telefono/libphonenumber-min.js?v=1.13.17"></script>
+  <script src="./js/telefono.js?v=20261202"></script>
+  <script src="./js/app.js?v=20261202-whatsapp-internacional"></script>
 </body>
 </html>
