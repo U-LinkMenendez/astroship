@@ -1831,10 +1831,37 @@ function obtenerImagenProducto(producto){
 function renderFotoProducto(producto) {
   const nombre = escapeHtml(producto.nombre);
   const imagen = escapeHtml(obtenerImagenProducto(producto));
-  return `<button type="button" class="pande-photo-trigger" data-photo-preview
-    aria-label="Ampliar foto de ${nombre}">
+  return `<button type="button" class="product-photo-button" data-product-detail="${escapeHtml(producto.id)}"
+    aria-label="Ver ficha de ${nombre}" aria-haspopup="dialog">
     <img src="${imagen}" alt="${nombre}" loading="lazy" decoding="async">
   </button>`;
+}
+
+function abrirFichaProducto(id) {
+  const producto = productos.find(p => String(p.id) === id);
+  if (!producto || !tiendaSeleccionada) return;
+
+  const ficha = document.getElementById("product-detail");
+  const imagen = document.getElementById("product-detail-image");
+  const accion = document.getElementById("product-detail-action");
+  const linea = producto.linea === "SinAzucar" ? "Sin azúcar" : producto.linea;
+  const categoria = normalizarCategoria(producto.categoria);
+  const disponible = producto.disponible_en_tienda !== false;
+
+  document.getElementById("product-detail-title").textContent = producto.nombre;
+  imagen.alt = producto.nombre;
+  imagen.src = obtenerImagenProducto(producto);
+  document.getElementById("product-detail-category").textContent =
+    [linea, categoria === "Frios" ? "Fríos" : categoria].filter(Boolean).join(" · ");
+  document.getElementById("product-detail-price").textContent = `$${producto.precio}`;
+  document.getElementById("product-detail-availability").textContent =
+    `${disponible ? "Disponible" : "Agotado"} en ${tiendaSeleccionada.nombre}`;
+  accion.textContent = disponible ? "Agregar" : "Avísame cuando regrese";
+  accion.onclick = () => {
+    ficha.close();
+    agregarCarrito(producto.id);
+  };
+  ficha.showModal();
 }
 
 function render(){
@@ -1978,7 +2005,9 @@ function render(){
         <div class="card">
           ${renderFotoProducto(p)}
           <div class="info">
-            <div class="nombre">${escapeHtml(p.nombre)}</div>
+            <button type="button" class="product-name-button" data-product-detail="${idSeguro}" aria-haspopup="dialog">
+              <span class="nombre">${escapeHtml(p.nombre)}</span>
+            </button>
             <div class="desc">${escapeHtml(p.descripcion || '')}</div>
             <div class="precio">$${escapeHtml(p.precio)}</div>
             <button
@@ -2030,7 +2059,9 @@ function render(){
           <span class="stock-badge">Temporalmente agotado</span>
           ${renderFotoProducto(p)}
           <div class="info">
-            <div class="nombre">${escapeHtml(p.nombre)}</div>
+            <button type="button" class="product-name-button" data-product-detail="${idSeguro}" aria-haspopup="dialog">
+              <span class="nombre">${escapeHtml(p.nombre)}</span>
+            </button>
             <div class="desc">${escapeHtml(p.descripcion || '')}</div>
             <div class="precio">$${escapeHtml(p.precio)}</div>
             <button
@@ -2407,6 +2438,12 @@ if(productSearch){
 }
 
 document.addEventListener("click",(e)=>{
+
+  const productDetail = e.target.closest("[data-product-detail]");
+  if (productDetail) {
+    abrirFichaProducto(productDetail.dataset.productDetail);
+    return;
+  }
 
   const quickBtn =
     e.target.closest(".quick-category");
