@@ -2,10 +2,6 @@ const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwGxnv1CbQvLTF9fnQwa
 
 const FRONTEND_KEY = "PANDE_PUBLIC_2026";
 const IMAGE_VERSION = "20260901b";
-const STORE_WHATSAPP_FALLBACKS = {
-  LAVIN: "529995433776",
-  DZITYA: "529994393976"
-};
 
 const PRODUCT_IMAGE_OVERRIDES = {
   T09: "./img/panque-de-naranja-cero-azucar.jpg"
@@ -13,6 +9,7 @@ const PRODUCT_IMAGE_OVERRIDES = {
 
 let productos = [];
 let tiendas = [];
+let sucursales = [];
 let tiendaSeleccionada = null;
 let filtroCategoria = "";
 let filtroLinea = "";
@@ -76,6 +73,8 @@ const storeNote =
 
 const storeSelect =
   document.getElementById("store-select");
+const storeCards =
+  document.getElementById("store-cards");
 
 const btnLocation =
   document.getElementById("btn-location");
@@ -262,29 +261,7 @@ function normalizarWhatsapp(valor){
 }
 
 function obtenerWhatsappTienda(tienda){
-
-  if(!tienda) return "";
-
-  const whatsappConfigurado =
-    normalizarWhatsapp(tienda.whatsapp);
-
-  if(whatsappConfigurado){
-    return whatsappConfigurado;
-  }
-
-  return STORE_WHATSAPP_FALLBACKS[tienda.id_tienda] || "";
-}
-
-function obtenerWhatsappDestino(){
-
-  const tienda =
-    tiendaSeleccionada || tiendas[0];
-
-  const whatsappTienda = obtenerWhatsappTienda(tienda);
-
-  if(whatsappTienda) return whatsappTienda;
-
-  return "529991373216";
+  return normalizarWhatsapp(tienda?.whatsapp);
 }
 
 function abrirWhatsAppPedidoEspecial(){
@@ -1395,13 +1372,10 @@ async function cargarCatalogo(){
 
   try{
 
-    const tiendaCache =
-      localStorage.getItem("pande_tiendas_cache");
-
-    if(tiendaCache){
+    const sucursalesCache = localStorage.getItem("pande_sucursales_cache");
+    if(sucursalesCache){
       try{
-        tiendas = JSON.parse(tiendaCache);
-        pintarSelectTiendas();
+        actualizarSucursales(JSON.parse(sucursalesCache));
       }catch(_){}
     }
     
@@ -1409,14 +1383,8 @@ async function cargarCatalogo(){
       `${SCRIPT_URL}?action=getTiendas&key=${FRONTEND_KEY}`
     );
 
-    tiendas = tiendasData.tiendas || [];
-
-        localStorage.setItem(
-      "pande_tiendas_cache",
-      JSON.stringify(tiendas)
-    );
-
-    pintarSelectTiendas();
+    actualizarSucursales(tiendasData);
+    localStorage.setItem("pande_sucursales_cache", JSON.stringify({ tiendas, sucursales }));
 
     const tiendaGuardada =
       localStorage.getItem("pande_tienda");
@@ -1450,6 +1418,9 @@ async function cargarCatalogo(){
   }catch(err){
     console.error(err);
 
+    if(storeCards && !sucursales.length){
+      storeCards.textContent = "No pudimos cargar las sucursales. Recarga la página para intentar de nuevo.";
+    }
     if(storeNote){
       storeNote.textContent = productos.length
         ? "Mostrando la ultima informacion guardada. Intentaremos actualizarla nuevamente."
@@ -1492,36 +1463,94 @@ async function fetchJsonConReintento(url, intentos = 3){
   throw ultimoError || new Error("No se pudo consultar el servidor");
 }
 
-function pintarSelectTiendas(){
+function actualizarSucursales(datos){
+  tiendas = datos.tiendas || [];
+  sucursales = [...(datos.sucursales || tiendas)].sort((a, b) =>
+    (a.ficha_web?.orden ?? Number.MAX_SAFE_INTEGER) - (b.ficha_web?.orden ?? Number.MAX_SAFE_INTEGER));
+  pintarSucursales();
+  pintarSelectTiendas();
+}
 
+function telefonoSucursal(tienda){
+  return normalizarWhatsapp(tienda.ficha_web?.telefono || tienda.whatsapp);
+}
+
+function pintarSucursales(){
+  if(!storeCards) return;
+  if(!sucursales.length){
+    storeCards.textContent = "No hay sucursales publicadas.";
+    return;
+  }
+
+  storeCards.innerHTML = sucursales.map(tienda => {
+    const ficha = tienda.ficha_web || {};
+    const id = escapeHtml(tienda.id_tienda);
+    const tituloId = `sucursal-titulo-${id}`;
+    const nombre = escapeHtml(tienda.nombre);
+    const telefono = telefonoSucursal(tienda);
+    const telefonoVisible = `+${telefono.replace(/^52(\d{3})(\d{3})(\d{4})$/, "52 $1 $2 $3")}`;
+    const tel = telefono ? `tel:+${telefono}` : "";
+    const direccion = escapeHtml(tienda.direccion);
+    const ubicacion = tienda.lat || tienda.lng
+      ? `${tienda.lat},${tienda.lng}`
+      : tienda.direccion;
+    const modoPedido = tienda.activa && tienda.delivery_ok
+      ? "Recoger en tienda y envío a domicilio"
+      : !tienda.activa && tel
+        ? "Recoger en tienda · Pedidos por teléfono"
+        : "Recoger en tienda";
+    const horario = [
+      ficha.lunes_sabado ? `Lun a sáb ${escapeHtml(ficha.lunes_sabado)}` : "",
+      ficha.domingo ? `Dom ${escapeHtml(ficha.domingo)}` : ""
+    ].filter(Boolean).join("<br>");
+    const foto = /^(?:\/pande\/[\w./-]+|https:\/\/[^\s\\]+)$/i.test(ficha.foto || "")
+      ? `<img class="store-photo" src="${escapeHtml(ficha.foto)}" alt="" loading="lazy" decoding="async">`
+      : "";
+    const pedido = tienda.activa || tel
+      ? `<a class="button outline" href="${tel || "#catalogo"}" data-choose-store="${id}">Pedir desde esta sucursal</a>`
+      : "";
+    const mapa = ubicacion
+      ? `<a class="text-link" href="https://www.google.com/maps/search/?api=1&amp;query=${encodeURIComponent(ubicacion)}" target="_blank" rel="noopener">Cómo llegar</a>`
+      : "";
+
+    return `
+      <article class="store-card" id="ficha-sucursal-${id}" aria-labelledby="${tituloId}">
+        <header class="store-cover" data-branch="${id}">
+          ${foto}
+          <h3 id="${tituloId}">${nombre}</h3>
+        </header>
+        <div class="store-detail">
+          <p>${modoPedido}</p>
+          ${horario ? `<p class="store-hours">${horario}</p>` : ""}
+          <address class="store-contact">
+            ${direccion ? `<span class="store-address">${direccion}</span>` : ""}
+            ${tel ? `Tel. <a href="${tel}">${telefonoVisible}</a>` : ""}
+          </address>
+          <div class="store-actions">${pedido} ${mapa}</div>
+        </div>
+      </article>`;
+  }).join("");
+}
+
+function pintarSelectTiendas(){
   if(!storeSelect || !checkoutTienda) return;
 
-  storeSelect.innerHTML = "";
-  checkoutTienda.innerHTML = "";
-
-  tiendas.forEach(tienda=>{
-
-    const option = document.createElement("option");
-    option.value = tienda.id_tienda;
-    option.textContent = tienda.nombre;
-    storeSelect.appendChild(option);
-
-    const checkoutOption =
-      document.createElement("option");
-    checkoutOption.value = tienda.id_tienda;
-    checkoutOption.textContent = tienda.nombre;
-    checkoutTienda.appendChild(checkoutOption);
-
+  storeSelect.replaceChildren();
+  checkoutTienda.replaceChildren();
+  tiendas.forEach(tienda => {
+    storeSelect.add(new Option(tienda.nombre, tienda.id_tienda));
+    checkoutTienda.add(new Option(tienda.nombre, tienda.id_tienda));
   });
 
-  const temozonEnLinea = tiendas.some(tienda => tienda.id_tienda === "TEMOZON");
-  document.getElementById("temozon-order-mode").textContent = temozonEnLinea
-    ? "Recoger en tienda"
-    : "Recoger en tienda · Pedidos por teléfono";
-  if(!temozonEnLinea){
+  const sucursalesTelefonicas = sucursales.filter(tienda => !tienda.activa && telefonoSucursal(tienda));
+  if(sucursalesTelefonicas.length){
     const porTelefono = document.createElement("optgroup");
     porTelefono.label = "Pedidos por teléfono";
-    porTelefono.append(new Option("Temozón Norte", "contacto-temozon"));
+    sucursalesTelefonicas.forEach(tienda => {
+      const option = new Option(tienda.nombre, `contacto:${tienda.id_tienda}`);
+      option.dataset.sucursal = tienda.id_tienda;
+      porTelefono.append(option);
+    });
     storeSelect.append(porTelefono);
   }
 }
@@ -2488,9 +2517,10 @@ document.addEventListener("keydown", e => {
 
 if(storeSelect){
   storeSelect.addEventListener("change", e=>{
-    if(e.target.value === "contacto-temozon"){
+    const sucursalTelefonica = e.target.selectedOptions[0]?.dataset.sucursal;
+    if(sucursalTelefonica){
       if(tiendaSeleccionada) storeSelect.value = tiendaSeleccionada.id_tienda;
-      document.getElementById("temozon").scrollIntoView({ block: "start" });
+      document.getElementById(`ficha-sucursal-${sucursalTelefonica}`)?.scrollIntoView({ block: "start" });
       return;
     }
     seleccionarTienda(e.target.value);
