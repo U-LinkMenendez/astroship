@@ -64,6 +64,7 @@
         </div>
       </div>
       <form id="conteo-form" hidden novalidate>
+        <p id="conteo-pedidos-nuevos" class="form-note conteo-delta" role="status" hidden></p>
         <div class="conteo-herramientas">
           <label class="field" for="conteo-busqueda">Buscar producto
             <input id="conteo-busqueda" type="search" placeholder="Nombre o SKU" autocomplete="off">
@@ -296,6 +297,7 @@
       aplicarInventario(data);
       if(conteoPendiente()) {
         document.getElementById("inventario-titulo").focus();
+        cargarPedidos();
       } else {
         abrirOperacion();
       }
@@ -353,6 +355,7 @@
     revisionPedidos++;
     pedidosCargados = false;
     historialMostrado = 0;
+    document.getElementById("conteo-pedidos-nuevos").hidden = true;
     cerrarReporteInconsistencia();
     actualizarFichasReparto([]);
     document.getElementById("pedidos-lista").innerHTML = '<div class="loading">Cargando pedidos…</div>';
@@ -391,6 +394,12 @@
     actualizarFichasReparto(pedidos);
     document.getElementById("badge-pedidos").textContent = pedidos.length;
     document.getElementById("pedidos-lista").innerHTML = PanelPande.pedidosHTML(pedidos, accionesPedidoTienda);
+    const aviso = document.getElementById("conteo-pedidos-nuevos");
+    const nuevos = pedidos.filter(pedido => pedido.estatus_pedido === "Nuevo").length;
+    aviso.hidden = !nuevos;
+    aviso.textContent = nuevos === 1
+      ? "Hay un pedido nuevo. Termina el conteo para atenderlo."
+      : `Hay ${nuevos} pedidos nuevos. Termina el conteo para atenderlos.`;
   }
 
   function accionesPedidoTienda(pedido, pago){
@@ -427,7 +436,7 @@
     if(!TOKEN) return;
     const consulta = ++revisionPedidos;
     try{
-      const res = await fetch(`${SCRIPT_URL}?action=getPedidosPendientes&token=${encodeURIComponent(TOKEN)}`);
+      const res = await fetch(`${SCRIPT_URL}?action=getPedidosPendientes&token=${encodeURIComponent(TOKEN)}`, { cache: "no-store" });
       const data = await res.json();
       if(consulta !== revisionPedidos) return;
       if(!data.ok) throw new Error(data.error);
@@ -806,8 +815,8 @@
 
   async function recargarTodo(){
     if(guardandoConteo || !await cargarCatalogo()) return;
+    cargarPedidos();
     if(!conteoPendiente()){
-      cargarPedidos();
       cargarAvisosReposicion();
     }
   }
@@ -984,8 +993,12 @@
   setInterval(() => {
     if(!TOKEN || guardandoConteo) return;
     if(SESION?.rol === "tienda" && ESTADO_INVENTARIO?.fecha !== PanelPande.diaDeOperacion()) recargarTodo();
-    else if(!conteoPendiente()) cargarPedidos();
+    else cargarPedidos();
   }, 30000);
+
+  document.addEventListener("visibilitychange", () => {
+    if(!document.hidden && TOKEN && !guardandoConteo) cargarPedidos();
+  });
   
   const savedToken = sessionStorage.getItem("pande_empleadas_token");
 

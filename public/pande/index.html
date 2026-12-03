@@ -13,7 +13,7 @@
   />
   <link
     rel="stylesheet"
-    href="./css/styles.css?v=20261202-revisar-pedido"
+    href="./css/styles.css?v=20261203-seguimiento-pedido"
   />
   <link rel="stylesheet" href="./vitrina/estilos.css?v=20261201-scroll">
 </head>
@@ -482,6 +482,9 @@
       <p id="pedido-registrado-total" hidden></p>
       <a id="pedido-registrado-whatsapp" class="confirm-btn" target="_blank" rel="noopener noreferrer">Abrir WhatsApp</a>
       <p class="checkout-help">En WhatsApp, pulsa «Enviar» para compartir tu pedido con la sucursal.</p>
+      <button id="pedido-registrado-copiar" class="button outline" type="button">Copiar mensaje para WhatsApp</button>
+      <textarea id="pedido-registrado-mensaje" aria-label="Mensaje para WhatsApp" rows="5" readonly hidden></textarea>
+      <p id="pedido-registrado-copia-estado" class="checkout-help" role="status" hidden></p>
     </div>
   </dialog>
 
@@ -579,6 +582,6 @@
   <script src="./vendor/telefono/libphonenumber-min.js?v=1.13.17"></script>
   <script src="./js/telefono.js?v=20261202"></script>
   <script src="./js/domicilios.js?v=20261202"></script>
-  <script src="./js/app.js?v=20261203-pedidos-horario"></script>
+  <script src="./js/app.js?v=20261203-seguimiento-pedido"></script>
 </body>
 </html>

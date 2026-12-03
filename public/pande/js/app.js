@@ -145,6 +145,8 @@ const btnConfirmDeliveryMap =
   document.getElementById("btn-confirm-delivery-map");
 
 const comprobantePedido = document.getElementById("pedido-registrado");
+const mensajeComprobante = document.getElementById("pedido-registrado-mensaje");
+const estadoCopiaComprobante = document.getElementById("pedido-registrado-copia-estado");
 const btnUltimoPedido = document.getElementById("btn-ultimo-pedido");
 const estadoRegistroPedido = document.getElementById("estado-registro-pedido");
 const estadoRevisionPedido = document.getElementById("estado-revision-pedido");
@@ -3269,8 +3271,24 @@ function mostrarComprobantePedido(){
   const texto = mensaje || `Hola, te comparto mi pedido de Pandé con folio ${folio}.`;
   comprobantePedido.querySelector("#pedido-registrado-whatsapp").href =
     `https://wa.me/${destino}?text=${encodeURIComponent(texto)}`;
+  mensajeComprobante.value = texto;
+  mensajeComprobante.hidden = true;
+  estadoCopiaComprobante.hidden = true;
   comprobantePedido.showModal();
 }
+
+document.getElementById("pedido-registrado-copiar").addEventListener("click", async () => {
+  try{
+    await navigator.clipboard.writeText(mensajeComprobante.value);
+    estadoCopiaComprobante.textContent = "Mensaje copiado. Pégalo en el WhatsApp de la sucursal y pulsa «Enviar».";
+  }catch(_){
+    mensajeComprobante.hidden = false;
+    mensajeComprobante.focus();
+    mensajeComprobante.select();
+    estadoCopiaComprobante.textContent = "Copia el texto seleccionado y envíalo por WhatsApp.";
+  }
+  estadoCopiaComprobante.hidden = false;
+});
 
 function limpiarFormulario(){
 

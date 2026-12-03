@@ -50,6 +50,7 @@
     <button class="tab" onclick="cambiarTab('nuevo')" id="tab-nuevo">Nuevo producto</button>
   </nav>
   <main class="content">
+    <p id="pedidos-estado-consulta" class="section-status" role="status" hidden></p>
     <div class="tab-panel active" id="panel-pedidos">
       <div class="section-header"><h1 class="section-title">Pedidos activos</h1></div>
       <div id="pedidos-operacion" class="section-status" role="status" hidden></div>
@@ -622,6 +623,7 @@
     if(productoDialog.open) cerrarEdicionProducto();
     limpiarFormProducto();
     document.getElementById("pedidos-operacion").hidden = true;
+    document.getElementById("pedidos-estado-consulta").hidden = true;
     document.getElementById("pedidos-lista").innerHTML = '<div class="loading">Cargando pedidos...</div>';
     document.getElementById("historial-lista").innerHTML = '<div class="loading">Cargando historial...</div>';
     document.getElementById("usuarios-lista").innerHTML = '<div class="loading">Cargando usuarios...</div>';
@@ -960,7 +962,7 @@
 
   async function consultarMaster(accion, parametros = {}){
     const params = new URLSearchParams({ action: accion, token: TOKEN, ...parametros });
-    const res = await fetch(`${SCRIPT_URL}?${params}`);
+    const res = await fetch(`${SCRIPT_URL}?${params}`, { cache: "no-store" });
     const data = await res.json();
     if(!res.ok || !data.ok) throw new Error(data.error || "Error de conexión");
     return data;
@@ -991,15 +993,26 @@
     if(!TOKEN) return;
     const sesion = revisionSesion;
     const solicitud = ++revisionPedidos;
+    const aviso = document.getElementById("pedidos-estado-consulta");
     try{
       const data = await consultarMaster("getPedidosPendientes");
       if(sesion !== revisionSesion || solicitud !== revisionPedidos) return;
       pedidosActivos = data.pedidos || [];
+      aviso.hidden = true;
       pintarPedidos();
     }catch(err){
-      if(sesion !== revisionSesion || solicitud !== revisionPedidos || pedidosActivos !== null) return;
-      document.getElementById("pedidos-lista").innerHTML =
-        '<div class="empty-state"><p>No se pudieron cargar los pedidos.</p></div>';
+      if(sesion !== revisionSesion || solicitud !== revisionPedidos) return;
+      const sesionVencida = err.message === "Token inválido";
+      aviso.textContent = sesionVencida
+        ? "La sesión venció. Pulsa «Salir» y vuelve a iniciar sesión para ver los pedidos actuales."
+        : "No se pudieron actualizar los pedidos. Pulsa «Actualizar» para reintentar.";
+      aviso.hidden = false;
+      if(sesionVencida){
+        pedidosActivos = null;
+        actualizarFichasReparto([]);
+        document.getElementById("badge-pedidos").textContent = "—";
+      }
+      if(pedidosActivos === null) document.getElementById("pedidos-lista").replaceChildren();
     }
   }
 
