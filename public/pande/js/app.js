@@ -527,7 +527,7 @@ function sincronizarMapaConUbicacion(){
 function confirmarUbicacionEntrega(){
   if(!extraerCoordenadasUbicacion(clienteUbicacion.value)) return;
   direccionConfirmada = clienteDireccion.value.trim();
-  deliveryMapStatus.textContent = "Punto de entrega confirmado.";
+  deliveryMapStatus.textContent = "Si necesitas cambiar el punto, toca el mapa o mueve el marcador.";
   btnConfirmDeliveryMap.textContent = "Punto confirmado";
   btnConfirmDeliveryMap.classList.add("confirmed");
   btnConfirmDeliveryMap.disabled = true;
