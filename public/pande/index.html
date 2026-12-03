@@ -13,7 +13,7 @@
   />
   <link
     rel="stylesheet"
-    href="./css/styles.css?v=20261202-buscar-domicilio"
+    href="./css/styles.css?v=20261202-confirmar-pedido"
   />
   <link rel="stylesheet" href="./vitrina/estilos.css?v=20261201-scroll">
 </head>
@@ -223,6 +223,9 @@
         onclick="vaciarCarrito()"
       >
         Vaciar bolsa
+      </button>
+      <button id="btn-ultimo-pedido" class="clear-cart-btn" type="button" hidden>
+        Ver último pedido
       </button>
     </div>
   </div>
@@ -455,15 +458,32 @@
       </button>
 
       <button
-        class="confirm-btn whatsapp-btn hidden"
+        class="confirm-btn hidden"
         id="btn-whatsapp"
         type="button"
         onclick="enviarPorWhatsapp()"
       >
-        Enviar por WhatsApp
+        Registrar pedido
       </button>
+      <p id="estado-registro-pedido" class="checkout-help" role="status" hidden></p>
     </div>
   </div>
+
+  <dialog id="pedido-registrado" class="product-detail-dialog pedido-registrado" aria-labelledby="pedido-registrado-titulo">
+    <header class="product-detail-header">
+      <h2 id="pedido-registrado-titulo">Pedido registrado</h2>
+      <form method="dialog">
+        <button type="submit" class="product-detail-close" aria-label="Cerrar confirmación">&times;</button>
+      </form>
+    </header>
+    <div class="product-detail-content">
+      <p class="pedido-folio">Folio <strong id="pedido-registrado-folio"></strong></p>
+      <p id="pedido-registrado-sucursal"></p>
+      <p id="pedido-registrado-total" hidden></p>
+      <a id="pedido-registrado-whatsapp" class="confirm-btn" target="_blank" rel="noopener noreferrer">Abrir WhatsApp</a>
+      <p class="checkout-help">En WhatsApp, pulsa «Enviar» para compartir tu pedido con la sucursal.</p>
+    </div>
+  </dialog>
 
   <div
     class="notify-modal"
@@ -559,6 +579,6 @@
   <script src="./vendor/telefono/libphonenumber-min.js?v=1.13.17"></script>
   <script src="./js/telefono.js?v=20261202"></script>
   <script src="./js/domicilios.js?v=20261202"></script>
-  <script src="./js/app.js?v=20261202-confirmar-domicilio"></script>
+  <script src="./js/app.js?v=20261202-confirmar-pedido"></script>
 </body>
 </html>

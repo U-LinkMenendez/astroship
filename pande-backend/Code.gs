@@ -463,7 +463,7 @@ return ok({
           "Confirmado",
           "Listo",
           "En camino"
-        ]);
+        ], true);
       }
 
       if (action === "getHistorial7Dias") {
@@ -495,10 +495,18 @@ return ok({
               )
             );
 
-      return ok({
-        pedidos: pedidosFiltrados,
-        sesion
-      });
+      if (action === "getPedidosPendientes") {
+        const hayEntregas = pedidosFiltrados.some(pedido => pedido.tipo_entrega === "Domicilio");
+        const telefonos = new Map(hayEntregas
+          ? leerClientes().map(cliente => [cliente.id_cliente, normalizePhone(cliente.telefono)])
+          : []);
+        const activos = pedidosFiltrados.map(({ id_cliente, ...pedido }) => ({
+          ...pedido,
+          telefono_contacto: pedido.tipo_entrega === "Domicilio" ? telefonos.get(id_cliente) || "" : ""
+        }));
+        return ok({ pedidos: activos, sesion });
+      }
+      return ok({ pedidos: pedidosFiltrados, sesion });
     }
 
     // Catálogo e inventario para empleadas y master
@@ -842,9 +850,24 @@ function restaurarInventarioPedido(productos, idTienda) {
   marcarAvisosListosPorInventario(idTienda);
 }
 
+function columnaSolicitudPedido(sh) {
+  const encabezado = "ID_Solicitud_Registro";
+  const ultima = sh.getLastColumn();
+  const columnas = sh.getRange(2, 1, 1, ultima).getValues()[0];
+  const existente = columnas.indexOf(encabezado);
+  if (existente >= 43) return existente + 1;
+
+  const columna = Math.max(44, ultima + 1);
+  const capacidad = sh.getMaxColumns();
+  if (capacidad < columna) sh.insertColumnsAfter(capacidad, columna - capacidad);
+  sh.getRange(2, columna).setValue(encabezado);
+  return columna;
+}
+
 function registrarPedido(b) {
 
   const lock = LockService.getScriptLock();
+  const { solicitud_id: solicitud, ...datosRegistro } = b;
 
   try {
 
@@ -874,6 +897,25 @@ function registrarPedido(b) {
 
     if (!b.id_tienda) {
       return err("Sucursal elegida requerida");
+    }
+
+    const sh = SH_PED();
+    let columnaSolicitud = 0;
+    if (solicitud !== undefined) {
+      if (typeof solicitud !== "string" ||
+          !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(solicitud)) {
+        return err("Identificador de solicitud inválido");
+      }
+      columnaSolicitud = columnaSolicitudPedido(sh);
+      const filas = sh.getLastRow() - DATA_ROW + 1;
+      if (filas > 0) {
+        const solicitudes = sh.getRange(DATA_ROW, columnaSolicitud, filas, 1).getValues();
+        const indice = solicitudes.findIndex(([id]) => id === solicitud);
+        if (indice >= 0) {
+          const registrado = sh.getRange(DATA_ROW + indice, 1, 1, 37).getValues()[0];
+          return ok({ id_pedido: registrado[0], total: registrado[11], id_tienda: registrado[24] });
+        }
+      }
     }
 
     const productosPedido = prepararProductosPedido(
@@ -922,8 +964,6 @@ function registrarPedido(b) {
     if (total <= 0) {
       return err("Total inválido");
     }
-
-    const sh = SH_PED();
 
     const idPedido = generarIdPedido();
 
@@ -1010,7 +1050,7 @@ const notasConAcceso = [
     const anticipoPagado =
       safeNumber(b.anticipo_pagado);
 
-    sh.appendRow([
+    const filaPedido = [
       idPedido,                         // A
       new Date(),                       // B
       idCliente,                        // C
@@ -1054,13 +1094,18 @@ const notasConAcceso = [
       "",                               // AO Motivo anulación
       "",                               // AP Fecha anulación
       "Sistema"                         // AQ Último cambio
-    ]);
+    ];
+    if (columnaSolicitud) {
+      while (filaPedido.length < columnaSolicitud - 1) filaPedido.push("");
+      filaPedido.push(solicitud);
+    }
+    sh.appendRow(filaPedido);
 
     descontarInventarioPedido(productosPedido, String(b.id_tienda));
 
     actualizarFechaCompra(idCliente);
 
-    logEvent("PEDIDO_REGISTRADO", b, {
+    logEvent("PEDIDO_REGISTRADO", datosRegistro, {
       idPedido
     });
 
@@ -1098,7 +1143,7 @@ const notasConAcceso = [
 
   } catch (error) {
 
-    logEvent("ERROR_REGISTRAR_PEDIDO", b, error.toString());
+    logEvent("ERROR_REGISTRAR_PEDIDO", datosRegistro, error.toString());
 
     return err("Error registrando pedido", {
       detail: error.toString()
@@ -2884,7 +2929,7 @@ function leerCatalogo() {
   return result;
 }
 
-function leerPedidos(fecha = null, estatusFiltro = null) {
+function leerPedidos(fecha = null, estatusFiltro = null, incluirIdCliente = false) {
 
   const data = SH_PED()
     .getDataRange()
@@ -2916,6 +2961,7 @@ function leerPedidos(fecha = null, estatusFiltro = null) {
 
     result.push({
       id_pedido: row[0],
+      ...(incluirIdCliente ? { id_cliente: row[2] } : {}),
       fecha_pedido: row[1],
       nombre_cliente: row[3],
       sucursal: row[4],
