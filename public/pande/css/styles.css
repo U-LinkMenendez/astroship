@@ -1350,6 +1350,14 @@ body:has(.product-detail-dialog[open]) {
   text-decoration: none;
 }
 
+.pedido-registrado textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #ded6cf;
+  border-radius: 12px;
+  font: inherit;
+}
+
 body:has(#pedido-registrado[open]) {
   overflow: hidden;
 }
