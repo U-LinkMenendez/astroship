@@ -298,10 +298,18 @@
       return;
     }
     const sesion = ++revisionSesion;
+    document.getElementById("login-error").style.display = "none";
     boton.disabled = true;
     boton.textContent = "Comprobando el turno…";
     try {
-      const data = await consultarInventario(token);
+      let data;
+      try {
+        data = await consultarInventario(token);
+      } catch(error) {
+        if(error.cause !== "consulta-interrumpida" || sesion !== revisionSesion) throw error;
+        boton.textContent = "Reintentando conexión…";
+        data = await consultarInventario(token);
+      }
       if(sesion !== revisionSesion) return;
       TOKEN = token;
       SESION = data.sesion;
@@ -344,7 +352,6 @@
     const el = document.getElementById("login-error");
     el.textContent = msg;
     el.style.display = "block";
-    setTimeout(() => el.style.display = "none", 3000);
   }
 
   function iniciarOFinalizarTurno(){
@@ -555,9 +562,23 @@
 
   async function consultarInventario(token){
     const args = new URLSearchParams({ action: "getInventario", token, con_catalogo: "1" });
-    const res = await fetch(`${SCRIPT_URL}?${args}`);
-    const data = await res.json();
-    if(!res.ok || !data.ok || !data.sesion) throw new Error(data.error || "No se pudo comprobar tu acceso");
+    const control = new AbortController();
+    const temporizador = setTimeout(() => control.abort(), 12000);
+    let res, data;
+    try {
+      res = await fetch(`${SCRIPT_URL}?${args}`, { cache: "no-store", signal: control.signal });
+      if(res.status === 408 || res.status === 429 || res.status >= 500) throw new Error(`HTTP ${res.status}`);
+      data = await res.json();
+    } catch(_) {
+      const mensaje = control.signal.aborted
+        ? "La comprobación del turno tardó demasiado. Vuelve a intentar."
+        : "No se pudo conectar con Pandé. Vuelve a intentar.";
+      throw new Error(mensaje, { cause: "consulta-interrumpida" });
+    } finally {
+      clearTimeout(temporizador);
+    }
+    if(data?.error === "Token inválido") throw new Error("Revisa tu contraseña de acceso.");
+    if(!res.ok || !data?.ok || !data.sesion) throw new Error(data?.error || "No se pudo comprobar tu acceso");
     if(!Array.isArray(data.productos)) throw new Error("No se pudo cargar la lista de productos");
     return data;
   }
@@ -1022,7 +1043,6 @@
   const savedToken = sessionStorage.getItem("pande_empleadas_token");
 
   if(savedToken){
-    TOKEN = savedToken;
     document.getElementById("token-input").value = savedToken;
     iniciarSesion();
   }
