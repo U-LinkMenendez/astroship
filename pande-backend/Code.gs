@@ -104,8 +104,16 @@ function safeBoolean(value) {
 
 function generarIdPedido() {
   const fecha = Utilities.formatDate(new Date(), TZ, "yyyyMMdd");
-  const seq = String(Date.now()).slice(-5);
-  return `P-${fecha}-${seq}`;
+  const inicial = Date.now() % 100000;
+  const hoja = SH_PED();
+  const cantidad = hoja.getLastRow() - DATA_ROW + 1;
+  const existentes = new Set(cantidad > 0 ? hoja.getRange(DATA_ROW, 1, cantidad, 1).getValues().flat() : []);
+  for (let paso = 0; paso < 100000; paso++) {
+    const secuencia = String((inicial + paso) % 100000).padStart(5, "0");
+    const folio = `P-${fecha}-${secuencia}`;
+    if (!existentes.has(folio)) return folio;
+  }
+  throw new Error("Se agotaron los folios de hoy");
 }
 
 function leerEntradaConfig(key) {
@@ -624,6 +632,7 @@ function doPost(e) {
 
     const action = body.action || "";
     if (action === "iniciarSesionMaster") return iniciarSesionMaster(body.clave);
+    if (action === "avisosPedidos") return operarAvisosPedidos_(body);
 
     const publicActions = [
       "registrarPedido",
@@ -1099,6 +1108,11 @@ const notasConAcceso = [
     if (columnaSolicitud) {
       while (filaPedido.length < columnaSolicitud - 1) filaPedido.push("");
       filaPedido.push(solicitud);
+    }
+    try {
+      marcarPedidoParaAviso_(sh, filaPedido);
+    } catch (_) {
+      console.warn("No se pudo poner el pedido en la cola de avisos");
     }
     sh.appendRow(filaPedido);
 
@@ -3009,38 +3023,42 @@ function leerPedidos(fecha = null, estatusFiltro = null, incluirIdCliente = fals
       !estatusFiltro.includes(row[14])
     ) continue;
 
-    result.push({
-      id_pedido: row[0],
-      ...(incluirIdCliente ? { id_cliente: row[2] } : {}),
-      fecha_pedido: row[1],
-      nombre_cliente: row[3],
-      sucursal: row[4],
-      tipo_entrega: row[5],
-      direccion_entrega: row[6],
-      productos: row[7],
-      total: row[11],
-      metodo_pago: row[12],
-      estatus_pago: row[13],
-      estatus_pedido: row[14],
-      id_tienda: row[24],
-      nombre_tienda: row[25],
-      fecha_entrega: row[26],
-      hora_entrega: row[27],
-      es_programado: row[28],
-      es_personalizado: row[29],
-      anticipo_requerido: row[30],
-      anticipo_pagado: row[31],
-      costo_envio_estimado: row[32],
-      ubicacion_url: row[33],
-      nombre_receptor: row[34],
-      distancia_envio_km: row[35],
-      envio_sujeto_confirmacion: safeBoolean(row[36]),
-      id_tienda_salida_interna: row[37],
-      nombre_tienda_salida_interna: row[38]
-    });
+    result.push(datosPedidoDesdeFila_(row, incluirIdCliente));
   }
 
   return result;
+}
+
+function datosPedidoDesdeFila_(row, incluirIdCliente = false) {
+  return {
+    id_pedido: row[0],
+    ...(incluirIdCliente ? { id_cliente: row[2] } : {}),
+    fecha_pedido: row[1],
+    nombre_cliente: row[3],
+    sucursal: row[4],
+    tipo_entrega: row[5],
+    direccion_entrega: row[6],
+    productos: row[7],
+    total: row[11],
+    metodo_pago: row[12],
+    estatus_pago: row[13],
+    estatus_pedido: row[14],
+    id_tienda: row[24],
+    nombre_tienda: row[25],
+    fecha_entrega: row[26],
+    hora_entrega: row[27],
+    es_programado: row[28],
+    es_personalizado: row[29],
+    anticipo_requerido: row[30],
+    anticipo_pagado: row[31],
+    costo_envio_estimado: row[32],
+    ubicacion_url: row[33],
+    nombre_receptor: row[34],
+    distancia_envio_km: row[35],
+    envio_sujeto_confirmacion: safeBoolean(row[36]),
+    id_tienda_salida_interna: row[37],
+    nombre_tienda_salida_interna: row[38]
+  };
 }
 
 function leerHistorial7Dias() {
@@ -3296,19 +3314,11 @@ function buscarClientePorTel(tel) {
 }
 
 function buscarFilaPedido(idPedido) {
-
-  const data = SH_PED()
-    .getDataRange()
-    .getValues();
-
-  for (let i = DATA_ROW - 1; i < data.length; i++) {
-
-    if (data[i][0] === idPedido) {
-      return i + 1;
-    }
-  }
-
-  return null;
+  const hoja = SH_PED();
+  const cantidad = hoja.getLastRow() - DATA_ROW + 1;
+  if (cantidad < 1) return null;
+  const indice = hoja.getRange(DATA_ROW, 1, cantidad, 1).getValues().findIndex(([folio]) => folio === idPedido);
+  return indice < 0 ? null : DATA_ROW + indice;
 }
 
 function actualizarCampoCliente(idCliente, col, valor) {

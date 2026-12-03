@@ -7,7 +7,8 @@
   <title>Pandé — Master</title>
   <link rel="icon" type="image/png" sizes="512x512" href="./vitrina/icono-master.png">
   <link rel="apple-touch-icon" sizes="512x512" href="./vitrina/icono-master.png">
-  <link rel="stylesheet" href="./css/panel.css?v=20261202-reparto">
+  <link rel="manifest" href="./master.webmanifest">
+  <link rel="stylesheet" href="./css/panel.css?v=20261203-avisos-pedidos">
 </head>
 <body>
 <div id="login-screen">
@@ -50,6 +51,11 @@
     <button class="tab" onclick="cambiarTab('nuevo')" id="tab-nuevo">Nuevo producto</button>
   </nav>
   <main class="content">
+    <section class="avisos-pedidos" id="avisos-pedidos" aria-label="Avisos de pedidos" hidden>
+      <span role="status">Avisos de pedidos</span>
+      <button type="button" class="btn-accion secondary" data-activar disabled>Activar avisos</button>
+      <button type="button" class="btn-accion secondary" data-probar hidden>Probar aviso</button>
+    </section>
     <p id="pedidos-estado-consulta" class="section-status" role="status" hidden></p>
     <div class="tab-panel active" id="panel-pedidos">
       <div class="section-header"><h1 class="section-title">Pedidos activos</h1></div>
@@ -325,12 +331,23 @@
   </div>
 </dialog>
 <div class="toast" id="toast" role="status"></div>
-<script src="./js/panel.js?v=20261203-motivos-conteo"></script>
+<dialog class="panel-dialog" id="aviso-pedido-dialog" aria-labelledby="aviso-pedido-titulo">
+  <div class="dialog-section">
+    <div class="dialog-heading">
+      <h2 id="aviso-pedido-titulo">Pedido de Pandé</h2>
+      <form method="dialog"><button type="submit" class="btn-accion secondary">Cerrar</button></form>
+    </div>
+    <div data-pedido aria-live="polite"></div>
+  </div>
+</dialog>
+<script src="./js/panel.js?v=20261203-avisos-pedidos"></script>
+<script src="./js/avisos-pedidos.js?v=20261203"></script>
 <script>
   const SCRIPT_URL =
     "https://script.google.com/macros/s/AKfycbwGxnv1CbQvLTF9fnQwa3kg6aICwHLWM4n05kGT6x5P7Osjt16-BIe2_AXZ0L-5MmR0/exec";
 
   let TOKEN = "";
+  const avisosPedidos = PandeAvisosPedidos.conectar({ panel: "master", api: SCRIPT_URL, token: () => TOKEN });
   let PRODUCTOS = [];
   let TIENDAS = [];
   let SUCURSALES = [];
@@ -515,6 +532,7 @@
       document.getElementById("login-screen").style.display = "none";
       document.getElementById("app").style.display = "block";
       cambiarTab("pedidos");
+      void avisosPedidos.entrar();
       pintarCatalogo(data.productos || []);
       cargarPedidos();
       cargarUsuarios();
@@ -589,6 +607,7 @@
     TOKEN = data.token;
     sessionStorage.setItem("pande_master_token", TOKEN);
     claveDialog.close();
+    void avisosPedidos.entrar();
     toast("Contraseña actualizada");
   });
 
@@ -600,6 +619,7 @@
   }
 
   function cerrarSesion(){
+    avisosPedidos.salir();
     sessionStorage.removeItem("pande_master_token");
     revisionSesion++;
     TOKEN = "";

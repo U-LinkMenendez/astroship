@@ -1,0 +1,15 @@
+{
+  "id": "/pande/master",
+  "name": "Pandé · Máster",
+  "short_name": "Pandé Máster",
+  "lang": "es-MX",
+  "start_url": "/pande/master",
+  "scope": "/pande/master",
+  "display": "standalone",
+  "background_color": "#111111",
+  "theme_color": "#111111",
+  "icons": [
+    { "src": "/pande/vitrina/icono-master-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/pande/vitrina/icono-master.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

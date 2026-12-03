@@ -366,5 +366,5 @@ const PanelPande = (() => {
     };
   }
 
-  return { pedidosHTML, avisosHTML, conteosHTML, diferenciasInventarioHTML, opcionesMotivos, delta, diaDeOperacion, conectarReparto };
+  return { pedidosHTML, tarjetaPedido, avisosHTML, conteosHTML, diferenciasInventarioHTML, opcionesMotivos, delta, diaDeOperacion, conectarReparto };
 })();
