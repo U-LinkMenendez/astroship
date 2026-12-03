@@ -5,7 +5,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Pandé — Empleadas</title>
-  <link rel="stylesheet" href="./css/panel.css?v=20261202-turnos">
+  <link rel="stylesheet" href="./css/panel.css?v=20261202-reparto">
 </head>
 <body>
 <div id="login-screen">
@@ -143,7 +143,7 @@
   </div>
 </div>
 <div class="toast" id="toast" role="status"></div>
-<script src="./js/panel.js?v=20261202-whatsapp-internacional"></script>
+<script src="./js/panel.js?v=20261202-reparto"></script>
 <script>
   const SCRIPT_URL =
     "https://script.google.com/macros/s/AKfycbwGxnv1CbQvLTF9fnQwa3kg6aICwHLWM4n05kGT6x5P7Osjt16-BIe2_AXZ0L-5MmR0/exec";
@@ -236,6 +236,7 @@
       opcion.setAttribute("aria-pressed", String(opcion === boton)));
     cargarHistorial();
   });
+  const actualizarFichasReparto = PanelPande.conectarReparto(document.getElementById("pedidos-lista"));
   document.getElementById("pedidos-lista").addEventListener("click", evento => {
     const boton = evento.target.closest("[data-accion-pedido]");
     if(!boton) return;
@@ -351,6 +352,7 @@
     pedidosCargados = false;
     historialMostrado = 0;
     cerrarReporteInconsistencia();
+    actualizarFichasReparto([]);
     document.getElementById("pedidos-lista").innerHTML = '<div class="loading">Cargando pedidos…</div>';
     document.getElementById("historial-lista").innerHTML = '<div class="loading">Cargando historial…</div>';
     document.getElementById("login-screen").style.display = "flex";
@@ -384,6 +386,7 @@
 
   function pintarPedidos(pedidos){
     pedidosCargados = true;
+    actualizarFichasReparto(pedidos);
     document.getElementById("badge-pedidos").textContent = pedidos.length;
     document.getElementById("pedidos-lista").innerHTML = PanelPande.pedidosHTML(pedidos, accionesPedidoTienda);
   }

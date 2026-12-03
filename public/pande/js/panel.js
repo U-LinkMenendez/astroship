@@ -113,6 +113,9 @@ const PanelPande = (() => {
           ${pagoEstado ? `<span class="pago-estado ${pagoActual.clase || ""}">${escape(pagoEstado)}</span>` : ""}
         </div>
         ${detallePedido(pedido, domicilio)}
+        ${domicilio && !historial
+          ? `<button type="button" class="btn-accion secondary pedido-reparto" data-reparto="${id}">Datos para el repartidor</button>`
+          : ""}
         ${accionesPedido.length ? `<div class="pedido-actions">${accionesPedido.map(({ accion, etiqueta, secundaria }) => `
           <button type="button" class="btn-accion ${secundaria ? "secondary" : ""}" data-accion-pedido="${escape(accion)}" data-pedido-id="${id}">${escape(etiqueta)}</button>`
         ).join("")}</div>` : ""}
@@ -254,5 +257,114 @@ const PanelPande = (() => {
     return registros.map(registro => tarjetaConteo(registro, true)).join("");
   }
 
-  return { pedidosHTML, avisosHTML, conteosHTML, diferenciasInventarioHTML, opcionesMotivos, delta, diaDeOperacion };
+  function conectarReparto(lista){
+    let pedidos = new Map();
+    let folio = null;
+    const dialogo = document.createElement("dialog");
+    dialogo.className = "panel-dialog reparto-dialog";
+    dialogo.setAttribute("aria-labelledby", "reparto-titulo");
+    dialogo.innerHTML = `
+      <div class="dialog-section">
+        <div class="dialog-heading">
+          <h2 id="reparto-titulo">Datos para el repartidor</h2>
+          <button type="button" class="secondary-btn" data-cerrar-reparto>Cerrar</button>
+        </div>
+        <form class="form-card">
+          <label for="reparto-referencia">Referencia de entrega (opcional)</label>
+          <input id="reparto-referencia" name="referencia" maxlength="180" placeholder="Puerta, acceso o indicaciones">
+          <label class="reparto-check"><input type="checkbox" name="incluirContacto"> Incluir teléfono de contacto</label>
+          <div class="reparto-contacto" hidden>
+            <label for="reparto-contacto-numero">Teléfono para esta entrega</label>
+            <input id="reparto-contacto-numero" name="contacto" type="tel" maxlength="35">
+          </div>
+          <label class="reparto-check" data-reparto-cobro hidden><input type="checkbox" name="incluirCobro"> <span></span></label>
+          <label for="reparto-texto">Mensaje de entrega</label>
+          <textarea id="reparto-texto" name="mensaje" readonly rows="7"></textarea>
+          <button type="button" class="primary-btn" data-copiar-reparto>Copiar mensaje</button>
+          <p data-estado-reparto role="status"></p>
+        </form>
+      </div>`;
+    document.body.append(dialogo);
+    const formulario = dialogo.querySelector("form");
+    const campos = formulario.elements;
+    const cobro = dialogo.querySelector("[data-reparto-cobro]");
+    const contacto = dialogo.querySelector(".reparto-contacto");
+    const estado = dialogo.querySelector("[data-estado-reparto]");
+
+    function actualizarMensaje(){
+      const pedido = pedidos.get(folio);
+      if(!pedido) return;
+      const pagado = normalizar(pedido.estatus_pago).trim() === "pagado";
+      const saldo = Number(pedido.total) - (Number(pedido.anticipo_pagado) || 0);
+      const permiteCobro = !pagado && saldo > 0 && normalizar(pedido.metodo_pago).includes("efectivo");
+      cobro.hidden = !permiteCobro;
+      campos.incluirCobro.disabled = !permiteCobro;
+      cobro.querySelector("span").textContent = permiteCobro ? `Indicar cobro en efectivo de ${moneda.format(saldo)}` : "";
+      contacto.hidden = !campos.incluirContacto.checked;
+      const telefono = contacto.hidden ? "" : campos.contacto.value.trim();
+      const referencia = campos.referencia.value.trim();
+      const mapa = ubicacion(pedido.ubicacion_url);
+      const horario = [pedido.fecha_entrega, pedido.hora_entrega].filter(Boolean).join(" ");
+      campos.mensaje.value = [
+        `Entrega Pandé · ${pedido.id_pedido}`,
+        `Recoger en · ${pedido.nombre_tienda_salida_interna || pedido.nombre_tienda || pedido.sucursal}`,
+        `Recibe · ${pedido.nombre_receptor || pedido.nombre_cliente || "Por confirmar"}`,
+        `Dirección · ${pedido.direccion_entrega || "Confirma con la sucursal"}`,
+        mapa && `Mapa · ${mapa}`,
+        `Horario · ${horario || "Coordinar salida con la sucursal"}`,
+        telefono && `Contacto · ${telefono}`,
+        referencia && `Referencia · ${referencia}`,
+        permiteCobro && campos.incluirCobro.checked
+          ? `Cobrar en efectivo · ${moneda.format(saldo)}`
+          : pagado ? "Pedido pagado · Sin cobro al entregar" : "Cobro · Coordinar con la sucursal"
+      ].filter(Boolean).join("\n");
+    }
+
+    lista.addEventListener("click", evento => {
+      const boton = evento.target.closest("[data-reparto]");
+      if(!boton) return;
+      const pedido = pedidos.get(boton.dataset.reparto);
+      if(!pedido) return;
+      folio = boton.dataset.reparto;
+      formulario.reset();
+      estado.textContent = "";
+      campos.contacto.value = pedido.telefono_contacto || "";
+      actualizarMensaje();
+      if(!dialogo.open) dialogo.showModal();
+    });
+    dialogo.querySelector("[data-cerrar-reparto]").addEventListener("click", () => dialogo.close());
+    dialogo.addEventListener("close", () => {
+      folio = null;
+      formulario.reset();
+      campos.mensaje.value = "";
+      estado.textContent = "";
+    });
+    formulario.addEventListener("submit", evento => evento.preventDefault());
+    formulario.addEventListener("input", () => {
+      actualizarMensaje();
+      estado.textContent = "";
+    });
+    dialogo.querySelector("[data-copiar-reparto]").addEventListener("click", async () => {
+      actualizarMensaje();
+      if(!pedidos.has(folio)) return;
+      try{
+        await navigator.clipboard.writeText(campos.mensaje.value);
+        estado.textContent = "Mensaje copiado. Pégalo en el chat del repartidor.";
+      }catch(_){
+        campos.mensaje.focus();
+        campos.mensaje.select();
+        estado.textContent = "Texto seleccionado. Usa Copiar y pégalo en el chat del repartidor.";
+      }
+    });
+
+    return visibles => {
+      pedidos = new Map(visibles.filter(esDomicilio).map(pedido => [String(pedido.id_pedido), pedido]));
+      if(dialogo.open){
+        if(pedidos.has(folio)) actualizarMensaje();
+        else dialogo.close();
+      }
+    };
+  }
+
+  return { pedidosHTML, avisosHTML, conteosHTML, diferenciasInventarioHTML, opcionesMotivos, delta, diaDeOperacion, conectarReparto };
 })();

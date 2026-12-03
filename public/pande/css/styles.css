@@ -1327,8 +1327,31 @@ body:has(.product-detail-dialog[open]) {
   font-size: 14px;
 }
 
-.whatsapp-btn {
-  background: #25d366 !important;
+.pedido-registrado {
+  width: min(100% - 28px, 520px);
+}
+
+.pedido-registrado .product-detail-content {
+  display: grid;
+  gap: 12px;
+}
+
+.pedido-registrado p {
+  margin: 0;
+}
+
+.pedido-registrado .pedido-folio {
+  font-size: 1.15rem;
+}
+
+.pedido-registrado .confirm-btn {
+  display: block;
+  text-align: center;
+  text-decoration: none;
+}
+
+body:has(#pedido-registrado[open]) {
+  overflow: hidden;
 }
 
 /* CANTIDAD */

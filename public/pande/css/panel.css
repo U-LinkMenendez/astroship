@@ -208,6 +208,14 @@ textarea { min-height: 84px; resize: vertical; }
 .pedido-detalle summary { color: var(--brick); font-weight: 650; cursor: pointer; padding-block: .1rem; }
 .pedido-detalle[open] > :not(summary) { margin-top: .45rem; }
 .pedido-entrega { display: grid; gap: .2rem; }
+.pedido-reparto { margin-top: .35rem; }
+.reparto-dialog { width: min(500px, calc(100% - 1.2rem)); }
+.reparto-dialog .form-card { display: grid; gap: .55rem; }
+.reparto-dialog .reparto-check:not([hidden]) { display: flex; align-items: center; gap: .55rem; }
+.reparto-dialog .reparto-check input { width: 1rem; min-height: 1rem; flex-shrink: 0; }
+.reparto-dialog .reparto-contacto:not([hidden]) { display: grid; gap: .35rem; }
+.reparto-dialog textarea { min-height: 10rem; resize: vertical; }
+.reparto-dialog [data-estado-reparto]:empty { display: none; }
 .pedido-actions, .aviso-actions, .producto-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .42rem; margin-top: .52rem; }
 .pedido-actions { border-top: 1px solid #eee5db; padding-top: .42rem; }
 .aviso-card h4 { font-size: .93rem; margin-bottom: .18rem; }

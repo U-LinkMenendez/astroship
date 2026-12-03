@@ -144,6 +144,14 @@ const deliveryMapStatus =
 const btnConfirmDeliveryMap =
   document.getElementById("btn-confirm-delivery-map");
 
+const comprobantePedido = document.getElementById("pedido-registrado");
+const btnUltimoPedido = document.getElementById("btn-ultimo-pedido");
+const estadoRegistroPedido = document.getElementById("estado-registro-pedido");
+const COMPROBANTE_PEDIDO_KEY = "pande_ultimo_pedido";
+let ultimoPedido = null;
+let registroPedidoEnProceso = false;
+let intentoRegistroPedido = null;
+
 let busquedaProducto = "";
 let productoAvisoSeleccionado = null;
 
@@ -723,8 +731,12 @@ function ocultarResumenPedidoPorCambio(){
   const btnConfirmar = document.getElementById("btn-confirmar");
 
   if(resumen) resumen.classList.add("hidden");
-  if(btnWhatsapp) btnWhatsapp.classList.add("hidden");
+  if(btnWhatsapp){
+    btnWhatsapp.classList.add("hidden");
+    if(!registroPedidoEnProceso) btnWhatsapp.textContent = "Registrar pedido";
+  }
   if(btnConfirmar) btnConfirmar.classList.remove("hidden");
+  estadoRegistroPedido.hidden = true;
 }
 
 function invalidarCotizacionRuta(){
@@ -754,7 +766,7 @@ function actualizarEstadoBotonesCotizacion(){
   }
 
   if(btnWhatsapp){
-    btnWhatsapp.disabled = cotizando || !cotizacionPedidoConfirmada;
+    btnWhatsapp.disabled = cotizando || registroPedidoEnProceso || !cotizacionPedidoConfirmada;
   }
 }
 
@@ -2293,6 +2305,7 @@ function abrirCheckout(){
 }
 
 function cerrarCheckout(){
+  if(registroPedidoEnProceso) return;
   checkoutModal.classList.remove("show");
   cancelarBusquedaEntrega();
 }
@@ -2922,7 +2935,7 @@ async function validarPedido(){
 }
 
 async function enviarPorWhatsapp(){
-
+  if(registroPedidoEnProceso) return;
   const nombre =
     document.getElementById("cliente-nombre")
       .value.trim();
@@ -3110,102 +3123,108 @@ async function enviarPorWhatsapp(){
       : ""
   ].filter(Boolean).join(" | ");
 
-  const btnWhatsapp = document.getElementById("btn-whatsapp");
-
-  if(btnWhatsapp){
-    btnWhatsapp.disabled = true;
-    btnWhatsapp.textContent = "Registrando pedido...";
+  const pedido = {
+    action: "registrarPedido",
+    nombre: nombre,
+    telefono: telefono,
+    sid_acceso: sidAcceso,
+    id_kommo: leadId,
+    lead_id: leadId,
+    contact_id: contactId,
+    tipo_entrega: entrega === "domicilio"
+      ? "Domicilio"
+      : "Recoger",
+    direccion_entrega: direccion,
+    nombre_receptor: receptor,
+    id_tienda: tienda ? tienda.id_tienda : "",
+    nombre_tienda: tienda ? tienda.nombre : "",
+    ubicacion_url: ubicacion,
+    distancia_envio_km: cotizacionEnvio.distanciaKm,
+    cotizacion_clave: cotizacionEnvio.clave,
+    cotizacion_generada_en: cotizacionEnvio.generadoEn,
+    cotizacion_metodo: cotizacionEnvio.metodo,
+    cotizacion_id_tienda: cotizacionEnvio.idTienda,
+    cotizacion_nombre_tienda: cotizacionEnvio.nombreTienda,
+    cotizacion_origen_lat: cotizacionEnvio.tiendaLat,
+    cotizacion_origen_lng: cotizacionEnvio.tiendaLng,
+    cotizacion_destino_lat: cotizacionEnvio.destinoLat,
+    cotizacion_destino_lng: cotizacionEnvio.destinoLng,
+    envio_sujeto_confirmacion: envioPorConfirmar,
+    fecha_entrega: fechaEntrega,
+    hora_entrega: horaEntrega,
+    es_personalizado: esEspecial,
+    anticipo_pagado: 0,
+    metodo_pago: pago,
+    notas: notasPedido,
+    subtotal: total,
+    costo_envio: costoEnvio,
+    productos: carrito.map(item => ({
+      id: item.id,
+      nombre: item.producto.nombre,
+      categoria: item.producto.categoria,
+      precio: item.producto.precio,
+      qty: item.cantidad
+    }))
+  };
+  // La misma solicitud conserva su identificador aunque se vuelva a cotizar la misma ruta.
+  const claveIntento = JSON.stringify({ ...pedido, cotizacion_generada_en: "" });
+  if(intentoRegistroPedido?.clave !== claveIntento){
+    intentoRegistroPedido = { clave: claveIntento, id: crypto.randomUUID() };
   }
+  pedido.solicitud_id = intentoRegistroPedido.id;
 
-  let pedidoRegistrado = null;
-
+  const btnRegistrar = document.getElementById("btn-whatsapp");
+  const controles = [...checkoutModal.querySelectorAll("button, input, select, textarea")]
+    .filter(control => !control.disabled);
+  registroPedidoEnProceso = true;
+  controles.forEach(control => { control.disabled = true; });
+  btnRegistrar.textContent = "Registrando pedido…";
+  estadoRegistroPedido.hidden = true;
+  let registrado;
   try{
     const respuesta = await fetch(SCRIPT_URL, {
       method: "POST",
-      body: JSON.stringify({
-        action: "registrarPedido",
-        nombre: nombre,
-        telefono: telefono,
-        sid_acceso: sidAcceso,
-        id_kommo: leadId,
-        lead_id: leadId,
-        contact_id: contactId,
-        tipo_entrega: entrega === "domicilio"
-          ? "Domicilio"
-          : "Recoger",
-        direccion_entrega: direccion,
-        nombre_receptor: receptor,
-        id_tienda: tienda ? tienda.id_tienda : "",
-        nombre_tienda: tienda ? tienda.nombre : "",
-        ubicacion_url: ubicacion,
-        distancia_envio_km: cotizacionEnvio.distanciaKm,
-        cotizacion_clave: cotizacionEnvio.clave,
-        cotizacion_generada_en: cotizacionEnvio.generadoEn,
-        cotizacion_metodo: cotizacionEnvio.metodo,
-        cotizacion_id_tienda: cotizacionEnvio.idTienda,
-        cotizacion_nombre_tienda: cotizacionEnvio.nombreTienda,
-        cotizacion_origen_lat: cotizacionEnvio.tiendaLat,
-        cotizacion_origen_lng: cotizacionEnvio.tiendaLng,
-        cotizacion_destino_lat: cotizacionEnvio.destinoLat,
-        cotizacion_destino_lng: cotizacionEnvio.destinoLng,
-        envio_sujeto_confirmacion: envioPorConfirmar,
-        fecha_entrega: fechaEntrega,
-        hora_entrega: horaEntrega,
-        es_personalizado: esEspecial,
-        anticipo_pagado: 0,
-        metodo_pago: pago,
-        notas: notasPedido,
-        subtotal: total,
-        costo_envio: costoEnvio,
-        productos: carrito.map(item => ({
-          id: item.id,
-          nombre: item.producto.nombre,
-          categoria: item.producto.categoria,
-          precio: item.producto.precio,
-          qty: item.cantidad
-        }))
-      })
+      body: JSON.stringify(pedido)
     });
-
-    pedidoRegistrado = await respuesta.json();
-
-    if(!respuesta.ok || !pedidoRegistrado.ok){
-      throw new Error(
-        pedidoRegistrado.error || "No se pudo registrar el pedido"
-      );
+    if(!respuesta.ok) throw new Error("El servidor no confirmó el pedido");
+    const datos = await respuesta.json();
+    if(datos.ok && datos.id_pedido){
+      registrado = datos;
+    }else{
+      estadoRegistroPedido.textContent = datos.error || "No pudimos comprobar el registro. Reintenta con los mismos datos.";
+      estadoRegistroPedido.hidden = false;
     }
-
-    const totalEsperado = total + costoEnvio;
-
-    if(
-      Number.isFinite(Number(pedidoRegistrado.total)) &&
-      Math.abs(Number(pedidoRegistrado.total) - totalEsperado) > 0.01
-    ){
-      throw new Error(
-        "El total registrado no coincide con el total mostrado"
-      );
-    }
-  }catch(error){
-    if(btnWhatsapp){
-      btnWhatsapp.disabled = false;
-      btnWhatsapp.textContent = "Enviar por WhatsApp";
-    }
-
-    alert(
-      `${error.message || "No se pudo registrar el pedido"}. No se abrió WhatsApp para evitar diferencias.`
-    );
-    return;
+  }catch(_){
+    estadoRegistroPedido.textContent = "No pudimos comprobar el registro. Pulsa «Reintentar registro» con los mismos datos.";
+    estadoRegistroPedido.hidden = false;
+  }finally{
+    registroPedidoEnProceso = false;
+    controles.forEach(control => { control.disabled = false; });
+    btnRegistrar.textContent = registrado ? "Registrar pedido" : "Reintentar registro";
+    actualizarEstadoBotonesCotizacion();
   }
+  if(!registrado) return;
 
-  mensaje =
-    `*Pedido: ${pedidoRegistrado.id_pedido}*\n` +
-    mensaje;
-
-  window.open(
-    `https://wa.me/${whatsappDestino}?text=${encodeURIComponent(mensaje)}`,
-    "_blank"
-  );
-
+  const totalRegistrado = Number(registrado.total);
+  const totalDistinto = Number.isFinite(totalRegistrado) &&
+    Math.abs(totalRegistrado - (total + costoEnvio)) > 0.01;
+  const comprobante = {
+    folio: String(registrado.id_pedido),
+    sucursal: tienda.nombre,
+    destino: whatsappDestino,
+    total: Number.isFinite(totalRegistrado) ? totalRegistrado : null,
+    totalDistinto
+  };
+  ultimoPedido = {
+    ...comprobante,
+    mensaje: totalDistinto
+      ? `Hola, quiero confirmar el importe del pedido ${comprobante.folio}.`
+      : `*Pedido: ${comprobante.folio}*\n${mensaje}`
+  };
+  try{
+    sessionStorage.setItem(COMPROBANTE_PEDIDO_KEY, JSON.stringify(comprobante));
+  }catch(_){}
+  intentoRegistroPedido = null;
   carrito = [];
   actualizarCarrito();
   cerrarCheckout();
@@ -3213,11 +3232,25 @@ async function enviarPorWhatsapp(){
   cartDrawer.classList.remove("open");
   overlay.classList.remove("show");
 
-  if(btnWhatsapp){
-    btnWhatsapp.disabled = false;
-    btnWhatsapp.textContent = "Enviar por WhatsApp";
-  }
+  btnUltimoPedido.hidden = false;
+  mostrarComprobantePedido();
+}
 
+function mostrarComprobantePedido(){
+  if(!ultimoPedido || comprobantePedido.open) return;
+  const { folio, sucursal, destino, total, totalDistinto, mensaje } = ultimoPedido;
+  comprobantePedido.querySelector("#pedido-registrado-folio").textContent = folio;
+  comprobantePedido.querySelector("#pedido-registrado-sucursal").textContent =
+    `${sucursal} recibió el pedido en su panel. La sucursal confirmará la disponibilidad y la entrega.`;
+  const importe = comprobantePedido.querySelector("#pedido-registrado-total");
+  importe.hidden = total === null;
+  importe.textContent = total === null ? "" : (totalDistinto
+    ? `Total registrado: $${total}. Consulta el importe con la sucursal.`
+    : `Total: $${total}`);
+  const texto = mensaje || `Hola, te comparto mi pedido de Pandé con folio ${folio}.`;
+  comprobantePedido.querySelector("#pedido-registrado-whatsapp").href =
+    `https://wa.me/${destino}?text=${encodeURIComponent(texto)}`;
+  comprobantePedido.showModal();
 }
 
 function limpiarFormulario(){
@@ -3382,6 +3415,15 @@ function cargarOpcionesHorario(){
 }
 
 cargarOpcionesHorario();
+
+try{
+  const comprobante = JSON.parse(sessionStorage.getItem(COMPROBANTE_PEDIDO_KEY) || "null");
+  if(comprobante?.folio && /^\d{10,15}$/.test(comprobante.destino)){
+    ultimoPedido = comprobante;
+    btnUltimoPedido.hidden = false;
+  }
+}catch(_){}
+btnUltimoPedido.addEventListener("click", mostrarComprobantePedido);
 
 [telefonoPedido.pais, document.getElementById("cliente-telefono")].forEach(campo => {
   campo.addEventListener("input", () => {
