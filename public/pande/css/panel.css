@@ -173,6 +173,22 @@ textarea { min-height: 84px; resize: vertical; }
 .section-header p, .section-status, .form-note { color: var(--muted); }
 .section-header p { margin-top: .5rem; max-width: 68ch; }
 .section-status { margin-bottom: 1rem; }
+
+.avisos-pedidos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .55rem .75rem;
+  width: fit-content;
+  margin-bottom: 1rem;
+  padding: .5rem .7rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--paper);
+}
+.avisos-pedidos [role="status"] { color: var(--muted); font-size: .87rem; }
+.avisos-pedidos .btn-accion { min-height: 2.5rem; }
+#aviso-pedido-dialog .pedido-card { box-shadow: none; }
 .empty-state, .loading { background: var(--paper); border: 1px dashed var(--border); border-radius: var(--radius); text-align: center; color: var(--muted); padding: 2.2rem 1rem; }
 
 .pedidos-board, .avisos-board { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 1rem; }

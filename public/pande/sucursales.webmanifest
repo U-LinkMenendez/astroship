@@ -1,0 +1,15 @@
+{
+  "id": "/pande/admin",
+  "name": "Pandé · Sucursales",
+  "short_name": "Pandé Sucursales",
+  "lang": "es-MX",
+  "start_url": "/pande/admin",
+  "scope": "/pande/admin",
+  "display": "standalone",
+  "background_color": "#f8f3eb",
+  "theme_color": "#f8f3eb",
+  "icons": [
+    { "src": "/pande/vitrina/icono-empleadas-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/pande/vitrina/icono-empleadas.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
