@@ -147,10 +147,14 @@ const btnConfirmDeliveryMap =
 const comprobantePedido = document.getElementById("pedido-registrado");
 const btnUltimoPedido = document.getElementById("btn-ultimo-pedido");
 const estadoRegistroPedido = document.getElementById("estado-registro-pedido");
+const estadoRevisionPedido = document.getElementById("estado-revision-pedido");
+const progresoRevisionPedido = document.getElementById("progreso-revision-pedido");
 const COMPROBANTE_PEDIDO_KEY = "pande_ultimo_pedido";
 let ultimoPedido = null;
 let registroPedidoEnProceso = false;
 let intentoRegistroPedido = null;
+let campoRevisionPedido = null;
+let datosEditadosDuranteRevision = false;
 
 let busquedaProducto = "";
 let productoAvisoSeleccionado = null;
@@ -535,7 +539,7 @@ function sincronizarMapaConUbicacion(){
 function confirmarUbicacionEntrega(){
   if(!extraerCoordenadasUbicacion(clienteUbicacion.value)) return;
   direccionConfirmada = clienteDireccion.value.trim();
-  deliveryMapStatus.textContent = "Si necesitas cambiar el punto, toca el mapa o mueve el marcador.";
+  deliveryMapStatus.textContent = "Punto confirmado. Ya puedes pulsar «Revisar pedido».";
   btnConfirmDeliveryMap.textContent = "Punto confirmado";
   btnConfirmDeliveryMap.classList.add("confirmed");
   btnConfirmDeliveryMap.disabled = true;
@@ -725,6 +729,7 @@ function crearClaveRuta(coordsCliente, tienda = obtenerTiendaCotizacion()){
 
 function ocultarResumenPedidoPorCambio(){
   cotizacionPedidoConfirmada = null;
+  limpiarEstadoRevisionPedido();
 
   const resumen = document.getElementById("resumen-pedido");
   const btnWhatsapp = document.getElementById("btn-whatsapp");
@@ -753,20 +758,23 @@ function actualizarEstadoBotonesCotizacion(){
   const btnConfirmar = document.getElementById("btn-confirmar");
   const btnWhatsapp = document.getElementById("btn-whatsapp");
   const entrega = document.getElementById("tipo-entrega");
-  const cotizando = Boolean(
-    validacionPedidoEnProceso ||
-    (entrega && entrega.value === "domicilio" && cotizacionRutaPromesa)
-  );
+  const cotizando = entrega.value === "domicilio" && Boolean(cotizacionRutaPromesa);
 
   if(btnConfirmar){
-    btnConfirmar.disabled = cotizando;
-    btnConfirmar.textContent = cotizando
-      ? "Calculando envío…"
-      : "Revisar pedido";
+    btnConfirmar.disabled = validacionPedidoEnProceso || registroPedidoEnProceso;
+    btnConfirmar.textContent = validacionPedidoEnProceso ? "Revisando pedido…" : "Revisar pedido";
+  }
+
+  const esperandoEnvio = validacionPedidoEnProceso && cotizando;
+  progresoRevisionPedido.hidden = !esperandoEnvio;
+  if(esperandoEnvio){
+    const origen = obtenerTiendaCotizacion()?.nombre || "la sucursal elegida";
+    progresoRevisionPedido.textContent = `Calculando el envío desde ${origen}. El resumen aparecerá aquí.`;
   }
 
   if(btnWhatsapp){
-    btnWhatsapp.disabled = cotizando || registroPedidoEnProceso || !cotizacionPedidoConfirmada;
+    btnWhatsapp.disabled = cotizando || validacionPedidoEnProceso ||
+      registroPedidoEnProceso || !cotizacionPedidoConfirmada;
   }
 }
 
@@ -805,8 +813,13 @@ async function solicitarCotizacionRuta(coordsCliente){
   url.searchParams.set("lat", destino.lat);
   url.searchParams.set("lng", destino.lng);
 
-  const promesa = fetch(url.toString(), { cache: "no-store" })
-    .then(res => res.json())
+  const controlador = new AbortController();
+  const limiteDeEspera = setTimeout(() => controlador.abort(), 20000);
+  const promesa = fetch(url.toString(), { cache: "no-store", signal: controlador.signal })
+    .then(res => {
+      if(!res.ok) throw new Error("No se pudo cotizar el recorrido");
+      return res.json();
+    })
     .then(data => {
       if(!data.ok) throw new Error(data.error || "No se pudo cotizar");
 
@@ -859,6 +872,7 @@ async function solicitarCotizacionRuta(coordsCliente){
       return null;
     })
     .finally(() => {
+      clearTimeout(limiteDeEspera);
       if(
         solicitudId === cotizacionRutaSecuencia &&
         cotizacionRutaPromesa === promesa
@@ -2306,6 +2320,7 @@ function abrirCheckout(){
 
 function cerrarCheckout(){
   if(registroPedidoEnProceso) return;
+  if(validacionPedidoEnProceso) datosEditadosDuranteRevision = true;
   checkoutModal.classList.remove("show");
   cancelarBusquedaEntrega();
 }
@@ -2637,152 +2652,150 @@ document.getElementById("tipo-entrega")
     actualizarCotizacionEnvio();
   });
 
+function enfocarPasoRevision(elemento){
+  elemento.focus({ preventScroll: true });
+  elemento.scrollIntoView({ block: "center" });
+}
+
+function limpiarEstadoRevisionPedido(){
+  estadoRevisionPedido.hidden = true;
+  estadoRevisionPedido.textContent = "";
+  if(campoRevisionPedido){
+    campoRevisionPedido.classList.remove("error");
+    campoRevisionPedido.removeAttribute("aria-invalid");
+    campoRevisionPedido.removeAttribute("aria-errormessage");
+    campoRevisionPedido = null;
+  }
+}
+
+function mostrarPendienteRevision(mensaje, campo = null){
+  if(campo){
+    const fila = campo.closest(".date-field, .phone-fields") || campo;
+    fila.after(estadoRevisionPedido);
+    campoRevisionPedido = campo;
+    campo.classList.add("error");
+    campo.setAttribute("aria-invalid", "true");
+    campo.setAttribute("aria-errormessage", estadoRevisionPedido.id);
+  }else{
+    progresoRevisionPedido.before(estadoRevisionPedido);
+  }
+  estadoRevisionPedido.hidden = false;
+  estadoRevisionPedido.textContent = mensaje;
+  enfocarPasoRevision(campo || estadoRevisionPedido);
+}
+
 async function validarPedido(){
+  if(validacionPedidoEnProceso || registroPedidoEnProceso) return;
+  limpiarEstadoRevisionPedido();
 
-  const nombre =
-    document.getElementById("cliente-nombre");
-
-  const telefono =
-    document.getElementById("cliente-telefono");
+  const nombre = document.getElementById("cliente-nombre");
+  const telefono = document.getElementById("cliente-telefono");
   const numeroWhatsapp = telefonoPedido.leer()?.number;
+  const entrega = document.getElementById("tipo-entrega").value;
+  const tipoFecha = document.getElementById("tipo-fecha");
+  const fechaEntrega = document.getElementById("fecha-entrega");
+  const horaEntrega = document.getElementById("hora-entrega");
+  const receptor = document.getElementById("receptor-nombre");
+  const direccion = document.getElementById("cliente-direccion");
+  const esEspecial = carritoTienePedidoEspecial();
+  const metodoPago = document.getElementById("metodo-pago");
 
-  const entrega =
-    document.getElementById("tipo-entrega").value;
-
-  const tipoFecha =
-    document.getElementById("tipo-fecha").value;
-
-  const fechaEntrega =
-    document.getElementById("fecha-entrega");
-
-  const horaEntrega =
-    document.getElementById("hora-entrega");
-
-  const receptor =
-    document.getElementById("receptor-nombre");
-
-  const direccion =
-    document.getElementById("cliente-direccion");
-
-  const errorTel =
-    document.getElementById("error-telefono");
-
-  let valido = true;
-
-  [nombre, telefono, receptor, direccion].forEach(el=>{
-    if(el) el.classList.remove("error");
-  });
-
-  fechaEntrega.classList.remove("error");
-  horaEntrega.classList.remove("error");
-  errorTel.classList.remove("visible");
-
+  if(entrega === "domicilio" && !direccion.value.trim()){
+    mostrarPendienteRevision("Escribe la dirección de entrega.", direccion);
+    return;
+  }
+  if(entrega === "domicilio" && !receptor.value.trim()){
+    mostrarPendienteRevision("Indica el nombre de quien recibirá el pedido.", receptor);
+    return;
+  }
+  if(esEspecial && tipoFecha.value !== "programado"){
+    mostrarPendienteRevision("Elige «Programar fecha» para este pedido.", tipoFecha);
+    return;
+  }
+  if(tipoFecha.value === "programado" && !fechaEntrega.value){
+    mostrarPendienteRevision("Selecciona la fecha de entrega.", fechaEntrega);
+    return;
+  }
+  if(esEspecial){
+    const fecha = new Date(`${fechaEntrega.value}T00:00:00`);
+    const minima = new Date();
+    minima.setHours(0,0,0,0);
+    minima.setDate(minima.getDate() + 3);
+    if(fecha < minima){
+      mostrarPendienteRevision("Los pedidos especiales requieren al menos tres días de anticipación.", fechaEntrega);
+      return;
+    }
+  }
+  if(tipoFecha.value === "programado" && !horaEntrega.value){
+    mostrarPendienteRevision("Selecciona el horario de entrega.", horaEntrega);
+    return;
+  }
   if(!nombre.value.trim()){
-    nombre.classList.add("error");
-    valido = false;
+    mostrarPendienteRevision("Escribe tu nombre completo.", nombre);
+    return;
   }
-
-  telefono.setAttribute("aria-invalid", String(!numeroWhatsapp));
   if(!numeroWhatsapp){
-    telefono.classList.add("error");
-    errorTel.classList.add("visible");
-    valido = false;
+    mostrarPendienteRevision("Revisa el país y el número de WhatsApp.", telefono);
+    return;
   }
-
-  if(entrega === "domicilio"){
-    if(receptor && !receptor.value.trim()){
-      receptor.classList.add("error");
-      valido = false;
-    }
-
-    if(!direccion.value.trim()){
-      direccion.classList.add("error");
-      valido = false;
-    }
-  }
-
-  if(tipoFecha === "programado"){
-    if(!fechaEntrega.value){
-      fechaEntrega.classList.add("error");
-      valido = false;
-    }
-
-    if(!horaEntrega.value){
-      horaEntrega.classList.add("error");
-      valido = false;
-    }
-  }
-
-  if(carritoTienePedidoEspecial()){
-    if(!fechaEntrega.value){
-      fechaEntrega.classList.add("error");
-      valido = false;
-    }else{
-      const fecha = new Date(`${fechaEntrega.value}T00:00:00`);
-      const minima = new Date();
-      minima.setHours(0,0,0,0);
-      minima.setDate(minima.getDate() + 3);
-
-      if(fecha < minima){
-        alert("Los pedidos personalizados requieren minimo 3 dias de anticipacion.");
-        fechaEntrega.classList.add("error");
-        valido = false;
-      }
-    }
-  }
-
-  if(!valido) return;
-
-  const pago =
-    document.getElementById("metodo-pago").value;
-
-  if(esPagoTarjetaEnLinea(pago)){
-    alert(
-      "El pago con tarjeta en linea por Santander todavia esta en configuracion. Por ahora elige efectivo o transferencia."
-    );
+  if(esPagoTarjetaEnLinea(metodoPago.value)){
+    mostrarPendienteRevision("El pago con tarjeta en línea aún no está disponible. Elige efectivo o transferencia.", metodoPago);
     return;
   }
 
-  const notas =
-    document.getElementById("cliente-notas").value;
-
-  let tienda =
-    tiendaSeleccionada ||
-    tiendas.find(t => t.id_tienda === checkoutTienda.value);
-
-  const total =
-    obtenerSubtotalCarrito();
+  let tienda = obtenerTiendaCotizacion();
+  if(!tienda){
+    mostrarPendienteRevision("Elige la sucursal para continuar.", checkoutTienda);
+    return;
+  }
+  const notas = document.getElementById("cliente-notas").value;
+  const total = obtenerSubtotalCarrito();
 
   let cotizacionEnvio = null;
 
+  datosEditadosDuranteRevision = false;
   validacionPedidoEnProceso = true;
   actualizarEstadoBotonesCotizacion();
 
   try{
     if(entrega === "domicilio"){
-      const coordsEntrega = extraerCoordenadasUbicacion(clienteUbicacion.value);
-
-      if(!coordsEntrega){
-        if(!btnDeliverySearch.disabled){
-          btnDeliverySearch.scrollIntoView({ block: "nearest" });
+      if(!extraerCoordenadasUbicacion(clienteUbicacion.value)){
+        if(deliverySearchResults.hidden && !btnDeliverySearch.disabled){
+          enfocarPasoRevision(btnDeliverySearch);
           await buscarDireccionEntrega();
         }
-        return;
+        if(!checkoutModal.classList.contains("show") || datosEditadosDuranteRevision) return;
+        if(!extraerCoordenadasUbicacion(clienteUbicacion.value)){
+          const coincidencia = deliverySearchResults.querySelector("button");
+          if(coincidencia && !deliverySearchResults.hidden){
+            enfocarPasoRevision(coincidencia);
+          }else if(!deliverySearchStatus.hidden){
+            deliverySearchStatus.scrollIntoView({ block: "center" });
+          }
+          return;
+        }
       }
 
       if(!ubicacionEntregaConfirmada()){
-        marcarUbicacionEntregaPendiente();
         sincronizarMapaConUbicacion();
-        enfocarMapaEntrega();
+        if(deliveryMapWrap.classList.contains("hidden")){
+          mostrarPendienteRevision("El mapa no está disponible. Reintenta o elige recoger en tienda.");
+          return;
+        }
+        deliveryMapStatus.textContent = "Verifica el marcador y pulsa «Confirmar punto de entrega» para calcular el envío.";
+        enfocarPasoRevision(btnConfirmDeliveryMap);
         return;
       }
 
       const rutaCalculada = await asegurarCotizacionRuta();
+      if(!checkoutModal.classList.contains("show")) return;
+      if(datosEditadosDuranteRevision){
+        mostrarPendienteRevision("Cambiaste un dato del pedido. Pulsa «Revisar pedido» para actualizar el resumen.");
+        return;
+      }
 
       if(!rutaCalculada){
-        alert(
-          "La cotizacion cambio o no pudo terminar. Revisa la sucursal y la ubicación antes de continuar."
-        );
+        mostrarPendienteRevision("No pudimos calcular el envío. Verifica el punto de entrega o pulsa «Revisar pedido» para reintentar.");
         return;
       }
 
@@ -2791,11 +2804,10 @@ async function validarPedido(){
         item => item.id_tienda === rutaCalculada.idTienda
       ) || tienda;
     }else{
-      tienda = obtenerTiendaCotizacion();
       cotizacionEnvio = {
-        clave: `pickup|${tienda ? tienda.id_tienda : ""}`,
-        idTienda: tienda ? tienda.id_tienda : "",
-        nombreTienda: tienda ? tienda.nombre : "",
+        clave: `pickup|${tienda.id_tienda}`,
+        idTienda: tienda.id_tienda,
+        nombreTienda: tienda.nombre,
         costo: 0,
         distanciaKm: null,
         sujetoConfirmacion: false,
@@ -2803,14 +2815,22 @@ async function validarPedido(){
         generadoEn: new Date().toISOString()
       };
     }
+  }catch(_){
+    if(checkoutModal.classList.contains("show")){
+      mostrarPendienteRevision("No pudimos revisar el pedido. Inténtalo de nuevo.");
+    }
+    return;
   }finally{
     validacionPedidoEnProceso = false;
     actualizarEstadoBotonesCotizacion();
   }
 
-  if(!cotizacionEnvio || telefonoPedido.leer()?.number !== numeroWhatsapp ||
+  if(telefonoPedido.leer()?.number !== numeroWhatsapp ||
     entrega !== document.getElementById("tipo-entrega").value ||
-    (entrega === "domicilio" && !ubicacionEntregaConfirmada())) return;
+    (entrega === "domicilio" && !ubicacionEntregaConfirmada())){
+    mostrarPendienteRevision("Cambiaste un dato del pedido. Pulsa «Revisar pedido» para actualizar el resumen.");
+    return;
+  }
 
   cotizacionPedidoConfirmada = Object.freeze({
     ...cotizacionEnvio
@@ -2832,7 +2852,7 @@ async function validarPedido(){
       Number(item.producto.precio) * item.cantidad;
     itemsHtml += `
       <div>
-        ${item.producto.nombre}
+        ${escapeHtml(item.producto.nombre)}
         x${item.cantidad} -
         <strong>$${subtotal}</strong>
       </div>
@@ -2873,7 +2893,7 @@ async function validarPedido(){
     .innerHTML = `
       <div>
         <strong>Cliente:</strong>
-        ${nombre.value.trim()}
+        ${escapeHtml(nombre.value.trim())}
       </div>
       <div>
         <strong>WhatsApp:</strong>
@@ -2887,9 +2907,9 @@ async function validarPedido(){
       </div>
       <div>
         <strong>Sucursal:</strong>
-        ${tienda ? tienda.nombre : "-"}
+        ${escapeHtml(tienda.nombre)}
       </div>
-      ${tipoFecha === "programado" || carritoTienePedidoEspecial()
+      ${tipoFecha.value === "programado"
         ? `<div>
             <strong>Fecha:</strong>
             ${fechaEntrega.value || "-"}
@@ -2899,7 +2919,7 @@ async function validarPedido(){
             ${horaEntrega.value || "-"}
            </div>`
         : ""}
-      ${carritoTienePedidoEspecial()
+      ${esEspecial
         ? `<div>
             <strong>Anticipo requerido:</strong>
             $${total * 0.5}
@@ -2907,7 +2927,7 @@ async function validarPedido(){
         : ""}
       ${envioHtml}
       <div>
-        <strong>Pago:</strong> ${pago}
+        <strong>Pago:</strong> ${escapeHtml(metodoPago.value)}
       </div>
       <hr style="margin:8px 0;border:none;border-top:1px solid #ddd">
       ${itemsHtml}
@@ -2918,7 +2938,7 @@ async function validarPedido(){
         ? `<div><strong>Total estimado: $${totalFinal}</strong></div>`
         : `<div><strong>Total: $${total}</strong></div>`}
       ${notas
-        ? `<div><strong>Notas:</strong> ${notas}</div>`
+        ? `<div><strong>Notas:</strong> ${escapeHtml(notas)}</div>`
         : ""}
     `;
 
@@ -2932,6 +2952,7 @@ async function validarPedido(){
     .classList.add("hidden");
 
   actualizarEstadoBotonesCotizacion();
+  enfocarPasoRevision(document.getElementById("resumen-titulo"));
 }
 
 async function enviarPorWhatsapp(){
@@ -3318,15 +3339,7 @@ function limpiarFormulario(){
   document.getElementById("btn-confirmar")
     .classList.remove("hidden");
 
-  ["cliente-nombre","cliente-telefono","receptor-nombre","cliente-direccion"]
-    .forEach(id=>{
-      document.getElementById(id)
-        .classList.remove("error");
-    });
-
-  document.getElementById("error-telefono")
-    .classList.remove("visible");
-  document.getElementById("cliente-telefono").removeAttribute("aria-invalid");
+  limpiarEstadoRevisionPedido();
 
 }
 
@@ -3425,14 +3438,10 @@ try{
 }catch(_){}
 btnUltimoPedido.addEventListener("click", mostrarComprobantePedido);
 
-[telefonoPedido.pais, document.getElementById("cliente-telefono")].forEach(campo => {
-  campo.addEventListener("input", () => {
-    const telefono = document.getElementById("cliente-telefono");
-    telefono.classList.remove("error");
-    telefono.removeAttribute("aria-invalid");
-    document.getElementById("error-telefono").classList.remove("visible");
-    if(cotizacionPedidoConfirmada) ocultarResumenPedidoPorCambio();
-  });
+checkoutModal.addEventListener("input", () => {
+  if(validacionPedidoEnProceso) datosEditadosDuranteRevision = true;
+  limpiarEstadoRevisionPedido();
+  if(cotizacionPedidoConfirmada) ocultarResumenPedidoPorCambio();
 });
 
 inicializarAccesoPersonalizado();

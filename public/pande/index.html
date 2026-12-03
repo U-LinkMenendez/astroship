@@ -13,7 +13,7 @@
   />
   <link
     rel="stylesheet"
-    href="./css/styles.css?v=20261202-confirmar-pedido"
+    href="./css/styles.css?v=20261202-revisar-pedido"
   />
   <link rel="stylesheet" href="./vitrina/estilos.css?v=20261201-scroll">
 </head>
@@ -364,6 +364,7 @@
             <input
               type="date"
               id="fecha-entrega"
+              aria-label="Fecha de entrega"
               inputmode="none"
               onkeydown="return false"
               onpaste="return false"
@@ -371,7 +372,7 @@
             >
           </div>
 
-          <select id="hora-entrega">
+          <select id="hora-entrega" aria-label="Horario de entrega">
             <option value="">Selecciona horario</option>
           </select>
 
@@ -401,13 +402,9 @@
             placeholder="Número de WhatsApp"
             inputmode="tel"
             autocomplete="tel"
-            aria-describedby="error-telefono"
             maxlength="40"
           >
         </div>
-        <span class="field-error" id="error-telefono">
-          Revisa el país y el número de WhatsApp.
-        </span>
 
         <label for="metodo-pago">Método de pago</label>
         <select id="metodo-pago">
@@ -442,12 +439,14 @@
       </div>
 
       <div id="resumen-pedido" class="hidden">
-        <div class="resumen-titulo">
+        <h3 id="resumen-titulo" class="resumen-titulo" tabindex="-1">
           Confirma tu pedido
-        </div>
+        </h3>
         <div id="resumen-contenido"></div>
       </div>
 
+      <p id="estado-revision-pedido" class="estado-revision-pedido" role="alert" tabindex="-1" hidden></p>
+      <p id="progreso-revision-pedido" class="checkout-help" role="status" hidden></p>
       <button
         class="confirm-btn"
         id="btn-confirmar"
@@ -579,6 +578,6 @@
   <script src="./vendor/telefono/libphonenumber-min.js?v=1.13.17"></script>
   <script src="./js/telefono.js?v=20261202"></script>
   <script src="./js/domicilios.js?v=20261202"></script>
-  <script src="./js/app.js?v=20261202-confirmar-pedido"></script>
+  <script src="./js/app.js?v=20261202-revisar-pedido"></script>
 </body>
 </html>
