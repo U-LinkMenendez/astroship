@@ -918,6 +918,15 @@ function registrarPedido(b) {
       }
     }
 
+    const tienda = leerTiendas(true).find(t => t.activa && t.id_tienda === b.id_tienda);
+    if (!tienda) return err("La sucursal elegida ya no está disponible");
+
+    const fechaEntrega = String(b.fecha_entrega || "").trim();
+    const horaEntrega = String(b.hora_entrega || "").trim();
+    const esEntregaDomicilio = String(b.tipo_entrega || "").toLowerCase() === "domicilio";
+    const problemaHorario = validarHorarioPedido(tienda, fechaEntrega, horaEntrega, esEntregaDomicilio);
+    if (problemaHorario) return problemaHorario;
+
     const productosPedido = prepararProductosPedido(
       b.productos,
       String(b.id_tienda)
@@ -929,8 +938,6 @@ function registrarPedido(b) {
     );
     const envio = safeNumber(b.costo_envio);
     const distanciaEnvioKm = Number(b.distancia_envio_km);
-    const esEntregaDomicilio =
-      String(b.tipo_entrega || "").toLowerCase() === "domicilio";
     const envioSujetoConfirmacion =
       safeBoolean(b.envio_sujeto_confirmacion);
 
@@ -1028,12 +1035,6 @@ const notasConAcceso = [
       metodoPago === "Transferencia"
         ? "Pendiente"
         : "Pago en tienda";
-
-    const fechaEntrega =
-      b.fecha_entrega || "";
-
-    const horaEntrega =
-      b.hora_entrega || "";
 
     const esProgramado =
       Boolean(fechaEntrega);
@@ -2071,9 +2072,9 @@ function aplicarConteoApertura(ficha, detalle, ahora, sesion) {
   }
 }
 
-function motivoDiferenciaInventario(item, diferencia) {
+function motivoDiferenciaInventario(item, incluirMermas = true) {
   const motivo = item?.motivo === "antiguedad" ? "caducidad" : item?.motivo;
-  if (diferencia < 0 && ["dano", "caducidad"].includes(motivo)) return { motivo, explicacion: "" };
+  if (incluirMermas && ["dano", "caducidad"].includes(motivo)) return { motivo, explicacion: "" };
   const explicacion = String(item?.explicacion || "").trim();
   return motivo === "otro" && explicacion && explicacion.length <= 500 ? { motivo, explicacion } : null;
 }
@@ -2176,7 +2177,7 @@ function guardarConteoInventario(b, soloApertura) {
     const detalle = prepararDetalleConteo(catalogo, cantidades, stockTienda, anterior, tipo, soloApertura);
     const diferencias = detalle.filter(diferenciaDeConteo);
     for (const producto of diferencias) {
-      const motivo = motivoDiferenciaInventario(cantidades.get(String(producto.id_producto)), producto.cantidad - producto.cantidad_sistema);
+      const motivo = motivoDiferenciaInventario(cantidades.get(String(producto.id_producto)));
       if (motivo) Object.assign(producto, motivo);
     }
     if (diferencias.some(p => !p.motivo)) {
@@ -2301,7 +2302,7 @@ function reportarInconsistenciaInventario(b) {
 
     const cantidadSistema = Math.max(0, Math.floor(safeNumber(inventario.cantidad)));
     const diferencia = cantidadObservada - cantidadSistema;
-    const control = b.motivo === undefined ? {} : motivoDiferenciaInventario(b, diferencia);
+    const control = b.motivo === undefined ? {} : motivoDiferenciaInventario(b, diferencia < 0);
     if (b.motivo !== undefined && (diferencia === 0 || !control)) {
       return err(diferencia === 0 ? "El conteo coincide con las existencias" : "Indica el motivo de la diferencia");
     }
@@ -2673,12 +2674,61 @@ function crearInventarioParaTienda(idTienda) {
   sh.getRange(inicio, 1, filas.length, 4).setValues(filas);
 }
 
+function minutosHoraPedido(hora) {
+  const partes = /^([01]?\d|2[0-3]):([0-5]\d)$/.exec(hora);
+  return partes ? Number(partes[1]) * 60 + Number(partes[2]) : NaN;
+}
+
+function franjaSucursal(texto) {
+  const [apertura, cierre] = (texto || "08:00 a 21:00").split(/\s*(?:a|[-–—])\s*/i).map(minutosHoraPedido);
+  return apertura < cierre ? [apertura, cierre] : null;
+}
+
+function horarioPedidosSucursal(ficha) {
+  return {
+    lunes_sabado: franjaSucursal(ficha.lunes_sabado),
+    domingo: franjaSucursal(ficha.domingo),
+    limite_envio: 20 * 60 + 30
+  };
+}
+
+function validarHorarioPedido(tienda, fecha, hora, domicilio, ahora = new Date()) {
+  const horario = horarioPedidosSucursal(tienda.ficha_web);
+  const [hoy, horaLocal] = Utilities.formatDate(ahora, TZ, "yyyy-MM-dd HH:mm").split(" ");
+  const inmediato = !fecha && !hora;
+  const dia = inmediato ? hoy : fecha;
+  const fechaUtc = new Date(dia + "T00:00:00Z");
+  const minutos = minutosHoraPedido(inmediato ? horaLocal : hora);
+  const datosHorario = { horario_pedidos: horario, hora_servidor: ahora.getTime() };
+
+  if (!inmediato && (!/^\d{4}-\d{2}-\d{2}$/.test(fecha) || isNaN(fechaUtc.getTime()) ||
+      fechaUtc.toISOString().slice(0, 10) !== fecha || !Number.isFinite(minutos))) {
+    return err("Elige fecha y hora para programar el pedido.", { ...datosHorario, codigo: "HORARIO_PEDIDO_INVALIDO" });
+  }
+
+  const franja = fechaUtc.getUTCDay() === 0 ? horario.domingo : horario.lunes_sabado;
+  const enHorario = franja && minutos >= franja[0] && minutos < franja[1] &&
+    (!domicilio || minutos <= horario.limite_envio);
+  if (inmediato) {
+    return enHorario ? null : err("La sucursal está fuera del horario de atención inmediata. Elige fecha y hora.", {
+      ...datosHorario, codigo: "SUCURSAL_FUERA_DE_HORARIO"
+    });
+  }
+
+  if (!enHorario || fecha < hoy || (fecha === hoy && minutos <= minutosHoraPedido(horaLocal))) {
+    return err("Elige una fecha y hora futuras dentro del horario de la sucursal.", {
+      ...datosHorario, codigo: "HORARIO_PEDIDO_INVALIDO"
+    });
+  }
+  return null;
+}
+
 function datosTiendasConFichas(incluirInactivas) {
   const sucursales = leerTiendas(true);
   return {
     tiendas: sucursales
       .filter(tienda => tienda.activa)
-      .map(({ ficha_web, ...tienda }) => tienda),
+      .map(({ ficha_web, ...tienda }) => ({ ...tienda, horario_pedidos: horarioPedidosSucursal(ficha_web) })),
     sucursales: incluirInactivas
       ? sucursales
       : sucursales.filter(tienda => tienda.ficha_web.visible)
