@@ -343,16 +343,18 @@
         </div>
 
         <label for="tipo-fecha">¿Para cuándo?</label>
-        <select id="tipo-fecha">
+        <select id="tipo-fecha" aria-describedby="horario-pedido-estado">
           <option value="hoy">
             Lo antes posible
           </option>
           <option value="programado">
-            Programar fecha
+            Para otro horario
           </option>
         </select>
+        <p id="horario-pedido-estado" class="checkout-help" role="status" hidden></p>
 
         <div id="fecha-wrapper" class="hidden">
+          <label for="fecha-entrega">Fecha de entrega</label>
           <div
             class="date-field"
             id="fecha-field"
@@ -372,13 +374,12 @@
             >
           </div>
 
-          <select id="hora-entrega" aria-label="Horario de entrega">
+          <label for="hora-entrega">Hora de entrega</label>
+          <select id="hora-entrega" aria-describedby="fecha-help">
             <option value="">Selecciona horario</option>
           </select>
 
-          <div class="checkout-help" id="fecha-help">
-            Los pedidos personalizados requieren m&iacute;nimo 3 d&iacute;as de anticipaci&oacute;n.
-          </div>
+          <div class="checkout-help" id="fecha-help"></div>
         </div>
       </section>
 
@@ -578,6 +579,6 @@
   <script src="./vendor/telefono/libphonenumber-min.js?v=1.13.17"></script>
   <script src="./js/telefono.js?v=20261202"></script>
   <script src="./js/domicilios.js?v=20261202"></script>
-  <script src="./js/app.js?v=20261202-revisar-pedido"></script>
+  <script src="./js/app.js?v=20261203-pedidos-horario"></script>
 </body>
 </html>

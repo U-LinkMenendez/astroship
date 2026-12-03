@@ -188,8 +188,8 @@ const PanelPande = (() => {
     return motivo === "antiguedad" ? "caducidad" : motivo;
   }
 
-  function opcionesMotivos(diferencia, seleccionado){
-    const opciones = Object.entries(motivos).filter(([valor]) => diferencia < 0 || valor === "otro");
+  function opcionesMotivos(seleccionado, incluirMermas = true){
+    const opciones = Object.entries(motivos).filter(([valor]) => incluirMermas || valor === "otro");
     return '<option value="">Selecciona un motivo</option>' + opciones.map(([valor, etiqueta]) =>
       `<option value="${valor}"${valor === normalizarMotivo(seleccionado) ? " selected" : ""}>${etiqueta}</option>`).join("");
   }

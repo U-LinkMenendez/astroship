@@ -149,6 +149,18 @@ const btnUltimoPedido = document.getElementById("btn-ultimo-pedido");
 const estadoRegistroPedido = document.getElementById("estado-registro-pedido");
 const estadoRevisionPedido = document.getElementById("estado-revision-pedido");
 const progresoRevisionPedido = document.getElementById("progreso-revision-pedido");
+const selectorFechaPedido = document.getElementById("tipo-fecha");
+const opcionPedidoInmediato = selectorFechaPedido.querySelector('option[value="hoy"]');
+const fechaEntregaPedido = document.getElementById("fecha-entrega");
+const horaEntregaPedido = document.getElementById("hora-entrega");
+const camposHorarioPedido = document.getElementById("fecha-wrapper");
+const estadoHorarioPedido = document.getElementById("horario-pedido-estado");
+const ayudaHorarioPedido = document.getElementById("fecha-help");
+const relojMerida = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "America/Merida", year: "numeric", month: "2-digit", day: "2-digit",
+  hour: "2-digit", minute: "2-digit", hourCycle: "h23"
+});
+let diferenciaRelojPedido = 0;
 const COMPROBANTE_PEDIDO_KEY = "pande_ultimo_pedido";
 let ultimoPedido = null;
 let registroPedidoEnProceso = false;
@@ -1452,6 +1464,7 @@ function actualizarVistaTienda(nota){
   }
 
   ajustarModoEntregaSucursal();
+  if(checkoutModal.classList.contains("show")) actualizarHorarioPedido();
 
   if(specialOrderBtn){
     specialOrderBtn.setAttribute(
@@ -2296,22 +2309,11 @@ function abrirCheckout(){
   const aviso =
     document.getElementById("pedido-especial-aviso");
 
-  const tipoFecha =
-    document.getElementById("tipo-fecha");
-
-  const fechaWrapper =
-    document.getElementById("fecha-wrapper");
-
-  if(carritoTienePedidoEspecial()){
-    aviso.classList.remove("hidden");
-    tipoFecha.value = "programado";
-    fechaWrapper.classList.remove("hidden");
-  }else{
-    aviso.classList.add("hidden");
-  }
+  aviso.classList.toggle("hidden", !carritoTienePedidoEspecial());
 
   ajustarModoEntregaSucursal();
   checkoutModal.classList.add("show");
+  actualizarHorarioPedido();
   if(document.getElementById("tipo-entrega").value === "domicilio"){
     sincronizarMapaConUbicacion();
   }
@@ -2593,18 +2595,9 @@ window.addEventListener("scroll",()=>{
 
 });
 
-document.getElementById("tipo-fecha")
-  .addEventListener("change",(e)=>{
-
-    const wrapper =
-      document.getElementById("fecha-wrapper");
-
-    if(e.target.value === "programado"){
-      wrapper.classList.remove("hidden");
-    }else{
-      wrapper.classList.add("hidden");
-    }
-  });
+selectorFechaPedido.addEventListener("change", actualizarHorarioPedido);
+selectorFechaPedido.addEventListener("focus", actualizarHorarioPedido);
+fechaEntregaPedido.addEventListener("change", actualizarHorarioPedido);
 
 document.getElementById("tipo-entrega")
   .addEventListener("change",(e)=>{
@@ -2649,6 +2642,7 @@ document.getElementById("tipo-entrega")
     }
 
     actualizarOpcionesPago();
+    actualizarHorarioPedido();
     actualizarCotizacionEnvio();
   });
 
@@ -2687,14 +2681,15 @@ function mostrarPendienteRevision(mensaje, campo = null){
 async function validarPedido(){
   if(validacionPedidoEnProceso || registroPedidoEnProceso) return;
   limpiarEstadoRevisionPedido();
+  actualizarHorarioPedido();
 
   const nombre = document.getElementById("cliente-nombre");
   const telefono = document.getElementById("cliente-telefono");
   const numeroWhatsapp = telefonoPedido.leer()?.number;
   const entrega = document.getElementById("tipo-entrega").value;
-  const tipoFecha = document.getElementById("tipo-fecha");
-  const fechaEntrega = document.getElementById("fecha-entrega");
-  const horaEntrega = document.getElementById("hora-entrega");
+  const tipoFecha = selectorFechaPedido;
+  const fechaEntrega = fechaEntregaPedido;
+  const horaEntrega = horaEntregaPedido;
   const receptor = document.getElementById("receptor-nombre");
   const direccion = document.getElementById("cliente-direccion");
   const esEspecial = carritoTienePedidoEspecial();
@@ -2708,26 +2703,22 @@ async function validarPedido(){
     mostrarPendienteRevision("Indica el nombre de quien recibirá el pedido.", receptor);
     return;
   }
-  if(esEspecial && tipoFecha.value !== "programado"){
-    mostrarPendienteRevision("Elige «Programar fecha» para este pedido.", tipoFecha);
-    return;
-  }
   if(tipoFecha.value === "programado" && !fechaEntrega.value){
     mostrarPendienteRevision("Selecciona la fecha de entrega.", fechaEntrega);
     return;
   }
-  if(esEspecial){
-    const fecha = new Date(`${fechaEntrega.value}T00:00:00`);
-    const minima = new Date();
-    minima.setHours(0,0,0,0);
-    minima.setDate(minima.getDate() + 3);
-    if(fecha < minima){
-      mostrarPendienteRevision("Los pedidos especiales requieren al menos tres días de anticipación.", fechaEntrega);
-      return;
-    }
+  if(tipoFecha.value === "programado" && fechaEntrega.value < fechaEntrega.min){
+    mostrarPendienteRevision(esEspecial
+      ? "Los pedidos especiales requieren al menos tres días de anticipación."
+      : "Elige una fecha a partir de hoy, en Mérida.", fechaEntrega);
+    return;
   }
   if(tipoFecha.value === "programado" && !horaEntrega.value){
-    mostrarPendienteRevision("Selecciona el horario de entrega.", horaEntrega);
+    if(horaEntrega.disabled){
+      mostrarPendienteRevision("Elige otra fecha con horarios disponibles.", fechaEntrega);
+    }else{
+      mostrarPendienteRevision("Selecciona la hora de entrega.", horaEntrega);
+    }
     return;
   }
   if(!nombre.value.trim()){
@@ -2971,14 +2962,9 @@ async function enviarPorWhatsapp(){
   const entrega =
     document.getElementById("tipo-entrega").value;
 
-    const tipoFecha =
-    document.getElementById("tipo-fecha").value;
-
-  const fechaEntrega =
-    document.getElementById("fecha-entrega").value;
-
-  const horaEntrega =
-    document.getElementById("hora-entrega").value;
+  const tipoFecha = selectorFechaPedido.value;
+  const fechaEntrega = tipoFecha === "programado" ? fechaEntregaPedido.value : "";
+  const horaEntrega = tipoFecha === "programado" ? horaEntregaPedido.value : "";
 
   const esEspecial =
     carritoTienePedidoEspecial();
@@ -3202,6 +3188,7 @@ async function enviarPorWhatsapp(){
   btnRegistrar.textContent = "Registrando pedido…";
   estadoRegistroPedido.hidden = true;
   let registrado;
+  let horarioRechazado;
   try{
     const respuesta = await fetch(SCRIPT_URL, {
       method: "POST",
@@ -3211,6 +3198,8 @@ async function enviarPorWhatsapp(){
     const datos = await respuesta.json();
     if(datos.ok && datos.id_pedido){
       registrado = datos;
+    }else if(["SUCURSAL_FUERA_DE_HORARIO", "HORARIO_PEDIDO_INVALIDO"].includes(datos.codigo)){
+      horarioRechazado = datos;
     }else{
       estadoRegistroPedido.textContent = datos.error || "No pudimos comprobar el registro. Reintenta con los mismos datos.";
       estadoRegistroPedido.hidden = false;
@@ -3223,6 +3212,15 @@ async function enviarPorWhatsapp(){
     controles.forEach(control => { control.disabled = false; });
     btnRegistrar.textContent = registrado ? "Registrar pedido" : "Reintentar registro";
     actualizarEstadoBotonesCotizacion();
+  }
+  if(horarioRechazado){
+    tiendaActual.horario_pedidos = horarioRechazado.horario_pedidos;
+    diferenciaRelojPedido = horarioRechazado.hora_servidor - Date.now();
+    ocultarResumenPedidoPorCambio();
+    actualizarHorarioPedido();
+    mostrarPendienteRevision(horarioRechazado.error,
+      !horaEntregaPedido.disabled && fechaEntregaPedido.value ? horaEntregaPedido : fechaEntregaPedido);
+    return;
   }
   if(!registrado) return;
 
@@ -3386,48 +3384,77 @@ function actualizarTextoFecha(){
   field.classList.add("has-value");
 }
 
-function cargarOpcionesHorario(){
+function franjaPedido(horario, fecha, domicilio){
+  const domingo = new Date(`${fecha}T00:00:00Z`).getUTCDay() === 0;
+  const franja = domingo ? horario?.domingo : horario?.lunes_sabado;
+  if(!franja) return null;
+  const [apertura, cierre] = franja;
+  const ultimaHora = domicilio ? Math.min(cierre - 1, horario.limite_envio) : cierre - 1;
+  return [apertura, ultimaHora];
+}
 
-  const select =
-    document.getElementById("hora-entrega");
+function actualizarHorarioPedido(){
+  const partes = Object.fromEntries(relojMerida.formatToParts(new Date(Date.now() + diferenciaRelojPedido))
+    .map(({ type, value }) => [type, value]));
+  const hoy = `${partes.year}-${partes.month}-${partes.day}`;
+  const minutosLocal = Number(partes.hour) * 60 + Number(partes.minute);
+  const tienda = obtenerTiendaCotizacion();
+  const horario = tienda?.horario_pedidos;
+  const domicilio = document.getElementById("tipo-entrega").value === "domicilio";
+  const especial = carritoTienePedidoEspecial();
+  const franjaHoy = franjaPedido(horario, hoy, domicilio);
+  const disponibleAhora = franjaHoy && minutosLocal >= franjaHoy[0] && minutosLocal <= franjaHoy[1];
+  const permitirInmediato = disponibleAhora && !especial;
+  const modoAnterior = selectorFechaPedido.value;
+  const horaAnterior = horaEntregaPedido.value;
 
-  if(!select) return;
+  if(permitirInmediato && !opcionPedidoInmediato.parentNode){
+    selectorFechaPedido.prepend(opcionPedidoInmediato);
+  }
+  if(!permitirInmediato) opcionPedidoInmediato.remove();
+  selectorFechaPedido.value = permitirInmediato ? modoAnterior || "hoy" : "programado";
 
-  select.innerHTML =
-    '<option value="">Selecciona horario</option>';
+  const programado = selectorFechaPedido.value === "programado";
+  camposHorarioPedido.classList.toggle("hidden", !programado);
+  fechaEntregaPedido.required = programado;
+  horaEntregaPedido.required = programado;
+  estadoHorarioPedido.hidden = Boolean(disponibleAhora);
+  estadoHorarioPedido.textContent = horario
+    ? `La atención inmediata en ${tienda.nombre} está fuera de horario. Elige fecha y hora.`
+    : "No pudimos consultar el horario de la sucursal. Recarga la tienda para volver a consultarlo.";
 
-  const inicio = 8 * 60;
-  const fin = 20 * 60 + 30;
-
-  for(let minutos = inicio; minutos <= fin; minutos += 30){
-
-    const hora24 =
-      Math.floor(minutos / 60);
-
-    const minuto =
-      minutos % 60;
-
-    const value =
-      `${String(hora24).padStart(2, "0")}:${String(minuto).padStart(2, "0")}`;
-
-    const hora12 =
-      hora24 > 12 ? hora24 - 12 : hora24;
-
-    const periodo =
-      hora24 >= 12 ? "pm" : "am";
-
-    const texto =
-      `${hora12}:${String(minuto).padStart(2, "0")} ${periodo}`;
-
-    select.innerHTML += `
-      <option value="${value}">
-        ${texto}
-      </option>
-    `;
+  const minima = new Date(`${hoy}T00:00:00Z`);
+  if(especial) minima.setUTCDate(minima.getUTCDate() + 3);
+  fechaEntregaPedido.min = minima.toISOString().slice(0, 10);
+  cargarOpcionesHorario(horario, domicilio, hoy, minutosLocal, especial);
+  if(cotizacionPedidoConfirmada && (modoAnterior !== selectorFechaPedido.value ||
+    (programado && horaAnterior !== horaEntregaPedido.value))){
+    ocultarResumenPedidoPorCambio();
   }
 }
 
-cargarOpcionesHorario();
+function cargarOpcionesHorario(horario, domicilio, hoy, minutosLocal, especial){
+  const fecha = fechaEntregaPedido.value;
+  const seleccionado = horaEntregaPedido.value;
+  const franja = fecha && fecha >= fechaEntregaPedido.min ? franjaPedido(horario, fecha, domicilio) : null;
+  const opciones = [];
+  if(franja){
+    const primeraHora = Math.max(franja[0], fecha === hoy ? minutosLocal + 1 : 0);
+    for(let minutos = Math.ceil(primeraHora / 30) * 30; minutos <= franja[1]; minutos += 30){
+      const horas = Math.floor(minutos / 60);
+      const min = String(minutos % 60).padStart(2, "0");
+      const valor = `${String(horas).padStart(2, "0")}:${min}`;
+      opciones.push(new Option(`${horas % 12 || 12}:${min} ${horas < 12 ? "am" : "pm"}`, valor));
+    }
+  }
+  const textoInicial = fecha ? "Selecciona la hora" : "Elige primero la fecha";
+  horaEntregaPedido.replaceChildren(new Option(textoInicial, ""), ...opciones);
+  if(opciones.some(opcion => opcion.value === seleccionado)) horaEntregaPedido.value = seleccionado;
+  horaEntregaPedido.disabled = opciones.length === 0;
+  ayudaHorarioPedido.textContent = fecha && !opciones.length
+    ? "No hay horarios disponibles en esa fecha."
+    : especial ? "Elige fecha y hora con al menos tres días de anticipación." : "Hora de Mérida.";
+}
 
 try{
   const comprobante = JSON.parse(sessionStorage.getItem(COMPROBANTE_PEDIDO_KEY) || "null");

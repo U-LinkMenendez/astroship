@@ -143,7 +143,7 @@
   </div>
 </div>
 <div class="toast" id="toast" role="status"></div>
-<script src="./js/panel.js?v=20261202-reparto"></script>
+<script src="./js/panel.js?v=20261203-motivos-conteo"></script>
 <script>
   const SCRIPT_URL =
     "https://script.google.com/macros/s/AKfycbwGxnv1CbQvLTF9fnQwa3kg6aICwHLWM4n05kGT6x5P7Osjt16-BIe2_AXZ0L-5MmR0/exec";
@@ -713,7 +713,7 @@
       return `<fieldset class="motivo-producto" data-diferencia-id="${escaparHtml(item.id_producto)}">
         <legend>${escaparHtml(item.nombre_producto)}</legend>
         <p>Esperado ${item.cantidad_sistema} · Conteo ${item.cantidad} · <strong>${PanelPande.delta(diferencia)} ${Math.abs(diferencia) === 1 ? "pieza" : "piezas"}</strong></p>
-        <label class="field">Motivo<select aria-label="Motivo" required>${PanelPande.opcionesMotivos(diferencia, item.motivo)}</select></label>
+        <label class="field">Motivo<select aria-label="Motivo" required>${PanelPande.opcionesMotivos(item.motivo)}</select></label>
         <label class="field" hidden>Explica el motivo<textarea maxlength="500">${escaparHtml(item.explicacion || "")}</textarea></label>
       </fieldset>`;
     }).join("");
@@ -909,7 +909,7 @@
     document.getElementById("incidencia-sistema").value = cantidad;
     document.getElementById("incidencia-observada").value = "";
     document.getElementById("incidencia-observaciones").value = "";
-    selectIncidencia.innerHTML = PanelPande.opcionesMotivos(-1);
+    selectIncidencia.innerHTML = PanelPande.opcionesMotivos();
     document.getElementById("incidencia-explicacion").hidden = true;
     document.getElementById("incidencia-modal").classList.add("show");
     document.getElementById("incidencia-observada").focus();
@@ -924,7 +924,7 @@
     if(!PRODUCTO_INCIDENCIA) return;
     const observada = cantidadCapturada(document.getElementById("incidencia-observada").value);
     const diferencia = observada === null ? -1 : observada - cantidadProductoEnSesion(PRODUCTO_INCIDENCIA.id);
-    selectIncidencia.innerHTML = PanelPande.opcionesMotivos(diferencia, selectIncidencia.value);
+    selectIncidencia.innerHTML = PanelPande.opcionesMotivos(selectIncidencia.value, diferencia < 0);
     document.getElementById("incidencia-explicacion").hidden = selectIncidencia.value !== "otro";
   }
 
