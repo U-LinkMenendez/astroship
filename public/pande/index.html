@@ -13,7 +13,7 @@
   />
   <link
     rel="stylesheet"
-    href="./css/styles.css?v=20261202-whatsapp-internacional"
+    href="./css/styles.css?v=20261202-buscar-domicilio"
   />
   <link rel="stylesheet" href="./vitrina/estilos.css?v=20261201-scroll">
 </head>
@@ -272,55 +272,71 @@
             reciben hasta las 8:30 pm.
           </div>
 
-          <label for="receptor-nombre">Nombre de quien recibe</label>
-          <input
-            type="text"
-            id="receptor-nombre"
-          >
-
           <label for="cliente-direccion">Dirección de entrega</label>
           <textarea
             id="cliente-direccion"
-            placeholder="Direcci&oacute;n escrita completa"
+            rows="2"
+            maxlength="250"
+            autocomplete="shipping street-address"
+            placeholder="Calle, número y colonia"
           ></textarea>
+          <input type="hidden" id="cliente-ubicacion">
 
-          <label for="cliente-ubicacion">Ubicación (opcional)</label>
-          <input
-            type="url"
-            id="cliente-ubicacion"
-            placeholder="Enlace del mapa o coordenadas"
-          >
-
-          <button
-            type="button"
-            class="delivery-location-btn"
-            id="btn-delivery-location"
-          >
-            Usar mi ubicaci&oacute;n para cotizar env&iacute;o
+          <div class="delivery-address-actions">
+            <button type="button" class="delivery-address-search" id="btn-delivery-search">
+              Buscar en el mapa
+            </button>
+            <button type="button" class="delivery-location-btn" id="btn-delivery-location">
+              Usar mi ubicación
+            </button>
+          </div>
+          <button type="button" class="delivery-map-pick" id="btn-delivery-map-pick">
+            Marcar un punto en el mapa
           </button>
+          <p id="delivery-search-status" class="delivery-search-status" role="status" hidden></p>
+          <div id="delivery-search-results" class="delivery-search-results" hidden></div>
+          <p id="delivery-search-source" class="delivery-search-source" hidden>
+            Fuente: <a href="https://www.inegi.org.mx/app/biblioteca/ficha.html?upc=794551090817"
+              target="_blank" rel="noopener noreferrer">INEGI, Información vectorial de localidades amanzanadas y números exteriores 2023</a>
+          </p>
 
           <div id="delivery-map-wrap" class="delivery-map-wrap hidden">
             <div
               id="delivery-map"
               class="delivery-map"
               role="region"
-              aria-label="Ubicaci&oacute;n de entrega en el mapa"
+              aria-label="Ubicación de entrega en el mapa"
+              aria-describedby="delivery-map-status"
             ></div>
             <div class="delivery-map-actions">
-              <p id="delivery-map-status">
-                Revisa el marcador. Puedes moverlo o tocar el mapa para corregirlo.
-              </p>
+              <p id="delivery-map-status" role="status"></p>
               <button
                 type="button"
                 class="delivery-map-confirm-btn"
                 id="btn-confirm-delivery-map"
+                disabled
               >
-                Confirmar esta ubicaci&oacute;n
+                Confirmar punto de entrega
               </button>
             </div>
           </div>
 
-          <div id="delivery-quote" class="delivery-quote hidden"></div>
+          <div id="delivery-quote" class="delivery-quote hidden" role="status"></div>
+
+          <details class="delivery-link-options" id="delivery-link-options">
+            <summary>Tengo un enlace del mapa</summary>
+            <div class="delivery-address-actions">
+              <input type="text" inputmode="url" id="delivery-link"
+                aria-label="Enlace del mapa o coordenadas" placeholder="Pega el enlace"
+                maxlength="1000" autocomplete="off">
+              <button type="button" class="delivery-location-btn" id="btn-delivery-link">
+                Ubicar enlace
+              </button>
+            </div>
+          </details>
+
+          <label for="receptor-nombre">Nombre de quien recibe</label>
+          <input type="text" id="receptor-nombre">
         </div>
 
         <label for="tipo-fecha">¿Para cuándo?</label>
@@ -542,6 +558,7 @@
   ></script>
   <script src="./vendor/telefono/libphonenumber-min.js?v=1.13.17"></script>
   <script src="./js/telefono.js?v=20261202"></script>
-  <script src="./js/app.js?v=20261202-whatsapp-internacional"></script>
+  <script src="./js/domicilios.js?v=20261202"></script>
+  <script src="./js/app.js?v=20261202-buscar-domicilio"></script>
 </body>
 </html>

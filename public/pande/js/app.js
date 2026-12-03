@@ -125,6 +125,13 @@ const deliveryQuote =
 const btnDeliveryLocation =
   document.getElementById("btn-delivery-location");
 
+const btnDeliverySearch = document.getElementById("btn-delivery-search");
+const deliverySearchStatus = document.getElementById("delivery-search-status");
+const deliverySearchResults = document.getElementById("delivery-search-results");
+const deliverySearchSource = document.getElementById("delivery-search-source");
+const deliveryLinkOptions = document.getElementById("delivery-link-options");
+const deliveryLink = document.getElementById("delivery-link");
+
 const deliveryMapWrap =
   document.getElementById("delivery-map-wrap");
 
@@ -148,9 +155,7 @@ const LAVIN_COORDS = {
 };
 
 let ubicacionGeneradaPorDireccion = false;
-let direccionTimer = null;
-let cotizacionDireccionEnProceso = false;
-let ultimaDireccionSinResultado = "";
+let solicitudUbicacion = 0;
 let cotizacionRutaActual = null;
 let cotizacionRutaClave = "";
 let cotizacionRutaPromesa = null;
@@ -160,7 +165,7 @@ let cotizacionPedidoConfirmada = null;
 let validacionPedidoEnProceso = false;
 let deliveryMap = null;
 let deliveryMarker = null;
-let ubicacionEntregaConfirmada = false;
+let direccionConfirmada = null;
 
 cartBtn.addEventListener("click",()=>{
   cartDrawer.classList.add("open");
@@ -179,33 +184,12 @@ if(metodoPagoSelect){
   });
 }
 
-if(clienteUbicacion){
-  clienteUbicacion.addEventListener("input",()=>{
-    ubicacionGeneradaPorDireccion = false;
-    ubicacionEntregaConfirmada = false;
-    invalidarCotizacionRuta();
-    sincronizarMapaConUbicacion();
-    actualizarCotizacionEnvio();
-  });
-}
-
-if(clienteDireccion){
-  clienteDireccion.addEventListener("input",()=>{
-    programarCotizacionPorDireccion();
-  });
-}
-
-if(btnDeliveryLocation){
-  btnDeliveryLocation.addEventListener("click",()=>{
-    usarUbicacionParaEnvio();
-  });
-}
-
-if(btnConfirmDeliveryMap){
-  btnConfirmDeliveryMap.addEventListener("click",()=>{
-    confirmarUbicacionEntrega();
-  });
-}
+clienteDireccion.addEventListener("input", cambiarDireccionEntrega);
+btnDeliverySearch.addEventListener("click", buscarDireccionEntrega);
+btnDeliveryLocation.addEventListener("click", usarUbicacionParaEnvio);
+btnConfirmDeliveryMap.addEventListener("click", confirmarUbicacionEntrega);
+document.getElementById("btn-delivery-map-pick").addEventListener("click", marcarEntregaEnMapa);
+document.getElementById("btn-delivery-link").addEventListener("click", ubicarEnlaceEntrega);
 
 closeCart.addEventListener("click",()=>{
   cartDrawer.classList.remove("open");
@@ -412,8 +396,8 @@ function extraerCoordenadasUbicacion(valor){
   const patrones = [
     /!3d(-?\d+(?:\.\d+)?)!4d(-?\d+(?:\.\d+)?)/,
     /@(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?)/,
-    /[?&]q=(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?)/,
-    /(-?\d{1,3}\.\d+),\s*(-?\d{1,3}\.\d+)/
+    /[?&](?:q|query)=(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?)/,
+    /^(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?)$/
   ];
 
   for(const patron of patrones){
@@ -436,58 +420,27 @@ function extraerCoordenadasUbicacion(valor){
   return null;
 }
 
-function obtenerDireccionParaGeocodificar(){
-
-  if(!clienteDireccion) return "";
-
-  const direccion =
-    clienteDireccion.value.trim();
-
-  if(!direccion) return "";
-
-  const tieneContextoLocal =
-    /merida|m[eé]rida|yucatan|yucat[aá]n|mexico|m[eé]xico/i
-      .test(direccion);
-
-  return tieneContextoLocal
-    ? direccion
-    : `${direccion}, Merida, Yucatan, Mexico`;
-}
-
 function marcarUbicacionEntregaPendiente(){
-
-  ubicacionEntregaConfirmada = false;
+  direccionConfirmada = null;
   invalidarCotizacionRuta();
-
-  if(deliveryMapStatus){
-    deliveryMapStatus.textContent =
-      "Revisa el marcador. Puedes moverlo o tocar el mapa para corregirlo.";
-  }
-
-  if(btnConfirmDeliveryMap){
-    btnConfirmDeliveryMap.textContent =
-      "Confirmar esta ubicacion";
-    btnConfirmDeliveryMap.classList.remove("confirmed");
-  }
+  const tienePunto = Boolean(clienteUbicacion.value);
+  deliveryMapStatus.textContent = tienePunto
+    ? "Revisa el marcador. Arrástralo o toca el mapa para señalar la entrada."
+    : "Toca el punto de entrega. Con el teclado, mueve el mapa con las flechas y pulsa Intro.";
+  btnConfirmDeliveryMap.disabled = !tienePunto;
+  btnConfirmDeliveryMap.textContent = "Confirmar punto de entrega";
+  btnConfirmDeliveryMap.classList.remove("confirmed");
 }
 
 function ocultarMapaEntrega(){
-
-  ubicacionEntregaConfirmada = false;
-
-  if(deliveryMapWrap){
-    deliveryMapWrap.classList.add("hidden");
-  }
+  deliveryMapWrap.classList.add("hidden");
 }
 
 function actualizarUbicacionDesdeMapa(coords, generadaPorDireccion = false){
-
-  if(!clienteUbicacion || !coords) return;
-
   const lat = Number(coords.lat);
   const lng = Number(coords.lng);
-
-  if(!Number.isFinite(lat) || !Number.isFinite(lng)) return;
+  if(!Number.isFinite(lat) || !Number.isFinite(lng) ||
+    Math.abs(lat) > 90 || Math.abs(lng) > 180) return;
 
   clienteUbicacion.value =
     `https://maps.google.com/?q=${lat.toFixed(6)},${lng.toFixed(6)}`;
@@ -498,323 +451,243 @@ function actualizarUbicacionDesdeMapa(coords, generadaPorDireccion = false){
   actualizarCotizacionEnvio();
 }
 
-function mostrarMapaEntrega(coords){
-
-  if(
-    !deliveryMapWrap ||
-    !deliveryMapElement ||
-    !coords ||
-    !window.L
-  ){
-    return;
+function mostrarMapaEntrega(coords = null){
+  if(!window.L){
+    mostrarEstadoBusqueda("No se pudo cargar el mapa. Recarga la página o elige recoger en tienda.");
+    return false;
   }
 
-  const latLng = [Number(coords.lat), Number(coords.lng)];
-
-  if(!latLng.every(Number.isFinite)) return;
+  const centro = coords || obtenerCoordenadasTiendaDelivery();
+  const latLng = [centro.lat, centro.lng];
 
   deliveryMapWrap.classList.remove("hidden");
 
   if(!deliveryMap){
     deliveryMap = window.L.map(deliveryMapElement, {
       scrollWheelZoom: false
-    }).setView(latLng, 16);
+    });
 
     window.L.tileLayer(
-      "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+      "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
       {
         maxZoom: 19,
         attribution: "&copy; OpenStreetMap contributors"
       }
     ).addTo(deliveryMap);
 
+    deliveryMap.on("click", e => {
+      cancelarBusquedaEntrega();
+      actualizarUbicacionDesdeMapa(e.latlng);
+    });
+    deliveryMapElement.addEventListener("keydown", e => {
+      if(e.key === "Enter" && e.target === deliveryMapElement){
+        e.preventDefault();
+        cancelarBusquedaEntrega();
+        actualizarUbicacionDesdeMapa(deliveryMap.getCenter());
+      }
+    });
+  }
+
+  deliveryMap.invalidateSize({ pan: false });
+  deliveryMap.setView(latLng, coords ? Math.max(deliveryMap.getZoom() || 0, 16) : 13);
+
+  if(coords && !deliveryMarker){
     deliveryMarker = window.L.marker(latLng, {
       draggable: true,
       autoPan: true,
-      title: "Ubicacion de entrega"
+      title: "Punto de entrega",
+      alt: "Punto de entrega"
     }).addTo(deliveryMap);
-
-    deliveryMarker.on("dragstart",()=>{
+    deliveryMarker.on("dragstart", () => {
+      cancelarBusquedaEntrega();
       marcarUbicacionEntregaPendiente();
+      actualizarCotizacionEnvio();
     });
-
-    deliveryMarker.on("dragend",()=>{
-      const nueva = deliveryMarker.getLatLng();
-      actualizarUbicacionDesdeMapa(
-        { lat: nueva.lat, lng: nueva.lng },
-        false
-      );
-    });
-
-    deliveryMap.on("click", e=>{
-      actualizarUbicacionDesdeMapa(
-        { lat: e.latlng.lat, lng: e.latlng.lng },
-        false
-      );
-    });
-  }else{
-    deliveryMap.setView(latLng, 16);
+    deliveryMarker.on("dragend", () => actualizarUbicacionDesdeMapa(deliveryMarker.getLatLng()));
+  }else if(coords){
     deliveryMarker.setLatLng(latLng);
+  }else if(deliveryMarker){
+    deliveryMarker.remove();
+    deliveryMarker = null;
   }
 
-  setTimeout(()=>{
-    if(deliveryMap) deliveryMap.invalidateSize();
-  }, 0);
+  return true;
 }
 
 function sincronizarMapaConUbicacion(){
-
-  const entrega =
-    document.getElementById("tipo-entrega").value;
-
-  const coords =
-    extraerCoordenadasUbicacion(
-      clienteUbicacion ? clienteUbicacion.value : ""
-    );
-
-  if(entrega !== "domicilio" || !coords){
+  const coords = extraerCoordenadasUbicacion(clienteUbicacion.value);
+  if(!coords){
     ocultarMapaEntrega();
-    return;
+  }else{
+    mostrarMapaEntrega(coords);
+    deliverySearchSource.hidden = !ubicacionGeneradaPorDireccion;
   }
-
-  mostrarMapaEntrega(coords);
 }
 
 function confirmarUbicacionEntrega(){
-
-  const coords =
-    extraerCoordenadasUbicacion(
-      clienteUbicacion ? clienteUbicacion.value : ""
-    );
-
-  if(!coords){
-    alert("Primero escribe una direccion valida o comparte una ubicacion.");
-    return;
-  }
-
-  ubicacionEntregaConfirmada = true;
-
-  if(deliveryMapStatus){
-    deliveryMapStatus.textContent =
-      "Ubicacion confirmada para calcular el envio.";
-  }
-
-  if(btnConfirmDeliveryMap){
-    btnConfirmDeliveryMap.textContent =
-      "Ubicacion confirmada";
-    btnConfirmDeliveryMap.classList.add("confirmed");
-  }
+  if(!extraerCoordenadasUbicacion(clienteUbicacion.value)) return;
+  direccionConfirmada = clienteDireccion.value.trim();
+  deliveryMapStatus.textContent = "Punto de entrega confirmado.";
+  btnConfirmDeliveryMap.textContent = "Punto confirmado";
+  btnConfirmDeliveryMap.classList.add("confirmed");
+  btnConfirmDeliveryMap.disabled = true;
+  actualizarCotizacionEnvio();
 }
 
-function programarCotizacionPorDireccion(){
+function mostrarEstadoBusqueda(mensaje = ""){
+  deliverySearchStatus.hidden = !mensaje;
+  deliverySearchStatus.textContent = mensaje;
+}
 
-  if(direccionTimer){
-    clearTimeout(direccionTimer);
-  }
+function enfocarMapaEntrega(){
+  if(deliveryMapWrap.classList.contains("hidden")) return;
+  deliveryMapWrap.scrollIntoView({ block: "nearest" });
+  deliveryMapElement.focus({ preventScroll: true });
+}
 
-  if(
-    clienteUbicacion &&
-    ubicacionGeneradaPorDireccion
-  ){
+function cancelarBusquedaEntrega(){
+  solicitudUbicacion += 1;
+  btnDeliverySearch.disabled = false;
+  btnDeliverySearch.textContent = "Buscar en el mapa";
+  btnDeliveryLocation.disabled = false;
+  btnDeliveryLocation.textContent = "Usar mi ubicación";
+  deliverySearchResults.hidden = true;
+  deliverySearchResults.replaceChildren();
+  deliverySearchSource.hidden = true;
+  mostrarEstadoBusqueda();
+}
+
+function cambiarDireccionEntrega(){
+  clienteDireccion.classList.remove("error");
+  cancelarBusquedaEntrega();
+  if(ubicacionGeneradaPorDireccion){
     clienteUbicacion.value = "";
     ubicacionGeneradaPorDireccion = false;
+    ocultarMapaEntrega();
   }
-
   marcarUbicacionEntregaPendiente();
-  sincronizarMapaConUbicacion();
-
-  ultimaDireccionSinResultado = "";
   actualizarCotizacionEnvio();
-
-  const direccion =
-    obtenerDireccionParaGeocodificar();
-
-  const entrega =
-    document.getElementById("tipo-entrega").value;
-
-  if(
-    entrega !== "domicilio" ||
-    direccion.length < 8
-  ){
-    return;
-  }
-
-  direccionTimer = setTimeout(()=>{
-    cotizarEnvioPorDireccion();
-  }, 700);
 }
 
-async function geocodificarDireccion(direccion){
-
-  const url =
-    "https://nominatim.openstreetmap.org/search?" +
-    new URLSearchParams({
-      format: "jsonv2",
-      limit: "1",
-      countrycodes: "mx",
-      q: direccion
-    }).toString();
-
-  const res = await fetch(url, {
-    headers: {
-      "Accept": "application/json"
-    }
-  });
-
-  if(!res.ok) return null;
-
-  const data = await res.json();
-  const lugar = Array.isArray(data) ? data[0] : null;
-
-  if(!lugar) return null;
-
-  const lat = Number(lugar.lat);
-  const lng = Number(lugar.lon);
-
-  if(
-    !Number.isFinite(lat) ||
-    !Number.isFinite(lng)
-  ){
-    return null;
-  }
-
-  return { lat, lng };
-}
-
-async function cotizarEnvioPorDireccion(){
-
-  const direccion =
-    obtenerDireccionParaGeocodificar();
-
-  if(!direccion || direccion.length < 8) return;
-
-  if(
-    clienteUbicacion &&
-    clienteUbicacion.value.trim() &&
-    !ubicacionGeneradaPorDireccion
-  ){
-    actualizarCotizacionEnvio();
+async function buscarDireccionEntrega(){
+  const direccion = clienteDireccion.value.trim();
+  if(direccion.length < 4){
+    mostrarEstadoBusqueda("Escribe la calle y agrega el número o la colonia.");
+    clienteDireccion.focus();
     return;
   }
-
-  cotizacionDireccionEnProceso = true;
+  cancelarBusquedaEntrega();
+  clienteUbicacion.value = "";
+  ubicacionGeneradaPorDireccion = false;
+  marcarUbicacionEntregaPendiente();
+  ocultarMapaEntrega();
   actualizarCotizacionEnvio();
-
+  const solicitud = solicitudUbicacion;
+  btnDeliverySearch.disabled = true;
+  btnDeliverySearch.textContent = "Buscando…";
+  mostrarEstadoBusqueda("Buscando la dirección…");
   try{
-
-    const coords =
-      await geocodificarDireccion(direccion);
-
-    if(direccion !== obtenerDireccionParaGeocodificar()){
+    const lugares = await DomiciliosPande.buscar(direccion);
+    if(solicitud !== solicitudUbicacion || direccion !== clienteDireccion.value.trim()) return;
+    if(!lugares.length){
+      mostrarEstadoBusqueda("No encontramos esa dirección. Agrega la colonia o marca el punto en el mapa.");
       return;
     }
 
-    if(coords && clienteUbicacion){
-      actualizarUbicacionDesdeMapa(coords, true);
-      ultimaDireccionSinResultado = "";
-    }else{
-      ultimaDireccionSinResultado = direccion;
+    deliverySearchSource.hidden = false;
+    if(lugares.length === 1){
+      elegirDireccionEntrega(lugares[0]);
+      return;
     }
-
+    mostrarEstadoBusqueda("Elige la coincidencia más cercana a tu dirección.");
+    deliverySearchResults.hidden = false;
+    for(const lugar of lugares){
+      const opcion = document.createElement("button");
+      opcion.type = "button";
+      opcion.textContent = lugar.etiqueta;
+      opcion.addEventListener("click", () => elegirDireccionEntrega(lugar));
+      deliverySearchResults.append(opcion);
+    }
   }catch(_){
-    ultimaDireccionSinResultado = direccion;
+    if(solicitud === solicitudUbicacion){
+      mostrarEstadoBusqueda("La búsqueda no está disponible. Usa tu ubicación o marca el punto en el mapa.");
+    }
   }finally{
-    cotizacionDireccionEnProceso = false;
-    actualizarCotizacionEnvio();
+    if(solicitud === solicitudUbicacion){
+      btnDeliverySearch.disabled = false;
+      btnDeliverySearch.textContent = "Buscar en el mapa";
+    }
   }
 }
 
-async function asegurarCotizacionPorDireccion(){
+function elegirDireccionEntrega(lugar){
+  deliverySearchResults.hidden = true;
+  mostrarEstadoBusqueda(lugar.etiqueta);
+  actualizarUbicacionDesdeMapa(lugar, true);
+  if(lugar.aproximada && window.L){
+    deliveryMapStatus.textContent = "El punto es aproximado. Mueve el marcador hasta la entrada y confirma.";
+  }
+  enfocarMapaEntrega();
+}
 
-  const entrega =
-    document.getElementById("tipo-entrega").value;
+function marcarEntregaEnMapa(){
+  cancelarBusquedaEntrega();
+  marcarUbicacionEntregaPendiente();
+  if(mostrarMapaEntrega(extraerCoordenadasUbicacion(clienteUbicacion.value))){
+    enfocarMapaEntrega();
+  }
+  actualizarCotizacionEnvio();
+}
 
-  if(entrega !== "domicilio") return;
-
-  const direccion =
-    obtenerDireccionParaGeocodificar();
-
-  if(!direccion || direccion.length < 8) return;
-
-  const tieneCoords =
-    extraerCoordenadasUbicacion(
-      clienteUbicacion ? clienteUbicacion.value : ""
-    );
-
-  if(tieneCoords) return;
-
-  if(ultimaDireccionSinResultado === direccion) return;
-
-  await cotizarEnvioPorDireccion();
+function ubicarEnlaceEntrega(){
+  const coords = extraerCoordenadasUbicacion(deliveryLink.value);
+  if(!coords){
+    mostrarEstadoBusqueda("Ese enlace no incluye un punto. Busca la dirección o márcala en el mapa.");
+    return;
+  }
+  cancelarBusquedaEntrega();
+  deliveryLinkOptions.open = false;
+  actualizarUbicacionDesdeMapa(coords);
+  enfocarMapaEntrega();
 }
 
 function usarUbicacionParaEnvio(){
-
+  cancelarBusquedaEntrega();
   if(!navigator.geolocation){
-    alert("Tu navegador no permite compartir ubicacion.");
+    mostrarEstadoBusqueda("Tu navegador no permite compartir ubicación. Busca la dirección o márcala en el mapa.");
     return;
   }
 
-  if(btnDeliveryLocation){
-    btnDeliveryLocation.disabled = true;
-    btnDeliveryLocation.textContent = "Detectando ubicacion...";
-  }
+  const solicitud = solicitudUbicacion;
+  marcarUbicacionEntregaPendiente();
+  actualizarCotizacionEnvio();
+  btnDeliveryLocation.disabled = true;
+  btnDeliveryLocation.textContent = "Buscando ubicación…";
 
   navigator.geolocation.getCurrentPosition(
     pos => {
-      const lat = pos.coords.latitude.toFixed(6);
-      const lng = pos.coords.longitude.toFixed(6);
-
+      if(solicitud !== solicitudUbicacion) return;
+      cancelarBusquedaEntrega();
       actualizarUbicacionDesdeMapa(
-        { lat: Number(lat), lng: Number(lng) },
-        false
+        { lat: pos.coords.latitude, lng: pos.coords.longitude }
       );
-
-      if(btnDeliveryLocation){
-        btnDeliveryLocation.disabled = false;
-        btnDeliveryLocation.textContent =
-          "Actualizar ubicacion para cotizar envio";
-      }
+      enfocarMapaEntrega();
     },
     () => {
-      if(btnDeliveryLocation){
-        btnDeliveryLocation.disabled = false;
-        btnDeliveryLocation.textContent =
-          "Usar mi ubicacion para cotizar envio";
-      }
-
-      alert("No pudimos tomar tu ubicacion. Revisa permisos del navegador o pega un link con coordenadas.");
+      if(solicitud !== solicitudUbicacion) return;
+      cancelarBusquedaEntrega();
+      mostrarEstadoBusqueda("No pudimos obtener tu ubicación. Busca la dirección o marca el punto en el mapa.");
     },
     {
       enableHighAccuracy: true,
       timeout: 10000,
-      maximumAge: 300000
+      maximumAge: 60000
     }
   );
 }
 
-function calcularCostoEnvioPorKm(distanciaKm){
-
-  if(!Number.isFinite(distanciaKm)){
-    return {
-      costo: 0,
-      distanciaKm: null,
-      sujetoConfirmacion: true,
-      faltaUbicacion: true
-    };
-  }
-
-  const costo =
-    distanciaKm <= 5.5
-      ? 40
-      : 40 + Math.ceil((distanciaKm - 5.5) / 0.5) * 5;
-
-  return {
-    costo,
-    distanciaKm,
-    sujetoConfirmacion: false,
-    faltaUbicacion: false
-  };
+function ubicacionEntregaConfirmada(){
+  return direccionConfirmada !== null && direccionConfirmada === clienteDireccion.value.trim();
 }
 
 function obtenerTiendaCotizacion(){
@@ -870,14 +743,13 @@ function actualizarEstadoBotonesCotizacion(){
   const entrega = document.getElementById("tipo-entrega");
   const cotizando = Boolean(
     validacionPedidoEnProceso ||
-    cotizacionDireccionEnProceso ||
     (entrega && entrega.value === "domicilio" && cotizacionRutaPromesa)
   );
 
   if(btnConfirmar){
     btnConfirmar.disabled = cotizando;
     btnConfirmar.textContent = cotizando
-      ? "Calculando envio..."
+      ? "Calculando envío…"
       : "Revisar pedido";
   }
 
@@ -948,7 +820,6 @@ async function solicitarCotizacionRuta(coordsCliente){
         costo: Number(data.costo_envio),
         distanciaKm: Number(data.distancia_km),
         sujetoConfirmacion: false,
-        faltaUbicacion: false,
         metodo: data.metodo || "recorrido_en_calles",
         generadoEn: new Date().toISOString()
       };
@@ -1001,7 +872,7 @@ async function asegurarCotizacionRuta(){
     clienteUbicacion ? clienteUbicacion.value : ""
   );
 
-  if(!coordsCliente) return false;
+  if(!coordsCliente || !ubicacionEntregaConfirmada()) return null;
 
   const claveEsperada = crearClaveRuta(coordsCliente);
   const resultado = await solicitarCotizacionRuta(coordsCliente);
@@ -1013,29 +884,7 @@ async function asegurarCotizacionRuta(){
   return resultado;
 }
 
-function obtenerCotizacionEnvio(){
-
-  const entrega =
-    document.getElementById("tipo-entrega").value;
-
-  if(entrega !== "domicilio"){
-    return {
-      costo: 0,
-      distanciaKm: null,
-      sujetoConfirmacion: false,
-      faltaUbicacion: false
-    };
-  }
-
-  const coordsCliente =
-    extraerCoordenadasUbicacion(
-      clienteUbicacion ? clienteUbicacion.value : ""
-    );
-
-  if(!coordsCliente){
-    return calcularCostoEnvioPorKm(NaN);
-  }
-
+function obtenerCotizacionEnvio(coordsCliente){
   const clave = crearClaveRuta(coordsCliente);
 
   if(cotizacionRutaActual && cotizacionRutaActual.clave === clave){
@@ -1047,7 +896,6 @@ function obtenerCotizacionEnvio(){
       costo: 0,
       distanciaKm: null,
       sujetoConfirmacion: true,
-      faltaUbicacion: false,
       cotizandoRuta: false,
       errorRuta: cotizacionRutaError
     };
@@ -1061,7 +909,6 @@ function obtenerCotizacionEnvio(){
     costo: 0,
     distanciaKm: null,
     sujetoConfirmacion: true,
-    faltaUbicacion: false,
     cotizandoRuta: Boolean(cotizacionRutaPromesa),
     errorRuta: cotizacionRutaError
   };
@@ -1071,12 +918,10 @@ function actualizarCotizacionEnvio(){
 
   actualizarEstadoBotonesCotizacion();
 
-  if(!deliveryQuote) return;
-
   const entrega =
     document.getElementById("tipo-entrega").value;
-
-  if(entrega !== "domicilio"){
+  const coords = extraerCoordenadasUbicacion(clienteUbicacion.value);
+  if(entrega !== "domicilio" || !coords || !ubicacionEntregaConfirmada()){
     deliveryQuote.classList.add("hidden");
     return;
   }
@@ -1085,7 +930,7 @@ function actualizarCotizacionEnvio(){
     obtenerSubtotalCarrito();
 
   const cotizacion =
-    obtenerCotizacionEnvio();
+    obtenerCotizacionEnvio(coords);
 
   deliveryQuote.classList.remove("hidden");
   deliveryQuote.classList.toggle(
@@ -1093,21 +938,11 @@ function actualizarCotizacionEnvio(){
     cotizacion.sujetoConfirmacion
   );
 
-  if(cotizacionDireccionEnProceso){
-    deliveryQuote.classList.remove("warning");
-    deliveryQuote.innerHTML = `
-      <strong>Cotizando envio...</strong>
-      <span>Estamos ubicando la direccion escrita para calcular el envio.</span>
-      <span>Productos: $${subtotal}</span>
-    `;
-    return;
-  }
-
   if(cotizacion.cotizandoRuta){
     deliveryQuote.classList.remove("warning");
     deliveryQuote.innerHTML = `
       <strong>Calculando recorrido...</strong>
-      <span>Estamos midiendo la ruta por calles desde ${tiendaSeleccionada ? tiendaSeleccionada.nombre : "la sucursal"}.</span>
+      <span>Desde ${escapeHtml(tiendaSeleccionada?.nombre || "la sucursal")} hasta el punto confirmado.</span>
       <span>Productos: $${subtotal}</span>
     `;
     return;
@@ -1116,34 +951,15 @@ function actualizarCotizacionEnvio(){
   if(cotizacion.errorRuta){
     deliveryQuote.innerHTML = `
       <strong>No pudimos calcular el recorrido</strong>
-      <span>${cotizacion.errorRuta}. Revisa la ubicación e intenta nuevamente.</span>
-    `;
-    return;
-  }
-
-  if(cotizacion.faltaUbicacion){
-    deliveryQuote.innerHTML = `
-      <strong>Envio por cotizar</strong>
-      <span>Escribe la direccion completa o usa el boton de ubicacion para calcular el envio.</span>
-      <span>Si no podemos ubicarla automaticamente, quedara sujeto a confirmacion.</span>
-      <span>Productos: $${subtotal}</span>
-    `;
-    return;
-  }
-
-  if(cotizacion.sujetoConfirmacion){
-    deliveryQuote.innerHTML = `
-      <strong>Envio sujeto a confirmacion</strong>
-      <span>Distancia aproximada: ${cotizacion.distanciaKm.toFixed(1)} km</span>
-      <span>Productos: $${subtotal}</span>
+      <span>Revisa el punto de entrega o pulsa «Revisar pedido» para reintentar.</span>
     `;
     return;
   }
 
   deliveryQuote.innerHTML = `
-    <strong>Cotizacion de envio</strong>
+    <strong>Cotización de envío</strong>
     <span>Productos: $${subtotal}</span>
-    <span>Envio: $${cotizacion.costo}</span>
+    <span>Envío: $${cotizacion.costo} · ${cotizacion.distanciaKm} km por calles</span>
     <span>Total estimado: $${subtotal + cotizacion.costo}</span>
   `;
 }
@@ -2469,12 +2285,16 @@ function abrirCheckout(){
   }
 
   ajustarModoEntregaSucursal();
-  actualizarCotizacionEnvio();
   checkoutModal.classList.add("show");
+  if(document.getElementById("tipo-entrega").value === "domicilio"){
+    sincronizarMapaConUbicacion();
+  }
+  actualizarCotizacionEnvio();
 }
 
 function cerrarCheckout(){
   checkoutModal.classList.remove("show");
+  cancelarBusquedaEntrega();
 }
 
 document.querySelector(".checkout-btn")
@@ -2782,12 +2602,12 @@ document.getElementById("tipo-entrega")
           "El envío se cotiza desde la sucursal que elijas. Pandé puede reasignar internamente la preparación sin cambiarte el precio.";
       }
 
-      programarCotizacionPorDireccion();
       sincronizarMapaConUbicacion();
 
     }else{
 
       wrapper.classList.add("hidden");
+      cancelarBusquedaEntrega();
       ocultarMapaEntrega();
 
       if(tiendaWrapper){
@@ -2830,9 +2650,6 @@ async function validarPedido(){
 
   const direccion =
     document.getElementById("cliente-direccion");
-
-  const ubicacion =
-    document.getElementById("cliente-ubicacion");
 
   const errorTel =
     document.getElementById("error-telefono");
@@ -2929,35 +2746,21 @@ async function validarPedido(){
   actualizarEstadoBotonesCotizacion();
 
   try{
-    await asegurarCotizacionPorDireccion();
-
     if(entrega === "domicilio"){
-      const coordsEntrega =
-        extraerCoordenadasUbicacion(
-          ubicacion ? ubicacion.value : ""
-        );
+      const coordsEntrega = extraerCoordenadasUbicacion(clienteUbicacion.value);
 
       if(!coordsEntrega){
-        alert(
-          "No pudimos ubicar la direccion. Completa la direccion o usa el boton de ubicacion."
-        );
+        if(!btnDeliverySearch.disabled){
+          btnDeliverySearch.scrollIntoView({ block: "nearest" });
+          await buscarDireccionEntrega();
+        }
         return;
       }
 
-      mostrarMapaEntrega(coordsEntrega);
-
-      if(window.L && !ubicacionEntregaConfirmada){
-        alert(
-          "Revisa el marcador del mapa y confirma que corresponde al lugar de entrega."
-        );
-
-        if(deliveryMapWrap){
-          deliveryMapWrap.scrollIntoView({
-            behavior: "smooth",
-            block: "center"
-          });
-        }
-
+      if(!ubicacionEntregaConfirmada()){
+        marcarUbicacionEntregaPendiente();
+        sincronizarMapaConUbicacion();
+        enfocarMapaEntrega();
         return;
       }
 
@@ -2983,7 +2786,6 @@ async function validarPedido(){
         costo: 0,
         distanciaKm: null,
         sujetoConfirmacion: false,
-        faltaUbicacion: false,
         metodo: "recoger_en_tienda",
         generadoEn: new Date().toISOString()
       };
@@ -2993,7 +2795,9 @@ async function validarPedido(){
     actualizarEstadoBotonesCotizacion();
   }
 
-  if(!cotizacionEnvio || telefonoPedido.leer()?.number !== numeroWhatsapp) return;
+  if(!cotizacionEnvio || telefonoPedido.leer()?.number !== numeroWhatsapp ||
+    entrega !== document.getElementById("tipo-entrega").value ||
+    (entrega === "domicilio" && !ubicacionEntregaConfirmada())) return;
 
   cotizacionPedidoConfirmada = Object.freeze({
     ...cotizacionEnvio
@@ -3026,18 +2830,17 @@ async function validarPedido(){
     entrega === "domicilio"
       ? `<div>
           <strong>Recibe:</strong>
-          ${receptor ? receptor.value.trim() : ""}
+          ${escapeHtml(receptor.value.trim())}
          </div>
          <div>
-          <strong>Direccion:</strong>
-          ${direccion.value.trim()}
+          <strong>Dirección:</strong>
+          ${escapeHtml(direccion.value.trim())}
          </div>
-         ${ubicacion.value.trim()
-           ? `<div>
-                <strong>Ubicacion:</strong>
-                ${ubicacion.value.trim()}
-              </div>`
-           : ""}
+         <div>
+           <a href="${escapeHtml(clienteUbicacion.value)}" target="_blank" rel="noopener noreferrer">
+             Ver punto de entrega
+           </a>
+         </div>
          ${cotizacionEnvio.sujetoConfirmacion
            ? `<div>
                 <strong>Envio:</strong>
@@ -3175,6 +2978,7 @@ async function enviarPorWhatsapp(){
   if(
     !cotizacionEnvio ||
     !claveActual ||
+    (entrega === "domicilio" && !ubicacionEntregaConfirmada()) ||
     cotizacionEnvio.clave !== claveActual ||
     !tiendaActual ||
     cotizacionEnvio.idTienda !== tiendaActual.id_tienda
@@ -3457,16 +3261,11 @@ function limpiarFormulario(){
 
   actualizarOpcionesPago();
 
-  if(direccionTimer){
-    clearTimeout(direccionTimer);
-    direccionTimer = null;
-  }
-
+  cancelarBusquedaEntrega();
+  deliveryLink.value = "";
+  deliveryLinkOptions.open = false;
   ubicacionGeneradaPorDireccion = false;
-  ubicacionEntregaConfirmada = false;
-  cotizacionDireccionEnProceso = false;
-  ultimaDireccionSinResultado = "";
-  invalidarCotizacionRuta();
+  marcarUbicacionEntregaPendiente();
   ocultarMapaEntrega();
 
   document.getElementById("direccion-wrapper")

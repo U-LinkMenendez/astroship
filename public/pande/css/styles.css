@@ -1175,14 +1175,91 @@ body:has(.product-detail-dialog[open]) {
   color: #6f4d00;
 }
 
+.checkout-content #cliente-direccion {
+  min-height: 76px;
+}
+
+.delivery-address-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.delivery-address-actions > * {
+  flex: 1 1 145px;
+  min-width: 0;
+}
+
+.delivery-address-search,
 .delivery-location-btn {
-  width: 100%;
-  padding: 13px 14px;
+  min-height: 44px;
+  padding: 10px 14px;
+  border: 1px solid #c8b5a4;
   border-radius: 14px;
-  background: #008996;
-  color: #fff;
+  background: #fff;
+  color: var(--cafe);
   font-size: 14px;
-  font-weight: 900;
+  font-weight: 700;
+}
+
+.delivery-address-search {
+  border-color: var(--cafe);
+  background: var(--cafe);
+  color: #fff;
+}
+
+.delivery-map-pick,
+.delivery-link-options summary {
+  width: fit-content;
+  min-height: 40px;
+  padding: 8px 0;
+  color: var(--cafe);
+  font-size: 14px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.delivery-map-pick {
+  border: 0;
+  background: none;
+  text-align: left;
+}
+
+.delivery-link-options .delivery-address-actions {
+  margin-top: 4px;
+}
+
+.delivery-link-options input {
+  width: auto;
+  flex-grow: 3;
+}
+
+.delivery-search-status,
+.delivery-search-source {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.delivery-search-results button {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  margin: 0 0 6px;
+  padding: 10px 12px;
+  border: 1px solid #ded6cf;
+  border-radius: 12px;
+  background: #fff;
+  color: var(--ink);
+  text-align: left;
+  font: inherit;
+}
+
+.delivery-search-results button:focus-visible,
+.delivery-search-results button:hover {
+  border-color: var(--cafe);
 }
 
 .delivery-map-wrap {
@@ -1223,6 +1300,12 @@ body:has(.product-detail-dialog[open]) {
 
 .delivery-map-confirm-btn.confirmed {
   background: #2e7d32;
+}
+
+.delivery-map-confirm-btn:disabled,
+.delivery-address-actions button:disabled {
+  opacity: .68;
+  cursor: default;
 }
 
 .delivery-map-wrap .leaflet-control-attribution {
