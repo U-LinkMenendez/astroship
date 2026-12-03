@@ -1385,21 +1385,20 @@ body:has(#pedido-registrado[open]) {
 
 /* VALIDACIONES */
 
-.field-error {
-  display: none;
-  margin-top: -6px;
+.estado-revision-pedido {
+  margin: 6px 0 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #fff1ee;
   color: #b00020;
-  font-size: 13px;
-}
-
-.field-error.visible {
-  display: block;
+  font-size: 14px;
+  line-height: 1.4;
 }
 
 input.error,
 textarea.error,
 select.error,
-.date-field.error {
+.date-field:has(input.error) {
   border-color: #b00020;
 }
 
@@ -1408,7 +1407,7 @@ select.error,
 }
 
 .resumen-titulo {
-  margin-bottom: 12px;
+  margin: 0 0 12px;
   color: var(--cafe);
   font-size: 16px;
   font-weight: 900;
