@@ -112,3 +112,12 @@
 @media (max-width: 520px) {
   .editorial-needs { grid-template-columns: 1fr; }
 }
+
+.editorial-hero:has(.editorial-intro) {
+  padding-block: clamp(2rem, 4vw, 3.75rem);
+}
+
+.editorial-intro h1 {
+  max-width: 23ch;
+  font-size: clamp(2.4rem, 5vw, 4.2rem);
+}
