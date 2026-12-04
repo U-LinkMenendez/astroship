@@ -13,7 +13,8 @@ const { title, description, socialImage } = Astro.props;
 const path = Astro.url.pathname.replace(/\/$/, "") || "/";
 const home = path === "/" ? "" : "/";
 const footerLinks = [
-  { href: "/pricing", label: "Planes de chatbots" },
+  { href: "/about", label: "Acerca de" },
+  { href: "/pricing", label: "Planes y precios" },
   { href: "/contact", label: "Contacto" },
   { href: "/aviso-de-privacidad", label: "Aviso de privacidad" },
 ];
@@ -29,9 +30,9 @@ const footerLinks = [
           <span>U Link <strong>Systems</strong></span>
         </a>
         <nav aria-label="Navegación principal">
-          <a href={home + "#planes"}>Planes</a>
+          <a href="/pricing/" aria-current={path === "/pricing" ? "page" : undefined}>Planes</a>
           <a href={home + "#soluciones"}>Soluciones</a>
-          <a href={home + "#como-trabajamos"}>Cómo trabajamos</a>
+          <a href="/about/" aria-current={path === "/about" ? "page" : undefined}>Acerca de</a>
         </nav>
       </div>
     </header>
