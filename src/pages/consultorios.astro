@@ -1,0 +1,71 @@
+---
+import { Image } from "astro:assets";
+import consultorio from "@/assets/ulink-consultorio.webp";
+import recepcion from "@/assets/ulink-recepcion.webp";
+import { directLink } from "@/data/ulink-contact";
+import ULinkLayout from "@/layouts/ULinkLayout.astro";
+import "@/styles/ulink-editorial.css";
+
+const features = [
+  { title: "Agenda electrónica", detail: "Consulta la disponibilidad y programa, cambia o cancela citas desde una sola agenda." },
+  { title: "Confirmaciones por mensajería", detail: "Configura mensajes para confirmar citas, enviar recordatorios o avisar de un cambio de horario." },
+  { title: "Registro de pacientes e historial médico", detail: "Reúne el registro de cada paciente y el historial de sus consultas para que pueda revisarlo el personal autorizado." },
+  { title: "Acceso desde computadora y celular", detail: "Consulta la agenda y usa las funciones asignadas a tu cuenta desde ambos dispositivos." },
+  { title: "Respaldos automáticos diarios", detail: "El sistema genera una copia de respaldo cada día." },
+  { title: "Reservas en línea opcionales", detail: "Permite que tus pacientes soliciten una cita en línea con los horarios y tipos de consulta que tú definas." },
+];
+---
+
+<ULinkLayout
+  title="Software para consultorios médicos"
+  description="Agenda electrónica, confirmaciones por mensajería e historial médico en un sistema que U Link Systems configura para tu consultorio.">
+  <div class="editorial consultorios">
+    <section class="editorial-hero">
+      <div class="frame editorial-split">
+        <div>
+          <h1>Software para <em>consultorios médicos</em></h1>
+          <p class="editorial-lead"><strong>Tu agenda, tus pacientes y su historial médico en un sistema que se adapta a tu forma de trabajar.</strong></p>
+          <p>Coordina citas con recepción, confirma por mensaje y consulta lo que necesitas desde la computadora o el celular.</p>
+          <a class="button button-primary" {...directLink}>Me interesa para mi consultorio</a>
+        </div>
+        <Image src={consultorio} alt="Médica trabajando en su computadora desde el consultorio" widths={[480, 768, 1100]} sizes="(max-width: 760px) 100vw, 45vw" loading="eager" />
+      </div>
+    </section>
+
+    <section class="frame editorial-section" aria-labelledby="features">
+      <h2 id="features">De la primera cita <em>al seguimiento</em></h2>
+      <div class="editorial-grid editorial-steps">
+        {features.map(({ title, detail }) => (
+          <article class="editorial-card">
+            <h3>{title}</h3>
+            <p>{detail}</p>
+          </article>
+        ))}
+      </div>
+    </section>
+
+    <section class="editorial-band" aria-labelledby="setup">
+      <div class="frame editorial-section editorial-split">
+        <div>
+          <h2 id="setup">Lo configuramos <em>para tu consultorio</em></h2>
+          <p>Empezamos revisando cómo trabaja tu equipo: quién agenda, cómo confirma, qué anota en Excel o en libretas y qué información necesita conservar.</p>
+          <p>Con esa revisión acordamos qué datos incorporar, quién tendrá acceso a cada función y cómo quedará la agenda. Después probamos contigo el flujo de una cita, desde que se registra hasta su seguimiento.</p>
+          <p><strong>Entrega estimada de una semana para una implementación estándar</strong>, a partir de que acordamos el alcance y contamos con los insumos necesarios.</p>
+          <a class="button button-primary" {...directLink}>Hablemos de mi consultorio</a>
+        </div>
+        <Image src={recepcion} alt="Médico y recepcionista revisando una libreta y una tableta" widths={[480, 768, 1100]} sizes="(max-width: 760px) 100vw, 45vw" />
+      </div>
+    </section>
+  </div>
+</ULinkLayout>
+
+<style>
+  .consultorios :global(.editorial-split h2 + p),
+  .consultorios :global(.editorial-card h3 + p) {
+    margin-top: .75rem;
+  }
+
+  .consultorios :global(.editorial-split .button) {
+    margin-top: 1rem;
+  }
+</style>
