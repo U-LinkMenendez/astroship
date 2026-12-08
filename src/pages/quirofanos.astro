@@ -7,7 +7,7 @@ import ULinkLayout from "@/layouts/ULinkLayout.astro";
 import "@/styles/ulink-editorial.css";
 ---
 
-<ULinkLayout title="Agenda y software para administrar quirófanos" description="Administra múltiples quirófanos desde una sola agenda. Programa cirugías, controla permisos, coordina insumos y consulta indicadores de ocupación.">
+<ULinkLayout title="Agenda para quirófanos y programación de cirugías" description="Programa cirugías y consulta disponibilidad por sala. Gestiona reservas, bloqueos por mantenimiento y reportes de ocupación desde una sola agenda.">
   <div class="editorial surgical-page">
     <section class="editorial-hero"><div class="frame editorial-split">
     <div><h1>Administra todos tus quirófanos <em>desde una sola agenda</em></h1>
@@ -25,7 +25,30 @@ import "@/styles/ulink-editorial.css";
     <article class="editorial-card"><h3>Bloqueos por mantenimiento</h3><p>Marca una sala como no disponible durante el periodo de mantenimiento para que ese horario quede fuera de la agenda de reservas.</p></article>
     <article class="editorial-card"><h3>Indicadores al instante</h3><p>Genera reportes con los datos registrados. Consulta cirugías programadas y realizadas, horas utilizadas, ocupación y cancelaciones por sala o periodo, según los indicadores acordados.</p></article>
     </div></section>
-    <section class="editorial-band"><div class="frame editorial-section editorial-split">
+    <section class="editorial-band" aria-labelledby="ejemplo-agenda">
+      <div class="frame editorial-section">
+        <h2 id="ejemplo-agenda">¿En qué quirófano cabe la cirugía?</h2>
+        <p><strong>Ejemplo ficticio.</strong> Un cirujano solicita una sala el martes de 9:00 a 11:00. La persona que coordina las cirugías abre la agenda y compara las dos salas para ese mismo horario.</p>
+        <div class="editorial-grid editorial-needs">
+          <article class="editorial-card">
+            <h3>Antes de reservar</h3>
+            <dl class="agenda-example">
+              <div><dt>Quirófano 1</dt><dd><strong>Disponible.</strong> Se puede reservar.</dd></div>
+              <div><dt>Quirófano 2</dt><dd><strong>En mantenimiento.</strong> El horario está bloqueado.</dd></div>
+            </dl>
+          </article>
+          <article class="editorial-card">
+            <h3>Después de reservar</h3>
+            <dl class="agenda-example">
+              <div><dt>Quirófano 1</dt><dd><strong>Reservado para cirugía.</strong> El horario deja de estar disponible.</dd></div>
+              <div><dt>Quirófano 2</dt><dd><strong>En mantenimiento.</strong> El bloqueo sigue vigente.</dd></div>
+            </dl>
+          </article>
+        </div>
+        <p class="agenda-example-result">Coordinación asignó el <strong>Quirófano 1 de 9:00 a 11:00</strong>. Cuando otra persona del equipo consulta la agenda, puede ver que ese horario ya está ocupado.</p>
+      </div>
+    </section>
+    <section><div class="frame editorial-section editorial-split">
     <Image src={coordinacion} alt="Dos integrantes del equipo quirúrgico revisan una tableta" widths={[480, 768, 1100]} sizes="(max-width: 760px) 100vw, 45vw" />
     <div><h2>Una base que adaptamos <em>a tu forma de operar</em></h2>
     <p>Empezamos por entender cómo se solicita, autoriza y programa una cirugía en tu centro. Revisamos cuántas salas administras, quién interviene en cada paso y qué necesita saber cada equipo.</p>
@@ -41,4 +64,9 @@ import "@/styles/ulink-editorial.css";
   .surgical-page :global(.editorial-card p),
   .surgical-page :global(.editorial-split h2 + p) { margin-top: .75rem; }
   .surgical-page :global(.editorial-split p + .button) { margin-top: 1rem; }
+  .agenda-example { display: grid; gap: .65rem; margin-top: .9rem; }
+  .agenda-example div { padding-top: .65rem; border-top: 1px solid var(--line); }
+  .agenda-example dt { font-weight: 750; }
+  .agenda-example dd { margin: 0; color: var(--muted); }
+  .surgical-page .agenda-example-result { margin-top: 1rem; }
 </style>
