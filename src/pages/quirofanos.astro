@@ -7,23 +7,24 @@ import ULinkLayout from "@/layouts/ULinkLayout.astro";
 import "@/styles/ulink-editorial.css";
 ---
 
-<ULinkLayout title="Agenda para quirófanos y programación de cirugías" description="Programa cirugías y consulta disponibilidad por sala. Gestiona reservas, bloqueos por mantenimiento y reportes de ocupación desde una sola agenda.">
+<ULinkLayout title="Agenda de quirófanos y programación de cirugías" description="Software multiusuario para agenda de quirófanos. Programa cirugías, consulta disponibilidad por sala y coordina a tu equipo. Solicita una demostración.">
   <div class="editorial surgical-page">
     <section class="editorial-hero"><div class="frame editorial-split">
-    <div><h1>Administra todos tus quirófanos <em>desde una sola agenda</em></h1>
-    <p class="editorial-lead">Software multiusuario para clínicas, hospitales y centros quirúrgicos. Consulta la disponibilidad por sala, programa cirugías y coordina al equipo con permisos según su función.</p>
+    <div><h1>Agenda de quirófanos y <em>programación de cirugías</em></h1>
+    <p class="editorial-lead">Una agenda de quirófanos que reúne la programación de cirugías y la disponibilidad por sala. Coordinación, administración y el equipo quirúrgico pueden trabajar al mismo tiempo, cada quien con sus permisos.</p>
+    <p>Para clínicas y centros quirúrgicos que hoy coordinan horarios y cambios entre Excel y WhatsApp.</p>
     <a class="button button-primary" {...directLink}>Solicitar una demostración</a></div>
     <Image src={quirofano} alt="Quirófano preparado con mesa y lámparas quirúrgicas" widths={[480, 768, 1100]} sizes="(max-width: 760px) 100vw, 45vw" loading="eager" />
     </div></section>
     <section class="frame editorial-section">
-    <h2>De la programación al reporte <em>en un solo sistema</em></h2>
+    <h2>Qué puedes hacer con la <em>agenda quirúrgica</em></h2>
     <div class="editorial-grid editorial-steps">
-    <article class="editorial-card"><h3>Agenda para múltiples salas</h3><p>Consulta horarios por quirófano, asigna una sala y da seguimiento a cambios, cancelaciones y cirugías no realizadas.</p></article>
-    <article class="editorial-card"><h3>Usuarios y permisos por función</h3><p>Cada persona usa su propia cuenta. Define quién puede consultar la agenda, programar, modificar reservas, bloquear una sala o ver reportes.</p></article>
-    <article class="editorial-card"><h3>Avisos a cirujanos</h3><p>Si tu equipo lo requiere, configuramos avisos por correo y WhatsApp. Acordamos qué eventos los activan, quién los recibe y qué información incluyen.</p></article>
+    <article class="editorial-card"><h3>Consulta la disponibilidad por sala</h3><p>Compara horarios libres y ocupados para decidir en qué quirófano programar o reprogramar una cirugía. La agenda también muestra cancelaciones y cirugías no realizadas.</p></article>
+    <article class="editorial-card"><h3>Permisos por función del equipo</h3><p>Cada persona usa su propia cuenta. Define quién puede consultar la agenda, programar, modificar reservas, bloquear una sala o ver reportes.</p></article>
+    <article class="editorial-card"><h3>Avisos por WhatsApp y correo</h3><p>Si tu equipo lo requiere, configuramos avisos por correo y WhatsApp. Acordamos qué eventos los activan, quién los recibe y qué información incluyen.</p></article>
     <article class="editorial-card"><h3>Insumos de la sala</h3><p>Registra los insumos requeridos para cada cirugía y consulta qué debe preparar el equipo antes de ocupar el quirófano.</p></article>
     <article class="editorial-card"><h3>Bloqueos por mantenimiento</h3><p>Marca una sala como no disponible durante el periodo de mantenimiento para que ese horario quede fuera de la agenda de reservas.</p></article>
-    <article class="editorial-card"><h3>Indicadores al instante</h3><p>Genera reportes con los datos registrados. Consulta cirugías programadas y realizadas, horas utilizadas, ocupación y cancelaciones por sala o periodo, según los indicadores acordados.</p></article>
+    <article class="editorial-card"><h3>Reportes de ocupación al instante</h3><p>Genera reportes con los datos registrados. Consulta cirugías programadas y realizadas, horas utilizadas, ocupación y cancelaciones por sala o periodo, según los indicadores acordados.</p></article>
     </div></section>
     <section class="frame editorial-section" aria-labelledby="video-quirofanos">
       <h2 id="video-quirofanos">Mira cómo se programa una cirugía</h2>
@@ -32,6 +33,9 @@ import "@/styles/ulink-editorial.css";
         <source src="/quirofanos/demostracion.mp4" type="video/mp4" />
         <a href="/quirofanos/demostracion.mp4">Abrir el video de Quirófanos</a>
       </video>
+      <div class="editorial-actions">
+        <a class="button button-primary" {...directLink}>Solicitar una demostración</a>
+      </div>
     </section>
     <section class="editorial-band" aria-labelledby="ejemplo-agenda">
       <div class="frame editorial-section">
@@ -64,13 +68,14 @@ import "@/styles/ulink-editorial.css";
     <p>Empezamos por entender cómo se solicita, autoriza y programa una cirugía en tu centro. Revisamos cuántas salas administras, quién interviene en cada paso y qué necesita saber cada equipo.</p>
     <p>Con ese análisis, acordamos qué incluye la implementación y qué se configura para tu operación, desde los permisos y avisos hasta los insumos y la forma de medir la ocupación.</p>
     <p>Antes de ponerlo en marcha, revisamos con tu equipo escenarios de trabajo habituales para comprobar que el sistema refleja el flujo acordado.</p>
-    <a class="button button-primary" {...directLink}>Hablemos de tu operación</a></div>
+    <a class="button button-primary" {...directLink}>Solicitar una demostración</a></div>
     </div></section>
   </div>
 </ULinkLayout>
 
 <style>
   .surgical-page :global(.editorial-split .button) { margin-top: 1rem; }
+  .surgical-page :global(.editorial-hero p + p),
   .surgical-page :global(.editorial-card p),
   .surgical-page :global(.editorial-split h2 + p) { margin-top: .75rem; }
   .surgical-page :global(.editorial-split p + .button) { margin-top: 1rem; }

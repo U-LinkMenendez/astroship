@@ -143,6 +143,20 @@ const steps = [
         <p>Si tu equipo trabaja entre hojas de cálculo, mensajes y agendas, puedes empezar por el proceso que más tiempo te ocupa.</p>
       </div>
 
+      <section class="health-solutions" aria-labelledby="soluciones-medicas">
+        <h3 id="soluciones-medicas">Soluciones para clínicas y consultorios</h3>
+        <ul class="health-links">
+          <li class="solution">
+            <a href="/quirofanos/">Agenda de quirófanos</a>
+            <p>Consulta la disponibilidad por sala, programa cirugías y coordina cambios con tu equipo.</p>
+          </li>
+          <li class="solution">
+            <a href="/consultorios/">Software para consultorio médico</a>
+            <p>Organiza citas, confirmaciones e historial de pacientes desde una agenda compartida.</p>
+          </li>
+        </ul>
+      </section>
+
       <ul class="solution-grid" id="casos">
         {solutions.map(({ icon, title, description }) => (
           <li class="solution">
@@ -591,5 +605,30 @@ const steps = [
     .plan-custom .button {
       align-self: stretch;
     }
+  }
+  .health-solutions {
+    margin-block: 2rem;
+  }
+
+  .health-solutions h3 {
+    margin-bottom: .75rem;
+    font-size: 1.25rem;
+    font-weight: 750;
+  }
+
+  .health-links {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+    gap: 1rem;
+  }
+
+  .health-links a {
+    display: inline-block;
+    margin-bottom: .35rem;
+    font-size: 1.08rem;
+    font-weight: 720;
+    color: var(--accent-dark);
+    text-decoration: underline;
+    text-underline-offset: .2em;
   }
 </style>
