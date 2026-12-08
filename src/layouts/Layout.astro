@@ -8,7 +8,6 @@ import "../styles/global.css";
 
 export interface Props {
   title: string;
-  brand?: string;
   description?: string;
   socialImage?: { src: string; alt: string };
   siteChrome?: boolean;
@@ -16,21 +15,35 @@ export interface Props {
 
 const {
   title,
-  brand = "U Link Chatbots",
   description = "Automatiza tu WhatsApp, Facebook e Instagram para no perder más prospectos. Chatbots, CRM y agendamiento para PYMEs en México sin contratar más personal.",
   socialImage,
   siteChrome = true,
 } = Astro.props;
+const brand = "U Link Systems";
 const canonicalURL = new URL(Astro.url.pathname, Astro.site).toString();
 
 const resolvedImageWithDomain = new URL(
-  socialImage?.src ?? "/opengraph.jpg",
+  socialImage?.src ?? "/marca/ulink-systems.png",
   Astro.site
 ).toString();
 
 const makeTitle = title
   ? `${title} | ${brand}`
-  : "U Link Chatbots — Automatiza WhatsApp, Facebook e Instagram";
+  : brand;
+
+const homeURL = new URL("/", Astro.site).href;
+const homeStructuredData = {
+  "@context": "https://schema.org",
+  "@graph": [
+    { "@type": "WebSite", name: brand, url: homeURL },
+    {
+      "@type": "Organization",
+      name: brand,
+      url: homeURL,
+      logo: new URL("/marca/ulink-systems.png", homeURL).href,
+    },
+  ],
+};
 ---
 
 <!doctype html>
@@ -38,7 +51,7 @@ const makeTitle = title
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/png" sizes="96x96" href="/marca/ulink-icono.png" />
     <meta name="generator" content={Astro.generator} />
 
     <!-- <link rel="preload" as="image" href={src} alt="Hero" /> -->
@@ -49,22 +62,24 @@ const makeTitle = title
       twitter={{
         creator: "@ulinkmenendez",
         site: "@ulinkmenendez",
-        card: "summary_large_image",
+        card: socialImage ? "summary_large_image" : "summary",
       }}
       openGraph={{
         basic: {
           url: canonicalURL,
           type: "website",
-          title: brand === "U Link Chatbots" && !socialImage
-            ? "U Link Chatbots — Automatiza WhatsApp, Facebook e Instagram"
-            : makeTitle,
+          title: makeTitle,
           image: resolvedImageWithDomain,
         },
+        optional: { siteName: brand },
         image: {
           alt: socialImage?.alt ?? brand,
         },
       }}
     />
+    {Astro.url.pathname === "/" && (
+      <script type="application/ld+json" set:html={JSON.stringify(homeStructuredData)} />
+    )}
   </head>
   <body>
     {siteChrome && <Navbar />}

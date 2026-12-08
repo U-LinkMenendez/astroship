@@ -1,5 +1,4 @@
 ---
-import { Icon } from "astro-icon/components";
 import Layout from "@/layouts/Layout.astro";
 import "@/styles/ulink-site.css";
 
@@ -20,13 +19,13 @@ const footerLinks = [
 ];
 ---
 
-<Layout {title} {description} {socialImage} brand="U Link Systems" siteChrome={false}>
+<Layout {title} {description} {socialImage} siteChrome={false}>
   <div class="ulink-site">
     <a class="skip-link" href="#contenido">Ir al contenido</a>
     <header class="ulink-header">
       <div class="frame header-inner">
         <a class="wordmark" href="/" aria-label="U Link Systems, inicio">
-          <span class="brand-symbol"><Icon name="bx:link-alt" aria-hidden="true" /></span>
+          <img class="brand-symbol" src="/marca/ulink-icono.png" alt="" width="34" height="34" />
           <span>U Link <strong>Systems</strong></span>
         </a>
         <nav aria-label="Navegación principal">
