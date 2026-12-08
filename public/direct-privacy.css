@@ -80,7 +80,7 @@ body a:focus-visible,
 }
 
 .notice-brand {
-  gap: .24em;
+  gap: .55rem;
   font-size: 1.14rem;
   font-weight: 720;
   letter-spacing: -.03em;
