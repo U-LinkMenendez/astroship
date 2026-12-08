@@ -25,10 +25,20 @@ import "@/styles/ulink-editorial.css";
     <article class="editorial-card"><h3>Bloqueos por mantenimiento</h3><p>Marca una sala como no disponible durante el periodo de mantenimiento para que ese horario quede fuera de la agenda de reservas.</p></article>
     <article class="editorial-card"><h3>Indicadores al instante</h3><p>Genera reportes con los datos registrados. Consulta cirugías programadas y realizadas, horas utilizadas, ocupación y cancelaciones por sala o periodo, según los indicadores acordados.</p></article>
     </div></section>
+    <section class="frame editorial-section" aria-labelledby="video-quirofanos">
+      <h2 id="video-quirofanos">Mira cómo se programa una cirugía</h2>
+      <p>En 15 segundos, ve cómo se consulta la agenda y aparece la nueva reserva en el quirófano asignado.</p>
+      <video class="surgical-video" controls playsinline preload="metadata" width="1280" height="720" aria-labelledby="video-quirofanos">
+        <source src="/quirofanos/demostracion.mp4" type="video/mp4" />
+        <a href="/quirofanos/demostracion.mp4">Abrir el video de Quirófanos</a>
+      </video>
+    </section>
     <section class="editorial-band" aria-labelledby="ejemplo-agenda">
       <div class="frame editorial-section">
-        <h2 id="ejemplo-agenda">¿En qué quirófano cabe la cirugía?</h2>
-        <p><strong>Ejemplo ficticio.</strong> Un cirujano solicita una sala el martes de 9:00 a 11:00. La persona que coordina las cirugías abre la agenda y compara las dos salas para ese mismo horario.</p>
+        <h2 id="ejemplo-agenda">El día completo de tus quirófanos, <em>de un vistazo</em></h2>
+        <p>La agenda muestra el día completo en una cuadrícula, con una columna por quirófano y los horarios a la vista. De un vistazo sabes qué espacios siguen libres, qué cirugías ya se realizaron, cuáles vienen después y qué horarios están bloqueados por mantenimiento. Con unos pocos clics puedes cambiar la fecha para planear los próximos días, reservar una sala o actualizar un horario.</p>
+        <p><strong>Todo el equipo trabaja sobre la misma agenda.</strong> Varias personas pueden usarla al mismo tiempo, cada una con sus permisos. Cuando alguien guarda una reserva o actualiza un horario, el cambio se refleja al instante para el resto del equipo.</p>
+        <p><strong>Ejemplo ficticio.</strong> Un cirujano solicita una sala el martes de 9:00 a 11:00. Coordinación abre la agenda de ese día y compara los quirófanos para el mismo horario.</p>
         <div class="editorial-grid editorial-needs">
           <article class="editorial-card">
             <h3>Antes de reservar</h3>
@@ -69,4 +79,18 @@ import "@/styles/ulink-editorial.css";
   .agenda-example dt { font-weight: 750; }
   .agenda-example dd { margin: 0; color: var(--muted); }
   .surgical-page .agenda-example-result { margin-top: 1rem; }
+  #video-quirofanos,
+  #ejemplo-agenda {
+    scroll-margin-top: 8rem;
+  }
+
+  .surgical-video {
+    display: block;
+    width: 100%;
+    max-width: 58rem;
+    height: auto;
+    margin-top: 1rem;
+    background: var(--navy);
+    border-radius: .9rem;
+  }
 </style>
