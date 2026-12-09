@@ -1,6 +1,5 @@
 ---
 import { Icon } from "astro-icon/components";
-import Contactform from "@/components/contactform.astro";
 import { salesWhatsappLink } from "@/data/ulink-contact";
 import ULinkLayout from "@/layouts/ULinkLayout.astro";
 ---
@@ -14,31 +13,23 @@ import ULinkLayout from "@/layouts/ULinkLayout.astro";
   </section>
 
   <div class="contact-grid frame">
-    <div class="contact-methods">
-      <section class="contact-card whatsapp-card" aria-labelledby="chat-title">
-        <span class="contact-icon"><Icon name="bx:message-rounded-dots" aria-hidden="true" /></span>
-        <h2 id="chat-title">Habla con un asesor</h2>
-        <p>Escríbenos directamente por WhatsApp para hablar de tu proyecto.</p>
-        <a class="button button-primary" {...salesWhatsappLink}>
-          Chatear por WhatsApp
-          <Icon name="bx:right-arrow-alt" aria-hidden="true" />
-        </a>
-      </section>
+    <section class="contact-card whatsapp-card" aria-labelledby="chat-title">
+      <span class="contact-icon"><Icon name="bx:message-rounded-dots" aria-hidden="true" /></span>
+      <h2 id="chat-title">Habla con un asesor</h2>
+      <p>Escríbenos directamente por WhatsApp para hablar de tu proyecto.</p>
+      <a class="button button-primary" {...salesWhatsappLink}>
+        Chatear por WhatsApp
+        <Icon name="bx:right-arrow-alt" aria-hidden="true" />
+      </a>
+    </section>
 
-      <section class="contact-card contact-details" aria-labelledby="details-title">
-        <h2 id="details-title">Correo y teléfono</h2>
-        <ul>
-          <li><a href="mailto:contacto@menendez.lat"><Icon name="bx:envelope" aria-hidden="true" /> contacto@menendez.lat</a></li>
-          <li><a href="tel:+529996690192"><Icon name="bx:phone" aria-hidden="true" /> +52 (999) 669 0192</a></li>
-          <li><Icon name="bx:map" aria-hidden="true" /><span>Mérida, Yucatán, México</span></li>
-        </ul>
-      </section>
-    </div>
-
-    <section class="contact-card contact-form-card" aria-labelledby="whatsapp-title">
-      <h2 id="whatsapp-title">Escríbenos por WhatsApp</h2>
-      <p>Prepara tu consulta y revísala en WhatsApp antes de enviarla.</p>
-      <Contactform />
+    <section class="contact-card contact-details" aria-labelledby="details-title">
+      <h2 id="details-title">Correo y teléfono</h2>
+      <ul>
+        <li><a href="mailto:contacto@menendez.lat"><Icon name="bx:envelope" aria-hidden="true" /> contacto@menendez.lat</a></li>
+        <li><a href="tel:+529996690192"><Icon name="bx:phone" aria-hidden="true" /> +52 (999) 669 0192</a></li>
+        <li><Icon name="bx:map" aria-hidden="true" /><span>Mérida, Yucatán, México</span></li>
+      </ul>
     </section>
   </div>
 </ULinkLayout>
@@ -46,15 +37,9 @@ import ULinkLayout from "@/layouts/ULinkLayout.astro";
 <style>
   .contact-grid {
     display: grid;
-    grid-template-columns: minmax(0, .84fr) minmax(0, 1fr);
-    align-items: start;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 1rem;
     padding-block: clamp(2rem, 5vw, 4rem);
-  }
-
-  .contact-methods {
-    display: grid;
-    gap: 1rem;
   }
 
   .contact-card {
