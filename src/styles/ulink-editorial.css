@@ -121,3 +121,38 @@
   max-width: 23ch;
   font-size: clamp(2.4rem, 5vw, 4.2rem);
 }
+
+.editorial .product-monthly-price {
+  margin-top: 1.15rem;
+  color: var(--accent-dark);
+}
+
+.product-monthly-price strong {
+  margin-inline-end: .22rem;
+  font-size: 1.55rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.product-scope {
+  max-width: 53ch;
+  margin-top: .3rem;
+  color: var(--muted);
+  font-size: .93rem;
+  line-height: 1.5;
+}
+
+.editorial .implementation-note {
+  color: var(--muted);
+  font-size: .93rem;
+}
+
+.implementation-note a {
+  color: var(--accent-dark);
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: .15em;
+}
+
+.product-scope + .implementation-note {
+  margin-top: .65rem;
+}

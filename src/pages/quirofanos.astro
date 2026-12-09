@@ -3,6 +3,7 @@ import { Image } from "astro:assets";
 import quirofano from "@/assets/ulink-quirofano.webp";
 import coordinacion from "@/assets/ulink-coordinacion.webp";
 import { directLink } from "@/data/ulink-contact";
+import { monthlyPriceLabel, plans, standardImplementationPrice } from "@/data/ulink-plans";
 import ULinkLayout from "@/layouts/ULinkLayout.astro";
 import "@/styles/ulink-editorial.css";
 ---
@@ -13,6 +14,11 @@ import "@/styles/ulink-editorial.css";
     <div><h1>Agenda de quirófanos y <em>programación de cirugías</em></h1>
     <p class="editorial-lead">Una agenda de quirófanos que reúne la programación de cirugías y la disponibilidad por sala. Coordinación, administración y el equipo quirúrgico pueden trabajar al mismo tiempo, cada quien con sus permisos.</p>
     <p>Para clínicas y centros quirúrgicos que hoy coordinan horarios y cambios entre Excel y WhatsApp.</p>
+    <p class="product-monthly-price"><strong>{plans.quirofanos.price}</strong> {monthlyPriceLabel}</p>
+    <ul class="product-scope">
+      {plans.quirofanos.scope.map((item) => <li>{item}</li>)}
+    </ul>
+    <p class="implementation-note"><a href="/pricing/#implementacion-estandar">Implementación estándar</a> de {standardImplementationPrice} en un solo pago.</p>
     <a class="button button-primary" {...directLink}>Solicitar una demostración</a></div>
     <Image src={quirofano} alt="Quirófano preparado con mesa y lámparas quirúrgicas" widths={[480, 768, 1100]} sizes="(max-width: 760px) 100vw, 45vw" loading="eager" />
     </div></section>

@@ -1,55 +1,102 @@
 ---
 import { Icon } from "astro-icon/components";
 import { directLink } from "@/data/ulink-contact";
-import { plans } from "@/data/ulink-plans";
+import { monthlyPriceLabel, plans, standardImplementationPrice } from "@/data/ulink-plans";
 import ULinkLayout from "@/layouts/ULinkLayout.astro";
 import "@/styles/ulink-editorial.css";
+
+const medicalPlans = [plans.quirofanos, plans.consultorios];
+const webPlan = plans.sitioWeb;
 ---
 
-<ULinkLayout title="Planes y precios" description="Compara los planes de U Link Systems. Sitio Web desde $890 MXN al mes, Sitio + Operación por $1,690 MXN al mes y proyectos a la medida.">
-  <div class="editorial">
+<ULinkLayout title="Planes y precios" description="Consulta las mensualidades de U Link Systems para agenda de quirófanos, software para consultorios y sitio web administrado.">
+  <div class="editorial price-offer">
     <section class="editorial-hero">
       <div class="frame editorial-intro">
-        <p class="editorial-label">Planes y precios</p>
-        <h1>Elige según lo que <em>necesitas resolver hoy</em></h1>
-        <p class="editorial-lead">Los dos planes mensuales incluyen alojamiento y mantenimiento técnico. <strong>La primera mensualidad cubre la puesta en marcha estándar.</strong></p>
+        <h1>Planes <em>y precios</em></h1>
+        <p class="editorial-lead">Elige una agenda para tu equipo de salud o un sitio web administrado para tu negocio.</p>
       </div>
     </section>
-    <section class="frame editorial-section" aria-label="Comparar planes de U Link Systems">
-      <div class="editorial-grid editorial-plan-grid">
-        {plans.map(({ title, price, description, includes, action, featured }) => (
-          <article class:list={["editorial-card", "editorial-plan", { "editorial-featured": featured }]}>
-            <h2>{title}</h2>
-            <p class="editorial-price"><strong>{price}</strong> <span>MXN al mes</span></p>
+
+    <section class="frame editorial-section" aria-labelledby="medical-plans">
+      <h2 id="medical-plans">Software para clínicas y consultorios</h2>
+      <div class="editorial-grid editorial-needs">
+        {medicalPlans.map(({ title, href, price, scope, description, action }) => (
+          <article class="editorial-card editorial-plan medical-price">
+            <h3><a class="plan-link" href={href}>{title}</a></h3>
+            <p class="editorial-price"><strong>{price}</strong> <span>{monthlyPriceLabel}</span></p>
             <p>{description}</p>
             <ul>
-              {includes.map((item) => <li><Icon name="bx:check" aria-hidden="true" /><span>{item}</span></li>)}
+              {scope.map((item) => <li><Icon name="bx:check" aria-hidden="true" /><span>{item}</span></li>)}
             </ul>
-            <a class:list={["button", featured ? "button-primary" : "button-outline"]} {...directLink}>{action}</a>
+            <p class="implementation-note"><strong>Implementación estándar</strong> de {standardImplementationPrice} en un solo pago.</p>
+            <a class="button button-primary" {...directLink}>{action}</a>
           </article>
         ))}
-        <article class="editorial-card editorial-plan">
-          <h2>Proyecto a la medida</h2>
-          <p class="editorial-price editorial-custom">Cotización personalizada</p>
-          <p>Para operaciones que requieren una implementación específica.</p>
+      </div>
+
+      <section class="standard-implementation" id="implementacion-estandar" aria-labelledby="implementation-title">
+        <h3 id="implementation-title">Qué incluye la implementación estándar</h3>
+        <ul>
+          <li>Ajuste del sistema a la forma de trabajo administrativo de tu equipo</li>
+          <li>Configuración de usuarios y sus accesos</li>
+          <li>Carga inicial de datos</li>
+          <li>Aplicación de tu imagen corporativa</li>
+          <li>Instalación del sistema en los equipos de trabajo</li>
+          <li>Ajustes menores durante la puesta en marcha</li>
+        </ul>
+        <p>Otras necesidades se cotizan por separado.</p>
+      </section>
+    </section>
+
+    <section class="editorial-band" id="sitio-web-administrado" aria-labelledby="web-plan">
+      <div class="frame editorial-section">
+        <article class="editorial-card editorial-plan web-plan">
+          <h2 id="web-plan">{webPlan.title}</h2>
+          <p class="editorial-price"><strong>{webPlan.price}</strong> <span>{monthlyPriceLabel}</span></p>
           <ul>
-            <li><Icon name="bx:check" aria-hidden="true" /><span>Varios procesos o sucursales</span></li>
-            <li><Icon name="bx:check" aria-hidden="true" /><span>Migración de datos o conexión con otras herramientas</span></li>
-            <li><Icon name="bx:check" aria-hidden="true" /><span>Implementación y mensualidad según el alcance</span></li>
+            {webPlan.scope.map((item) => <li><Icon name="bx:check" aria-hidden="true" /><span>{item}</span></li>)}
           </ul>
-          <a class="button button-outline" {...directLink}>Cotizar mi proyecto</a>
+          <p>{webPlan.description}</p>
+          <a class="button button-outline" {...directLink}>{webPlan.action}</a>
         </article>
       </div>
     </section>
-    <section class="editorial-band">
-      <div class="frame editorial-section">
-        <h2>¿Cuál me conviene?</h2>
-        <ul class="editorial-grid editorial-steps">
-          <li><h3>Que me encuentren y me escriban</h3><p>Empieza con <strong>Sitio Web</strong> si te urge tener una página donde los clientes puedan consultarte.</p></li>
-          <li><h3>Ordenar un proceso del día a día</h3><p>Elige <strong>Sitio + Operación</strong> si además quieres organizar citas, pedidos o cobros.</p></li>
-          <li><h3>Conectar herramientas o sucursales</h3><p>Cuéntanos cómo trabaja tu equipo y cotizamos un <strong>proyecto a la medida</strong>.</p></li>
-        </ul>
+
+    <section class="frame editorial-section" aria-labelledby="pricing-contact">
+      <h2 id="pricing-contact">¿Cómo trabaja tu equipo hoy?</h2>
+      <p>Cuéntanos cómo llevas tus citas, tus salas o la información de tu negocio. Te mostramos cómo quedaría la solución en tu operación.</p>
+      <div class="editorial-actions">
+        <a class="button button-primary" {...directLink}>Hablar con un asesor</a>
       </div>
     </section>
   </div>
 </ULinkLayout>
+
+<style>
+  #sitio-web-administrado { scroll-margin-top: var(--scroll-offset); }
+  .medical-price h3 { font-size: clamp(1.4rem, 2.5vw, 1.95rem); }
+  .plan-link { text-decoration: underline; text-underline-offset: .18em; }
+  .plan-link:hover { color: var(--accent-dark); }
+  .web-plan { max-width: 47rem; }
+
+  .standard-implementation {
+    scroll-margin-top: var(--scroll-offset);
+    margin-top: var(--editorial-gap);
+    padding-top: var(--editorial-gap);
+    border-top: 1px solid var(--line);
+  }
+
+  .standard-implementation ul {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .45rem 2rem;
+    margin-block: .85rem;
+    padding-inline-start: 1.25rem;
+    list-style: disc;
+  }
+
+  @media (max-width: 640px) {
+    .standard-implementation ul { grid-template-columns: 1fr; }
+  }
+</style>
