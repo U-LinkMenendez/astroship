@@ -140,6 +140,10 @@
   color: var(--on-dark);
 }
 
+.ulink-header nav .mobile-nav-link {
+  display: none;
+}
+
 .ulink-header nav a:is(:hover, [aria-current="page"]),
 .ulink-footer nav a:is(:hover, [aria-current="page"]) {
   text-decoration: underline;
@@ -290,11 +294,15 @@
     padding-bottom: .55rem;
   }
 
+  .ulink-header nav .mobile-nav-link {
+    display: inline-flex;
+  }
+
   .ulink-header .menu-toggle:not([hidden]) + nav {
     position: absolute;
     inset: 100% 0 auto;
     display: grid;
-    max-height: min(19rem, 65dvh);
+    max-height: min(22rem, 65dvh);
     overflow: auto;
     padding: .35rem max(1.125rem, calc((100% - 74rem) / 2));
     border-block: 1px solid var(--night-border);
