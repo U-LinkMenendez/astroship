@@ -1,0 +1,249 @@
+---
+import ULinkLayout from "@/layouts/ULinkLayout.astro";
+import { salesWhatsappLink, whatsappDraft } from "@/data/ulink-contact";
+import type { SpecializedService } from "@/data/ulink-specialized-services";
+import "@/styles/ulink-editorial.css";
+
+interface Props {
+  service: SpecializedService;
+}
+
+const { service } = Astro.props;
+const contact = {
+  ...salesWhatsappLink,
+  href: whatsappDraft(salesWhatsappLink.href, service.whatsappMessage),
+};
+---
+
+<ULinkLayout title={`${service.name} · ${service.descriptor}`} description={service.seoDescription}>
+  <div class:list={["editorial specialized-service", service.theme]}>
+    <section class="editorial-hero" aria-labelledby="service-title">
+      <div class="frame editorial-split">
+        <div>
+          <div class="service-name">
+            <span class="service-icon" aria-hidden="true">
+              {service.theme === "rescue" ? (
+                <span class="recovery-symbol">
+                  <span class="life-ring"></span>
+                  <span class="recovery-terminal recovery-terminal-left"></span>
+                  <span class="recovery-terminal recovery-terminal-right"></span>
+                </span>
+              ) : (
+                <span class="checklist"><span></span><span></span><span></span></span>
+              )}
+            </span>
+            <span>{service.name}</span>
+          </div>
+          <h1 id="service-title">{service.promise}</h1>
+          <p class="editorial-lead">{service.descriptor}</p>
+          <p>{service.intro}</p>
+          <div class="editorial-actions">
+            <a class="button button-primary service-button" {...contact}>{service.action}</a>
+            <a class="button button-outline" href="#opciones">Ver opciones</a>
+          </div>
+        </div>
+        <aside class="editorial-card service-example" aria-labelledby="example-title">
+          <p class="example-label">{service.example.label}</p>
+          <h2 id="example-title">{service.example.title}</h2>
+          <p>{service.example.description}</p>
+          {service.example.metrics && (
+            <dl class="example-metrics">
+              {service.example.metrics.map(({ value, label }) => (
+                <div><dt>{label}</dt><dd>{value}</dd></div>
+              ))}
+            </dl>
+          )}
+          <p class="example-outcome">{service.example.outcome}</p>
+        </aside>
+      </div>
+    </section>
+
+    <section class="frame editorial-section" aria-labelledby="service-scope">
+      <h2 id="service-scope">{service.theme === "rescue" ? "Qué podemos recuperar" : "Qué evaluamos"}</h2>
+      <div class="editorial-grid editorial-steps">
+        {service.features.map(({ title, description }) => (
+          <article class="editorial-card">
+            <h3>{title}</h3>
+            <p>{description}</p>
+          </article>
+        ))}
+      </div>
+    </section>
+
+    <section class="editorial-band service-pricing" id="opciones" aria-labelledby="options-title">
+      <div class="frame editorial-section">
+        <h2 id="options-title">Opciones de servicio</h2>
+        <p>{service.nextStep}</p>
+        <fieldset class="currency-selector">
+          <legend>Moneda</legend>
+          <label><input type="radio" name="currency" value="mxn" checked /> MXN</label>
+          <label><input type="radio" name="currency" value="usd" /> USD</label>
+        </fieldset>
+        <div class="editorial-grid editorial-needs service-offers">
+          {service.offers.map(({ title, mxn, usd, summary }) => (
+            <article class="editorial-card">
+              <h3>{title}</h3>
+              <p class="offer-price"><strong data-currency="mxn">{mxn}</strong><strong data-currency="usd">{usd}</strong></p>
+              <p>{summary}</p>
+            </article>
+          ))}
+        </div>
+        <details class="service-additional">
+          <summary>{service.theme === "rescue" ? "Ver recuperación avanzada, auditoría y mantenimiento" : "Ver evaluación mensual y opciones para agencias"}</summary>
+          <ul>
+            {service.additionalOffers.map(({ title, mxn, usd, summary }) => (
+              <li>
+                <h3>{title}</h3>
+                <p class="offer-price"><strong data-currency="mxn">{mxn}</strong><strong data-currency="usd">{usd}</strong></p>
+                <p>{summary}</p>
+              </li>
+            ))}
+          </ul>
+        </details>
+        <p class="service-terms">{service.scope}</p>
+        <div class="editorial-actions">
+          <a class="button button-primary service-button" {...contact}>{service.action}</a>
+        </div>
+      </div>
+    </section>
+  </div>
+</ULinkLayout>
+
+<style>
+  .rescue { --service-accent: #b42332; --service-hover: #8d1926; --service-tint: #fcebed; }
+  .verify { --service-accent: #00796e; --service-hover: #005d55; --service-tint: #e0f4ef; }
+
+  .service-name {
+    display: flex;
+    align-items: center;
+    gap: .8rem;
+    margin-bottom: 1rem;
+    color: var(--service-accent);
+    font-size: clamp(1.15rem, 2.1vw, 1.6rem);
+    font-weight: 750;
+  }
+
+  .service-icon {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 3.45rem;
+    height: 3.45rem;
+    border-radius: .85rem;
+    background: var(--service-tint);
+  }
+
+  .recovery-symbol { position: relative; width: 3rem; height: 3rem; }
+
+  .life-ring {
+    position: absolute;
+    inset: .5rem;
+    border: 1.5px solid currentColor;
+    border-radius: 50%;
+    background: repeating-conic-gradient(from -22.5deg, currentColor 0deg 45deg, transparent 45deg 90deg);
+  }
+
+  .life-ring::after {
+    content: "";
+    position: absolute;
+    inset: .31rem;
+    border: 1.5px solid currentColor;
+    border-radius: 50%;
+    background: var(--service-tint);
+  }
+
+  .recovery-terminal {
+    position: absolute;
+    top: 50%;
+    width: .36rem;
+    height: 1.5px;
+    transform: translateY(-50%);
+    background: currentColor;
+  }
+
+  .recovery-terminal::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    width: .29rem;
+    height: .29rem;
+    transform: translateY(-50%);
+    border: 1.5px solid currentColor;
+    border-radius: 50%;
+    background: var(--service-tint);
+  }
+
+  .recovery-terminal-left { left: .18rem; }
+  .recovery-terminal-right { right: .18rem; }
+  .recovery-terminal-left::before { left: -.14rem; }
+  .recovery-terminal-right::before { right: -.14rem; }
+
+  .checklist { display: grid; gap: .28rem; width: 1.4rem; }
+  .checklist span { position: relative; margin-left: .69rem; border-bottom: 2px solid currentColor; height: .32rem; }
+  .checklist span::before {
+    content: "";
+    position: absolute;
+    left: -.68rem;
+    top: -.02rem;
+    width: .36rem;
+    height: .22rem;
+    transform: rotate(-45deg);
+    border-left: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+  }
+
+  .specialized-service h1 { font-size: clamp(2.55rem, 5.2vw, 4.7rem); }
+  .specialized-service .editorial-lead { color: var(--ink); font-weight: 650; }
+  .specialized-service .service-button { background: var(--service-accent); }
+  .specialized-service .service-button:hover { background: var(--service-hover); }
+
+  .service-example { border-top: 4px solid var(--service-accent); }
+  .service-example h2 { margin-top: .6rem; font-size: clamp(1.55rem, 2.8vw, 2.35rem); }
+  .service-example h2 + p { margin-top: .75rem; }
+  .service-example .example-label { color: var(--service-accent); font-weight: 680; font-size: .9rem; }
+  .service-example .example-outcome {
+    margin-top: 1rem;
+    padding: .85rem 1rem;
+    border-radius: .55rem;
+    background: var(--service-tint);
+    color: var(--ink);
+  }
+
+  .example-metrics {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: .7rem;
+    margin-top: 1rem;
+  }
+  .example-metrics div { display: grid; grid-template-rows: auto 1fr; padding-block: .6rem; border-top: 1px solid var(--line); }
+  .example-metrics dt { grid-row: 2; color: var(--muted); font-size: .8rem; }
+  .example-metrics dd { grid-row: 1; margin: 0; color: var(--service-accent); font-size: 1.4rem; font-weight: 750; }
+
+  #opciones { scroll-margin-top: var(--scroll-offset); }
+  .currency-selector { display: flex; gap: 1rem; margin-block: 1.2rem .9rem; padding: 0; border: 0; }
+  .currency-selector legend { margin-bottom: .3rem; color: var(--muted); font-size: .87rem; font-weight: 650; }
+  .currency-selector label { display: inline-flex; align-items: center; min-height: 2rem; gap: .4rem; }
+  .currency-selector input { accent-color: var(--service-accent); }
+  .service-pricing:has(input[value="mxn"]:checked) [data-currency="usd"],
+  .service-pricing:has(input[value="usd"]:checked) [data-currency="mxn"] { display: none; }
+
+  .service-pricing .offer-price {
+    margin-top: .55rem;
+    color: var(--service-accent);
+    font-size: clamp(1.15rem, 2vw, 1.65rem);
+    line-height: 1.35;
+  }
+  .service-pricing .offer-price + p { margin-top: .55rem; }
+  .service-additional {
+    margin-top: 1.15rem;
+    padding: .9rem 1rem;
+    border: 1px solid var(--line);
+    border-radius: .65rem;
+    background: #fff;
+  }
+  .service-additional summary { cursor: pointer; font-weight: 650; }
+  .service-additional summary:focus-visible { outline: 2px solid #638df1; outline-offset: 4px; }
+  .service-additional ul { display: grid; gap: 1rem; margin-top: 1rem; }
+  .service-additional li { padding-top: 1rem; border-top: 1px solid var(--line); }
+  .service-terms { margin-top: 1.15rem; max-width: 70ch; }
+</style>
