@@ -77,7 +77,11 @@ const socialImage = await getImage({
     <section class="frame editorial-section" id="como-trabajamos" aria-labelledby="trabajo-title">
       <h2 id="trabajo-title">Cómo trabajamos contigo</h2>
       <ol class="editorial-grid editorial-steps">
-        <li><h3>Revisamos cómo trabajas</h3><p>Cuéntanos cómo organizas hoy tus salas, tus citas o la información de tu negocio.</p></li>
+        <li>
+          <h3>Revisamos cómo trabajas</h3>
+          <p>Cuéntanos cómo organizas hoy tus salas, tus citas o la información de tu negocio.</p>
+          <a class="home-text-link home-guide-link" href="/organizar-informacion-equipo/">Guía para organizar la información del equipo</a>
+        </li>
         <li><h3>Acordamos el alcance</h3><p>Definimos qué necesita tu equipo y qué incluye la puesta en marcha.</p></li>
         <li><h3>Ponemos en marcha y damos soporte</h3><p>Probamos contigo el flujo de trabajo y te acompañamos en el arranque.</p></li>
       </ol>
@@ -124,7 +128,8 @@ const socialImage = await getImage({
   .home-hero .button-outline:hover { background: #1a3151; }
 
   .home-solutions { margin-top: 1.35rem; }
-  .home-solutions a {
+  .home-solutions a,
+  .home-guide-link {
     color: var(--accent-dark);
     text-decoration: underline;
     text-underline-offset: .18em;

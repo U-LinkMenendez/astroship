@@ -6,7 +6,15 @@ import icon from "astro-icon";
 import directPrivacyPage from "./scripts/direct-privacy-page.mjs";
 
 // Publish only the public U Link pages intended for search.
-const sitemapPaths = new Set(["/", "/about", "/contact", "/pricing", "/quirofanos", "/consultorios"]);
+const sitemapPaths = new Set([
+  "/",
+  "/about",
+  "/contact",
+  "/pricing",
+  "/quirofanos",
+  "/consultorios",
+  "/organizar-informacion-equipo",
+]);
 
 // https://astro.build/config
 export default defineConfig({

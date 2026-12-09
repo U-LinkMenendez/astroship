@@ -1,0 +1,225 @@
+---
+import { Image, getImage } from "astro:assets";
+import registrosDispersos from "@/assets/guia-registros-dispersos.webp";
+import recepcionAgenda from "@/assets/guia-recepcion-agenda.webp";
+import equipoCoordinado from "@/assets/guia-equipo-coordinado.webp";
+import ULinkLayout from "@/layouts/ULinkLayout.astro";
+import "@/styles/ulink-editorial.css";
+
+const title = "Cómo organizar la información del equipo sin depender de una sola persona";
+const description = "Descubre los problemas y costos ocultos de organizar citas y operaciones con Excel, stickers, libretas y archivos sueltos. Conoce cómo un sistema centralizado evita la dependencia de una sola persona.";
+const coverAlt = "Una coordinadora rodeada de hojas de cálculo, notas adhesivas y libretas";
+const socialImage = await getImage({
+  src: registrosDispersos,
+  width: 1200,
+  height: 630,
+  fit: "cover",
+  format: "webp",
+});
+---
+
+<ULinkLayout {title} {description} socialImage={{ src: socialImage.src, alt: coverAlt }}>
+  <article class="editorial team-guide" aria-labelledby="guide-title">
+    <header class="editorial-hero">
+      <div class="frame editorial-split">
+        <div class="guide-intro">
+          <h1 id="guide-title">Cómo organizar la información del equipo <em>sin depender de una sola persona</em></h1>
+          <p class="editorial-lead">Cuando un consultorio, una clínica o un centro quirúrgico crece, es común que la información se acumule en varios lugares a la vez. Hojas de Excel, mensajes de WhatsApp, stickers en el monitor, libretas de recepción y archivos de texto. Al principio parece práctico. Con el tiempo, mantener todo al día se vuelve más difícil.</p>
+        </div>
+        <figure class="guide-figure guide-cover">
+          <Image
+            src={registrosDispersos}
+            alt={coverAlt}
+            widths={[480, 768, 1120, 1600]}
+            sizes="(max-width: 760px) calc(100vw - 56px), (max-width: 1240px) 43vw, 540px"
+            loading="eager"
+            fetchpriority="high"
+          />
+        </figure>
+      </div>
+    </header>
+
+    <div class="frame guide-body">
+      <section class="guide-section guide-prose" aria-labelledby="archivos">
+        <h2 id="archivos">El caos de los múltiples archivos</h2>
+        <p>Cada persona del equipo termina usando la herramienta que más le conviene.</p>
+        <ul class="guide-list">
+          <li>Recepción anota en una libreta o en Excel.</li>
+          <li>El médico o el coordinador guarda notas en stickers o en su celular.</li>
+          <li>Alguien más actualiza un archivo de texto o una hoja compartida que casi nadie revisa.</li>
+        </ul>
+        <p>El resultado es que la misma información existe en varios lugares y las versiones dejan de coincidir. Cuando hay un cambio de horario, una cancelación o una nueva indicación, parte del equipo puede seguir trabajando con el dato anterior.</p>
+      </section>
+
+      <section class="guide-section guide-prose" aria-labelledby="costos">
+        <h2 id="costos">Los costos ocultos de trabajar así</h2>
+        <p>El desorden tiene consecuencias que pueden pasar inadvertidas en el día a día.</p>
+        <ul class="guide-list">
+          <li><strong>Tiempo perdido.</strong> El equipo dedica minutos u horas a buscar la versión correcta de un dato o a confirmarlo con la persona que concentra la información.</li>
+          <li><strong>Errores y retrabajo.</strong> Se agenda dos veces la misma cita, se pierde una indicación o se programa una cirugía en una sala que ya estaba ocupada.</li>
+          <li><strong>Dependencia de una persona.</strong> Cuando el líder o la coordinadora no está, al resto del equipo le cuesta saber qué cambió o qué sigue. Si esa persona cambia de puesto o se va, reconstruir lo que sabía toma tiempo.</li>
+          <li><strong>Rotación más costosa.</strong> Cada nuevo integrante tarda más en incorporarse porque tiene que aprender el sistema informal de la persona clave.</li>
+          <li><strong>Riesgo operativo.</strong> En clínicas y centros quirúrgicos, un dato desactualizado puede afectar la programación de salas, la preparación de insumos o la comunicación con el paciente.</li>
+        </ul>
+        <p class="guide-emphasis">Estos costos se pagan todos los días en tiempo, estrés y oportunidades perdidas.</p>
+      </section>
+
+      <section class="guide-section guide-feature guide-feature-reception" aria-labelledby="crecimiento">
+        <div class="guide-feature-copy">
+          <h2 id="crecimiento">Por qué los stickers, las libretas y los archivos sueltos no escalan</h2>
+          <p>Estos métodos pueden funcionar cuando el equipo es pequeño y todo pasa por una sola persona. Con más personas involucradas en recepción, atención médica, enfermería o administración, el seguimiento se vuelve más difícil.</p>
+          <ul class="guide-list">
+            <li>El historial de cambios queda repartido en varios lugares.</li>
+            <li>Para consultar un dato, primero hay que localizar el archivo o la libreta.</li>
+            <li>Puede ser difícil saber quién hizo un cambio y cuándo.</li>
+            <li>Cada nuevo integrante tiene que aprender cómo guarda y actualiza la información la persona clave.</li>
+          </ul>
+        </div>
+        <figure class="guide-figure">
+          <Image
+            src={recepcionAgenda}
+            alt="Una recepcionista atiende a una visitante junto a una tableta con una agenda de citas"
+            widths={[480, 768, 1120]}
+            sizes="(max-width: 820px) calc(100vw - 56px), (max-width: 1240px) 43vw, 540px"
+            loading="lazy"
+          />
+          <figcaption>Una agenda compartida ayuda a recepción a confirmar las citas del día.</figcaption>
+        </figure>
+      </section>
+
+      <section class="guide-section guide-feature" aria-labelledby="centralizar">
+        <div class="guide-feature-copy">
+          <h2 id="centralizar">Una forma más ordenada de trabajar</h2>
+          <p>Centraliza la información en un sistema al que cada integrante pueda acceder con permisos según su función.</p>
+          <ul class="guide-list">
+            <li>El personal autorizado puede ver los cambios al momento, ya sea una cita nueva, una cirugía reprogramada o una nota en el historial.</li>
+            <li>El equipo puede consultar lo que está pasando, incluso cuando cambia el turno.</li>
+            <li>La información queda disponible para el equipo cuando alguien se va o cambia de función.</li>
+          </ul>
+        </div>
+        <figure class="guide-figure">
+          <Image
+            src={equipoCoordinado}
+            alt="Personal médico y de enfermería revisa información de trabajo durante una reunión de equipo"
+            widths={[480, 768, 1120]}
+            sizes="(max-width: 820px) calc(100vw - 56px), (max-width: 1240px) 43vw, 540px"
+            loading="lazy"
+          />
+          <figcaption>Escena ilustrativa de un equipo coordinando el trabajo del día.</figcaption>
+        </figure>
+      </section>
+
+      <div class="guide-section guide-prose guide-close">
+        <div class="guide-solutions">
+          <p>Si administras quirófanos, puedes revisar cómo funciona una <a href="https://menendez.lat/quirofanos/"><strong>agenda de quirófanos</strong></a> diseñada para equipos multiusuario.</p>
+          <p>Si tienes un consultorio, el <a href="https://menendez.lat/consultorios/"><strong>software para consultorio</strong></a> te permite tener agenda y expedientes en un mismo sistema, accesible desde computadora o celular.</p>
+        </div>
+        <p>El objetivo es que la información siga disponible para el equipo, incluso cuando cambian los turnos o las personas.</p>
+      </div>
+    </div>
+  </article>
+</ULinkLayout>
+
+<style>
+  .team-guide h1 {
+    max-width: 20ch;
+    font-size: clamp(2.3rem, 4.4vw, 4.05rem);
+  }
+
+  .guide-intro .editorial-lead { max-width: 59ch; }
+
+  .guide-figure img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    border-radius: 1rem;
+  }
+
+  .guide-cover img {
+    aspect-ratio: 4 / 3;
+    object-position: 55% center;
+  }
+
+  .guide-figure figcaption {
+    margin-top: .65rem;
+    color: var(--muted);
+    font-size: .9rem;
+  }
+
+  .guide-section {
+    padding-block: clamp(2.4rem, 5.2vw, 4.25rem);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .guide-prose {
+    max-width: 48rem;
+    margin-inline: auto;
+  }
+
+  .guide-section h2 + p { margin-top: .85rem; }
+
+  .guide-list {
+    display: grid;
+    gap: .65rem;
+    margin-block: .85rem;
+    padding-inline-start: 1.3rem;
+    list-style: disc;
+    color: var(--muted);
+  }
+
+  .guide-list strong { color: var(--ink); }
+  .guide-list li::marker { color: var(--accent); }
+
+  .guide-prose .guide-emphasis {
+    margin-top: 1.5rem;
+    padding: .7rem 0 .7rem 1rem;
+    border-inline-start: 3px solid var(--accent);
+    color: var(--ink);
+    font-size: 1.15rem;
+    font-weight: 650;
+  }
+
+  .guide-feature {
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+    align-items: center;
+    gap: clamp(1.25rem, 4.5vw, 3.75rem);
+  }
+
+  .guide-close { border-bottom: 0; }
+  .guide-close > p { margin-top: 1.15rem; }
+
+  .guide-solutions {
+    padding: clamp(1rem, 3vw, 1.65rem);
+    border: 1px solid var(--line);
+    border-radius: .85rem;
+    background: var(--paper);
+  }
+
+  .guide-solutions a {
+    color: var(--accent-dark);
+    text-decoration: underline;
+    text-underline-offset: .18em;
+  }
+
+  @media (min-width: 821px) {
+    .guide-feature-reception .guide-feature-copy {
+      grid-column: 2;
+      grid-row: 1;
+    }
+
+    .guide-feature-reception .guide-figure {
+      grid-column: 1;
+      grid-row: 1;
+    }
+  }
+
+  @media (max-width: 820px) {
+    .guide-feature { grid-template-columns: minmax(0, 1fr); }
+  }
+
+  @media (max-width: 760px) {
+    .guide-cover img { aspect-ratio: 16 / 10; }
+  }
+</style>
