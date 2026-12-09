@@ -3,6 +3,7 @@ import { Image } from "astro:assets";
 import consultorio from "@/assets/ulink-consultorio.webp";
 import recepcion from "@/assets/ulink-recepcion.webp";
 import { directLink } from "@/data/ulink-contact";
+import { monthlyPriceLabel, plans, standardImplementationPrice } from "@/data/ulink-plans";
 import ULinkLayout from "@/layouts/ULinkLayout.astro";
 import "@/styles/ulink-editorial.css";
 
@@ -26,6 +27,11 @@ const features = [
           <h1>Software para <em>consultorio médico</em></h1>
           <p class="editorial-lead"><strong>Un software para consultorio médico que reúne agenda electrónica, registro de pacientes e historial de consultas. Lo adaptamos a tu forma de trabajar.</strong></p>
           <p>Por ejemplo, recepción registra una cita a las 10:00, envía la confirmación por mensaje y, si el paciente pide un cambio, la mueve a las 11:30. El horario anterior queda libre en la agenda.</p>
+          <p class="product-monthly-price"><strong>{plans.consultorios.price}</strong> {monthlyPriceLabel}</p>
+          <ul class="product-scope">
+            {plans.consultorios.scope.map((item) => <li>{item}</li>)}
+          </ul>
+          <p class="implementation-note"><a href="/pricing/#implementacion-estandar">Implementación estándar</a> de {standardImplementationPrice} en un solo pago.</p>
           <a class="button button-primary" {...directLink}>Me interesa para mi consultorio</a>
         </div>
         <Image src={consultorio} alt="Médica trabajando en su computadora desde el consultorio" widths={[480, 768, 1100]} sizes="(max-width: 760px) 100vw, 45vw" loading="eager" />
