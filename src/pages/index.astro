@@ -25,7 +25,12 @@ const socialImage = await getImage({
       <div class="frame editorial-split">
         <div>
           <h1 id="hero-title">Software para <em>quirófanos y consultorios médicos</em></h1>
-          <p class="editorial-lead">Consulta la disponibilidad de tus quirófanos y programa cirugías, o lleva las citas y el historial de tus pacientes en una agenda compartida. Configuramos el sistema según los horarios, los permisos y la forma de trabajar de tu equipo.</p>
+          <p class="editorial-lead">
+            Con la <a href={plans.quirofanos.href}>agenda de quirófanos</a>, tu equipo consulta la disponibilidad por sala y coordina la programación de cirugías en una agenda compartida.
+          </p>
+          <p class="editorial-lead">
+            Con el <a href={plans.consultorios.href}>software para consultorio médico</a>, recepción organiza las citas y cada médico puede consultar el historial de sus pacientes.
+          </p>
           <div class="editorial-actions">
             <a class="button button-primary" href="#soluciones">Ver soluciones médicas</a>
             <a class="button button-outline" href="/pricing/">Ver planes y precios</a>
@@ -101,6 +106,16 @@ const socialImage = await getImage({
 
   .home-hero h1 em { color: var(--blue-light); }
   .home-hero .editorial-lead { color: var(--on-dark); }
+  .home-hero .editorial-lead + .editorial-lead { margin-top: .7rem; }
+
+  .home-hero .editorial-lead a {
+    color: var(--blue-light);
+    font-weight: 650;
+    text-decoration: underline;
+    text-underline-offset: .16em;
+  }
+
+  .home-hero .editorial-lead a:hover { color: var(--pale); }
   .home-hero img { border: 1px solid var(--night-border); }
 
   .home-hero .button-primary { color: var(--navy); background: var(--blue-light); }
