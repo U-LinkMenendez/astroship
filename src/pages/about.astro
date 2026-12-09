@@ -2,7 +2,7 @@
 import { Image } from "astro:assets";
 import { Icon } from "astro-icon/components";
 import photo from "@/assets/ulink-operacion.webp";
-import { directLink } from "@/data/ulink-contact";
+import { salesWhatsappLink } from "@/data/ulink-contact";
 import ULinkLayout from "@/layouts/ULinkLayout.astro";
 import "@/styles/ulink-editorial.css";
 
@@ -48,7 +48,7 @@ const needs = [
           <li><h3>Pruebas antes de publicar</h3><p>Una vez en línea, nos encargamos del alojamiento y del mantenimiento acordado.</p></li>
         </ol>
         <div class="editorial-actions">
-          <a class="button button-primary" {...directLink}>Cuéntanos qué necesitas organizar</a>
+          <a class="button button-primary" {...salesWhatsappLink}>Cuéntanos qué necesitas organizar</a>
           <a class="button button-outline" href="/pricing/">Ver planes y precios</a>
         </div>
       </div>

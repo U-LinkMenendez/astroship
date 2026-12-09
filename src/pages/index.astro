@@ -1,7 +1,7 @@
 ---
 import { Image, getImage } from "astro:assets";
 import quirofano from "@/assets/ulink-quirofano.webp";
-import { directLink } from "@/data/ulink-contact";
+import { salesWhatsappLink } from "@/data/ulink-contact";
 import { plans } from "@/data/ulink-plans";
 import ULinkLayout from "@/layouts/ULinkLayout.astro";
 import "@/styles/ulink-editorial.css";
@@ -82,7 +82,7 @@ const socialImage = await getImage({
         <li><h3>Ponemos en marcha y damos soporte</h3><p>Probamos contigo el flujo de trabajo y te acompañamos en el arranque.</p></li>
       </ol>
       <div class="editorial-actions" id="contacto">
-        <a class="button button-primary" {...directLink}>Hablar con un asesor</a>
+        <a class="button button-primary" {...salesWhatsappLink}>Hablar con un asesor</a>
       </div>
     </section>
   </div>

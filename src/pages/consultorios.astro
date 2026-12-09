@@ -2,7 +2,7 @@
 import { Image } from "astro:assets";
 import consultorio from "@/assets/ulink-consultorio.webp";
 import recepcion from "@/assets/ulink-recepcion.webp";
-import { directLink } from "@/data/ulink-contact";
+import { salesWhatsappLink } from "@/data/ulink-contact";
 import { monthlyPriceLabel, plans, standardImplementationPrice } from "@/data/ulink-plans";
 import ULinkLayout from "@/layouts/ULinkLayout.astro";
 import "@/styles/ulink-editorial.css";
@@ -32,7 +32,7 @@ const features = [
             {plans.consultorios.scope.map((item) => <li>{item}</li>)}
           </ul>
           <p class="implementation-note"><a href="/pricing/#implementacion-estandar">Implementación estándar</a> de {standardImplementationPrice} en un solo pago.</p>
-          <a class="button button-primary" {...directLink}>Me interesa para mi consultorio</a>
+          <a class="button button-primary" {...salesWhatsappLink}>Me interesa para mi consultorio</a>
         </div>
         <Image src={consultorio} alt="Médica trabajando en su computadora desde el consultorio" widths={[480, 768, 1100]} sizes="(max-width: 760px) 100vw, 45vw" loading="eager" />
       </div>
@@ -57,7 +57,7 @@ const features = [
           <p>Empezamos revisando cómo trabaja tu equipo: quién agenda, cómo confirma, qué anota en Excel o en libretas y qué información necesita conservar.</p>
           <p>Con esa revisión acordamos qué datos incorporar, quién tendrá acceso a cada función y cómo quedará la agenda. Después probamos contigo el flujo de una cita, desde que se registra hasta su seguimiento.</p>
           <p><strong>Entrega estimada de una semana para una implementación estándar</strong>, a partir de que acordamos el alcance y contamos con los insumos necesarios.</p>
-          <a class="button button-primary" {...directLink}>Me interesa para mi consultorio</a>
+          <a class="button button-primary" {...salesWhatsappLink}>Me interesa para mi consultorio</a>
         </div>
         <Image src={recepcion} alt="Médico y recepcionista revisando una libreta y una tableta" widths={[480, 768, 1100]} sizes="(max-width: 760px) 100vw, 45vw" />
       </div>

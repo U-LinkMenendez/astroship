@@ -1,6 +1,6 @@
 ---
 import { Icon } from "astro-icon/components";
-import { directLink } from "@/data/ulink-contact";
+import { salesWhatsappLink } from "@/data/ulink-contact";
 import { monthlyPriceLabel, plans, standardImplementationPrice } from "@/data/ulink-plans";
 import ULinkLayout from "@/layouts/ULinkLayout.astro";
 import "@/styles/ulink-editorial.css";
@@ -30,7 +30,7 @@ const webPlan = plans.sitioWeb;
               {scope.map((item) => <li><Icon name="bx:check" aria-hidden="true" /><span>{item}</span></li>)}
             </ul>
             <p class="implementation-note"><strong>Implementación estándar</strong> de {standardImplementationPrice} en un solo pago.</p>
-            <a class="button button-primary" {...directLink}>{action}</a>
+            <a class="button button-primary" {...salesWhatsappLink}>{action}</a>
           </article>
         ))}
       </div>
@@ -58,7 +58,7 @@ const webPlan = plans.sitioWeb;
             {webPlan.scope.map((item) => <li><Icon name="bx:check" aria-hidden="true" /><span>{item}</span></li>)}
           </ul>
           <p>{webPlan.description}</p>
-          <a class="button button-outline" {...directLink}>{webPlan.action}</a>
+          <a class="button button-outline" {...salesWhatsappLink}>{webPlan.action}</a>
         </article>
       </div>
     </section>
@@ -67,7 +67,7 @@ const webPlan = plans.sitioWeb;
       <h2 id="pricing-contact">¿Cómo trabaja tu equipo hoy?</h2>
       <p>Cuéntanos cómo llevas tus citas, tus salas o la información de tu negocio. Te mostramos cómo quedaría la solución en tu operación.</p>
       <div class="editorial-actions">
-        <a class="button button-primary" {...directLink}>Hablar con un asesor</a>
+        <a class="button button-primary" {...salesWhatsappLink}>Hablar con un asesor</a>
       </div>
     </section>
   </div>

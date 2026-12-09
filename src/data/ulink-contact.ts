@@ -1,10 +1,9 @@
-export const directLink = {
-  href: "https://ulink.direct.vinculo.lat/?entry=direct&branch=general",
+export const salesWhatsappLink = {
+  href: "https://wa.me/529996690192",
   target: "_blank",
   rel: "noopener",
 };
 export const contactWhatsapp = "https://wa.me/5219996187124";
-export const salesWhatsapp = "https://wa.me/5219996690192";
 
 export function whatsappDraft(recipient: string, message: string) {
   const url = new URL(recipient);
