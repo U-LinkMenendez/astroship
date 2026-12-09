@@ -2,7 +2,7 @@
 import { Image } from "astro:assets";
 import quirofano from "@/assets/ulink-quirofano.webp";
 import coordinacion from "@/assets/ulink-coordinacion.webp";
-import { directLink } from "@/data/ulink-contact";
+import { salesWhatsappLink } from "@/data/ulink-contact";
 import { monthlyPriceLabel, plans, standardImplementationPrice } from "@/data/ulink-plans";
 import ULinkLayout from "@/layouts/ULinkLayout.astro";
 import "@/styles/ulink-editorial.css";
@@ -19,7 +19,7 @@ import "@/styles/ulink-editorial.css";
       {plans.quirofanos.scope.map((item) => <li>{item}</li>)}
     </ul>
     <p class="implementation-note"><a href="/pricing/#implementacion-estandar">Implementación estándar</a> de {standardImplementationPrice} en un solo pago.</p>
-    <a class="button button-primary" {...directLink}>Solicitar una demostración</a></div>
+    <a class="button button-primary" {...salesWhatsappLink}>Solicitar una demostración</a></div>
     <Image src={quirofano} alt="Quirófano preparado con mesa y lámparas quirúrgicas" widths={[480, 768, 1100]} sizes="(max-width: 760px) 100vw, 45vw" loading="eager" />
     </div></section>
     <section class="frame editorial-section">
@@ -40,7 +40,7 @@ import "@/styles/ulink-editorial.css";
         <a href="/quirofanos/demostracion.mp4">Abrir el video de Quirófanos</a>
       </video>
       <div class="editorial-actions">
-        <a class="button button-primary" {...directLink}>Solicitar una demostración</a>
+        <a class="button button-primary" {...salesWhatsappLink}>Solicitar una demostración</a>
       </div>
     </section>
     <section class="editorial-band" aria-labelledby="ejemplo-agenda">
@@ -74,7 +74,7 @@ import "@/styles/ulink-editorial.css";
     <p>Empezamos por entender cómo se solicita, autoriza y programa una cirugía en tu centro. Revisamos cuántas salas administras, quién interviene en cada paso y qué necesita saber cada equipo.</p>
     <p>Con ese análisis, acordamos qué incluye la implementación y qué se configura para tu operación, desde los permisos y avisos hasta los insumos y la forma de medir la ocupación.</p>
     <p>Antes de ponerlo en marcha, revisamos con tu equipo escenarios de trabajo habituales para comprobar que el sistema refleja el flujo acordado.</p>
-    <a class="button button-primary" {...directLink}>Solicitar una demostración</a></div>
+    <a class="button button-primary" {...salesWhatsappLink}>Solicitar una demostración</a></div>
     </div></section>
   </div>
 </ULinkLayout>

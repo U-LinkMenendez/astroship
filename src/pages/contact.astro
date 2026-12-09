@@ -1,11 +1,11 @@
 ---
 import { Icon } from "astro-icon/components";
 import Contactform from "@/components/contactform.astro";
-import { directLink } from "@/data/ulink-contact";
+import { salesWhatsappLink } from "@/data/ulink-contact";
 import ULinkLayout from "@/layouts/ULinkLayout.astro";
 ---
 
-<ULinkLayout title="Contacto" description="Habla con U Link Systems por Direct, WhatsApp, correo o teléfono.">
+<ULinkLayout title="Contacto" description="Habla con U Link Systems por WhatsApp, correo o teléfono.">
   <section class="page-intro" aria-labelledby="contact-title">
     <div class="frame">
       <h1 id="contact-title">Contacto</h1>
@@ -15,12 +15,12 @@ import ULinkLayout from "@/layouts/ULinkLayout.astro";
 
   <div class="contact-grid frame">
     <div class="contact-methods">
-      <section class="contact-card direct-card" aria-labelledby="direct-title">
+      <section class="contact-card whatsapp-card" aria-labelledby="chat-title">
         <span class="contact-icon"><Icon name="bx:message-rounded-dots" aria-hidden="true" /></span>
-        <h2 id="direct-title">Chatea con U Link</h2>
-        <p>Abre Vínculo Direct para hablar con un asesor desde tu navegador.</p>
-        <a class="button button-primary" {...directLink}>
-          Chatear
+        <h2 id="chat-title">Habla con un asesor</h2>
+        <p>Escríbenos directamente por WhatsApp para hablar de tu proyecto.</p>
+        <a class="button button-primary" {...salesWhatsappLink}>
+          Chatear por WhatsApp
           <Icon name="bx:right-arrow-alt" aria-hidden="true" />
         </a>
       </section>
@@ -63,7 +63,7 @@ import ULinkLayout from "@/layouts/ULinkLayout.astro";
     border-radius: .9rem;
   }
 
-  .direct-card {
+  .whatsapp-card {
     border-color: #c4d7f0;
     background: var(--tint);
   }
@@ -99,7 +99,7 @@ import ULinkLayout from "@/layouts/ULinkLayout.astro";
     line-height: 1.6;
   }
 
-  .direct-card .button {
+  .whatsapp-card .button {
     margin-top: 1.15rem;
   }
 
