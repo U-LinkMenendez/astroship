@@ -3,10 +3,15 @@ import { Image, getImage } from "astro:assets";
 import quirofano from "@/assets/ulink-quirofano.webp";
 import { salesWhatsappLink } from "@/data/ulink-contact";
 import { plans } from "@/data/ulink-plans";
+import { rescue, verify } from "@/data/ulink-specialized-services";
 import ULinkLayout from "@/layouts/ULinkLayout.astro";
 import "@/styles/ulink-editorial.css";
 
 const description = "Agenda de quirófanos y software para consultorio médico. Programa cirugías, organiza citas y coordina a tu equipo con U Link Systems.";
+const specializedServices = [
+  { service: rescue, href: "/rescue/" },
+  { service: verify, href: "/verify/" },
+];
 const socialImage = await getImage({
   src: quirofano,
   width: 1200,
@@ -64,6 +69,18 @@ const socialImage = await getImage({
       </div>
     </section>
 
+    <section class="frame editorial-section home-specialized" id="servicios-especializados" aria-labelledby="specialized-title">
+      <h2 id="specialized-title">Servicios <em>especializados</em></h2>
+      <div class="editorial-grid editorial-needs">
+        {specializedServices.map(({ service, href }) => (
+          <article class:list={["editorial-card", service.theme]}>
+            <h3><a href={href}>{service.name}</a></h3>
+            <p>{service.descriptor}. {service.promise}</p>
+          </article>
+        ))}
+      </div>
+    </section>
+
     <section class="editorial-band" id="planes" aria-labelledby="sitio-web">
       <div class="frame editorial-section home-web">
         <div>
@@ -93,7 +110,7 @@ const socialImage = await getImage({
 </ULinkLayout>
 
 <style>
-  .home-offer :is([id="soluciones"], [id="para-quien"], [id="casos"], [id="planes"], [id="como-trabajamos"], [id="contacto"]) {
+  .home-offer :is([id="soluciones"], [id="para-quien"], [id="casos"], [id="servicios-especializados"], [id="planes"], [id="como-trabajamos"], [id="contacto"]) {
     scroll-margin-top: var(--scroll-offset);
   }
 
@@ -139,6 +156,17 @@ const socialImage = await getImage({
     display: inline-block;
     margin-top: .85rem;
     font-weight: 650;
+  }
+
+  .home-specialized { border-top: 1px solid var(--line); }
+  .home-specialized .rescue { --service-accent: #b42332; }
+  .home-specialized .verify { --service-accent: #00796e; }
+  .home-specialized article { border-top: 3px solid var(--service-accent); }
+
+  .home-specialized a {
+    color: var(--service-accent);
+    text-decoration: underline;
+    text-underline-offset: .18em;
   }
 
   .home-web {

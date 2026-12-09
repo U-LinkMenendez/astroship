@@ -13,6 +13,8 @@ const sitemapPaths = new Set([
   "/pricing",
   "/quirofanos",
   "/consultorios",
+  "/rescue",
+  "/verify",
   "/organizar-informacion-equipo",
 ]);
 
