@@ -11,11 +11,13 @@ export interface SpecializedService {
   descriptor: string;
   promise: string;
   intro: string;
+  seoTitle?: string;
   seoDescription: string;
   action: string;
   whatsappMessage: string;
   nextStep: string;
   features: { title: string; description: string }[];
+  specialty?: { title: string; description: string };
   example: {
     label: string;
     title: string;
@@ -34,6 +36,7 @@ export const rescue: SpecializedService = {
   descriptor: "Recuperación de software y automatizaciones",
   promise: "Recupera tu operación.",
   intro: "Diagnosticamos y reparamos aplicaciones, integraciones y procesos que fallan o dejaron de funcionar. Si el sistema puede recuperarse, acordamos qué corregir y cómo verificarlo.",
+  seoTitle: "Reparación de automatizaciones y Google Apps Script | U Link Rescue",
   seoDescription: "Diagnóstico y reparación de aplicaciones, integraciones y automatizaciones empresariales. Recupera sistemas en Google Apps Script, Google Workspace y otras plataformas.",
   action: "Solicitar diagnóstico",
   whatsappMessage: "Hola, me interesa U Link Rescue. Tengo un problema con un sistema o automatización y quisiera solicitar una consulta inicial.",
@@ -43,6 +46,10 @@ export const rescue: SpecializedService = {
     { title: "Automatizaciones que necesitan reparación", description: "Atendemos flujos en Google Apps Script, Google Workspace y servicios conectados por API, según el alcance que acordemos." },
     { title: "Proyectos sin mantenimiento", description: "Evaluamos qué se puede recuperar cuando cambió el equipo que desarrolló el sistema. Documentamos las correcciones y las pruebas de entrega." },
   ],
+  specialty: {
+    title: "¿Tu automatización de Google Sheets dejó de funcionar?",
+    description: "Si un formulario dejó de registrar respuestas, un reporte ya no se genera o una integración dejó de enviar datos, revisamos dónde se interrumpe el proceso. Con el diagnóstico técnico recibes los hallazgos y una propuesta para corregir la falla.",
+  },
   example: {
     label: "Ejemplo ilustrativo",
     title: "Una agenda dejó de registrar citas",

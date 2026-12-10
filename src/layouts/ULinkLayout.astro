@@ -4,11 +4,12 @@ import "@/styles/ulink-site.css";
 
 interface Props {
   title: string;
+  seoTitle?: string;
   description: string;
   socialImage?: { src: string; alt: string };
 }
 
-const { title, description, socialImage } = Astro.props;
+const { title, seoTitle, description, socialImage } = Astro.props;
 const path = Astro.url.pathname.replace(/\/$/, "") || "/";
 const home = path === "/" ? "" : "/";
 const specializedLinks = [
@@ -26,7 +27,7 @@ const footerLinks = [
 ];
 ---
 
-<Layout {title} {description} {socialImage} siteChrome={false}>
+<Layout {title} {seoTitle} {description} {socialImage} siteChrome={false}>
   <div class="ulink-site">
     <a class="skip-link" href="#contenido">Ir al contenido</a>
     <header class="ulink-header">

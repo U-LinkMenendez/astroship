@@ -8,6 +8,7 @@ import "../styles/global.css";
 
 export interface Props {
   title: string;
+  seoTitle?: string;
   description?: string;
   socialImage?: { src: string; alt: string };
   siteChrome?: boolean;
@@ -15,6 +16,7 @@ export interface Props {
 
 const {
   title,
+  seoTitle,
   description = "Automatiza tu WhatsApp, Facebook e Instagram para no perder más prospectos. Chatbots, CRM y agendamiento para PYMEs en México sin contratar más personal.",
   socialImage,
   siteChrome = true,
@@ -27,9 +29,9 @@ const resolvedImageWithDomain = new URL(
   Astro.site
 ).toString();
 
-const makeTitle = title
+const makeTitle = seoTitle ?? (title
   ? `${title} | ${brand}`
-  : brand;
+  : brand);
 
 const homeURL = new URL("/", Astro.site).href;
 const homeStructuredData = {

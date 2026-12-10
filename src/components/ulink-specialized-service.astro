@@ -15,7 +15,7 @@ const contact = {
 };
 ---
 
-<ULinkLayout title={`${service.name} · ${service.descriptor}`} description={service.seoDescription}>
+<ULinkLayout title={`${service.name} · ${service.descriptor}`} seoTitle={service.seoTitle} description={service.seoDescription}>
   <div class:list={["editorial specialized-service", service.theme]}>
     <section class="editorial-hero" aria-labelledby="service-title">
       <div class="frame editorial-split">
@@ -69,6 +69,18 @@ const contact = {
         ))}
       </div>
     </section>
+
+    {service.specialty && (
+      <section class="frame service-specialty" aria-labelledby="specialty-title">
+        <div class="editorial-card specialty-card">
+          <div>
+            <h2 id="specialty-title">{service.specialty.title}</h2>
+            <p>{service.specialty.description}</p>
+          </div>
+          <a class="button button-primary service-button" {...contact}>{service.action}</a>
+        </div>
+      </section>
+    )}
 
     <section class="editorial-band service-pricing" id="opciones" aria-labelledby="options-title">
       <div class="frame editorial-section">
@@ -218,6 +230,25 @@ const contact = {
   .example-metrics div { display: grid; grid-template-rows: auto 1fr; padding-block: .6rem; border-top: 1px solid var(--line); }
   .example-metrics dt { grid-row: 2; color: var(--muted); font-size: .8rem; }
   .example-metrics dd { grid-row: 1; margin: 0; color: var(--service-accent); font-size: 1.4rem; font-weight: 750; }
+
+  .service-specialty { padding-bottom: clamp(2.6rem, 5.5vw, 4.6rem); }
+
+  .specialty-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 1.15rem clamp(1.5rem, 4vw, 3.5rem);
+    border-inline-start: 4px solid var(--service-accent);
+    background: var(--service-tint);
+  }
+
+  .specialty-card h2 { font-size: clamp(1.6rem, 3.2vw, 2.55rem); }
+  .specialty-card p { max-width: 65ch; margin-top: .75rem; }
+
+  @media (max-width: 760px) {
+    .specialty-card { grid-template-columns: minmax(0, 1fr); }
+    .specialty-card .service-button { justify-self: start; }
+  }
 
   #opciones { scroll-margin-top: var(--scroll-offset); }
   .currency-selector { display: flex; gap: 1rem; margin-block: 1.2rem .9rem; padding: 0; border: 0; }
