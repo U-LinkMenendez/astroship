@@ -1,0 +1,522 @@
+---
+import { Icon } from "astro-icon/components";
+import { salesWhatsappLink } from "@/data/ulink-contact";
+import CommercialActions from "./ulink-commercial.astro";
+---
+
+<div class="direct-assistant" data-direct-assistant>
+  <button type="button" class="assistant-launcher" data-direct-open data-direct-launcher
+    aria-expanded="false" aria-controls="ulink-assistant-panel" aria-label="Abrir U Link Trato IA" hidden>
+    <img src="/marca/ulink-trato.webp" width="156" height="52" alt="U Link Trato" />
+    <span class="assistant-ia">IA</span>
+  </button>
+  <section class="assistant-panel" id="ulink-assistant-panel" data-direct-panel
+    role="dialog" aria-labelledby="ulink-assistant-title" data-view="chat" tabindex="-1" hidden>
+    <header class="assistant-header">
+      <img src="/marca/ulink-icono.png" width="40" height="40" alt="" />
+      <div>
+        <h2 id="ulink-assistant-title">U Link Trato</h2>
+        <p>Disponible 24 h</p>
+      </div>
+      <button class="assistant-minimize" type="button" data-direct-minimize aria-label="Minimizar asistente"
+        title="Minimizar asistente">
+        <Icon name="bx:minus" aria-hidden="true" />
+      </button>
+    </header>
+    <div class="assistant-shortcuts" data-direct-shortcuts aria-label="Opciones del asistente" hidden>
+      <button type="button" data-direct-quote><Icon name="bx:file" aria-hidden="true" /><span>Preparar cotización</span></button>
+      <button type="button" data-direct-book><Icon name="bx:calendar" aria-hidden="true" /><span>Agendar reunión</span></button>
+    </div>
+    <div class="assistant-content" data-direct-scroll>
+      <div class="assistant-privacy" data-direct-privacy>
+        <p><strong>Consulta nuestros servicios, prepara una cotización o agenda una reunión.</strong></p>
+        <p data-direct-consent></p>
+        <p data-direct-review hidden></p>
+        <a href="/aviso-de-privacidad#asistente" target="_blank" rel="noopener noreferrer">Aviso de privacidad</a>
+        <div class="assistant-actions">
+          <button type="button" class="assistant-primary" data-direct-accept>Acepto e inicio la consulta</button>
+          <a class="assistant-primary assistant-human" {...salesWhatsappLink} rel="noopener noreferrer"
+            data-direct-human>Hablar con una persona por WhatsApp</a>
+        </div>
+      </div>
+      <div class="assistant-questions" data-direct-questions aria-label="Preguntas frecuentes" hidden></div>
+      <div class="assistant-messages" data-direct-messages role="log" aria-live="polite" aria-label="Conversación"></div>
+    </div>
+    <CommercialActions />
+    <div class="assistant-feedback" data-direct-feedback hidden>
+      <span data-direct-status role="status"></span>
+      <a {...salesWhatsappLink} rel="noopener noreferrer" data-direct-contact hidden>Hablar con una persona por WhatsApp</a>
+    </div>
+    <form class="assistant-form" data-direct-form hidden>
+      <label for="ulink-assistant-question" class="sr-only">Escribe una pregunta</label>
+      <textarea id="ulink-assistant-question" name="question" rows="2" maxlength="360" enterkeyhint="send"
+        aria-describedby="ulink-assistant-keys"
+        placeholder="Escribe una pregunta" required></textarea>
+      <button class="assistant-primary" type="submit">Enviar</button>
+      <small id="ulink-assistant-keys">Enter para enviar · Shift + Enter para otra línea</small>
+    </form>
+  </section>
+</div>
+
+<script>
+  import { commercialIntent } from "@/data/ulink-commercial";
+  import { installCommercialActions } from "@/scripts/ulink-commercial";
+
+  type AssistantInfo = {
+    consentText: string;
+    reviewNotice?: string;
+    privacyConsentSha256: string;
+    questions: string[];
+  };
+
+  const endpoint = "/api/asistente-direct";
+  const root = document.querySelector<HTMLElement>("[data-direct-assistant]");
+  const panel = root?.querySelector<HTMLElement>("[data-direct-panel]");
+  const launcher = root?.querySelector<HTMLButtonElement>("[data-direct-launcher]");
+  const minimize = root?.querySelector<HTMLButtonElement>("[data-direct-minimize]");
+  const privacy = root?.querySelector<HTMLElement>("[data-direct-privacy]");
+  const consent = root?.querySelector<HTMLElement>("[data-direct-consent]");
+  const accept = root?.querySelector<HTMLButtonElement>("[data-direct-accept]");
+  const review = root?.querySelector<HTMLElement>("[data-direct-review]");
+  const questions = root?.querySelector<HTMLElement>("[data-direct-questions]");
+  const messages = root?.querySelector<HTMLElement>("[data-direct-messages]");
+  const scrollArea = root?.querySelector<HTMLElement>("[data-direct-scroll]");
+  const feedback = root?.querySelector<HTMLElement>("[data-direct-feedback]");
+  const status = root?.querySelector<HTMLElement>("[data-direct-status]");
+  const contact = root?.querySelector<HTMLElement>("[data-direct-contact]");
+  const form = root?.querySelector<HTMLFormElement>("[data-direct-form]");
+  const input = form?.querySelector<HTMLTextAreaElement>("textarea");
+  const shortcuts = root?.querySelector<HTMLElement>("[data-direct-shortcuts]");
+  const quoteButton = shortcuts?.querySelector<HTMLButtonElement>("[data-direct-quote]");
+  const bookingButton = shortcuts?.querySelector<HTMLButtonElement>("[data-direct-book]");
+
+  if (root && panel && launcher && minimize && privacy && consent && accept && questions && messages && scrollArea
+    && feedback && status && contact && form && input && review && shortcuts && quoteButton && bookingButton) {
+    const buttons = [...document.querySelectorAll<HTMLButtonElement>("[data-direct-open]")];
+    const send = form.querySelector<HTMLButtonElement>("button[type='submit']")!;
+    let info: AssistantInfo | undefined;
+    let accepted = false;
+    let sending = false;
+    let saveUnanswered = false;
+    let previousTopic: string | undefined;
+    const commercial = installCommercialActions(root, view => {
+      panel.dataset.view = view ?? "chat";
+      shortcuts.hidden = Boolean(view) || !accepted;
+      scrollArea.hidden = Boolean(view);
+      form.hidden = Boolean(view) || !accepted;
+      feedback.hidden = Boolean(view) || (!status.textContent && contact.hidden);
+    });
+    quoteButton.addEventListener("click", () => { if (accepted) commercial.open("quote", undefined, quoteButton); });
+    bookingButton.addEventListener("click", () => { if (accepted) commercial.open("booking", undefined, bookingButton); });
+
+    function installNotice(next: AssistantInfo) {
+      info = next;
+      consent!.textContent = next.consentText;
+      review!.textContent = next.reviewNotice ?? "";
+      review!.hidden = !next.reviewNotice;
+      previousTopic = undefined;
+      saveUnanswered = false;
+    }
+
+    async function loadInfo() {
+      const response = await fetch(endpoint, { signal: AbortSignal.timeout(7_000) });
+      if (!response.ok) throw new Error("unavailable");
+      const next = await response.json() as AssistantInfo;
+      if (typeof next.consentText !== "string" || !/^[a-f\d]{64}$/i.test(next.privacyConsentSha256)
+        || (next.reviewNotice !== undefined && typeof next.reviewNotice !== "string")
+        || !Array.isArray(next.questions) || !next.questions.every(question => typeof question === "string")) {
+        throw new Error("unavailable");
+      }
+      return next;
+    }
+
+    function showStatus(text: string, showContact = false) {
+      feedback!.hidden = panel!.dataset.view !== "chat" || (!text && !showContact);
+      status!.textContent = text;
+      contact!.hidden = !showContact;
+    }
+
+    function showPanel(open: boolean) {
+      panel!.hidden = !open;
+      launcher!.hidden = open;
+      for (const button of buttons) button.setAttribute("aria-expanded", String(open));
+      if (open) {
+        panel!.focus({ preventScroll: true });
+        if (messages!.childElementCount) scrollArea!.scrollTop = scrollArea!.scrollHeight;
+      } else {
+        launcher!.focus({ preventScroll: true });
+      }
+    }
+
+    function addMessage(text: string, from: "visitor" | "assistant") {
+      const bubble = document.createElement("p");
+      bubble.className = "assistant-message assistant-message-" + from;
+      const label = document.createElement("span");
+      label.className = "sr-only";
+      label.textContent = from === "visitor" ? "Tú. " : "Asistente. ";
+      bubble.append(label, document.createTextNode(text));
+      messages!.append(bubble);
+      scrollArea!.scrollTop = scrollArea!.scrollHeight;
+    }
+
+    function allowFeedback(question: string, feedbackId: string, privacyConsentSha256: string) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = "No resolvió mi duda";
+      button.className = "assistant-report";
+      button.addEventListener("click", async () => {
+        if (!saveUnanswered || !accepted || info?.privacyConsentSha256 !== privacyConsentSha256) return;
+        button.disabled = true;
+        button.textContent = "Registrando…";
+        let saved = false;
+        try {
+          const response = await fetch(endpoint, {
+            method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ question, feedbackId, privacyAccepted: true, privacyConsentSha256, saveUnanswered: true }),
+            signal: AbortSignal.timeout(8_000),
+          });
+          saved = response.ok && (await response.json()).saved === true;
+        } catch { /* No confirmar una revisión si el registro falló. */ }
+        button.textContent = saved ? "Gracias. El supervisor revisará tu pregunta." : "No se pudo registrar la pregunta.";
+        if (!sending) showStatus("", true);
+      }, { once: true });
+      messages!.append(button);
+    }
+
+    async function ask(rawQuestion: string) {
+      const question = rawQuestion.trim();
+      if (!info || !accepted || sending || !question || question.length > 360) return;
+      const intent = commercialIntent(question);
+      if (intent) {
+        if (input!.value.trim() === question) input!.value = "";
+        showStatus("");
+        commercial.open(intent.action, intent.action === "quote" ? intent.service : undefined, input!);
+        return;
+      }
+      sending = true;
+      send.disabled = true;
+      quoteButton!.disabled = true;
+      bookingButton!.disabled = true;
+      questions!.querySelectorAll("button").forEach(button => { button.disabled = true; });
+      showStatus("Consultando…");
+      try {
+        const response = await fetch(endpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ question, privacyAccepted: true, privacyConsentSha256: info.privacyConsentSha256,
+            ...(info.reviewNotice ? { saveUnanswered } : {}), previousTopic }),
+          signal: AbortSignal.timeout(8_000),
+        });
+        if (response.status === 409) {
+          accepted = false;
+          questions!.hidden = true;
+          form!.hidden = true;
+          shortcuts!.hidden = true;
+          messages!.replaceChildren();
+          installNotice(await loadInfo());
+          privacy!.hidden = false;
+          showStatus("El aviso se actualizó. Revísalo para continuar.");
+          return;
+        }
+        if (response.status === 429) {
+          showStatus("Por ahora llegamos al límite de consultas. Inténtalo más tarde.", true);
+          return;
+        }
+        if (!response.ok) throw new Error("unavailable");
+        const result = await response.json() as { outcome: "answer" | "advisor"; text: string;
+          topic?: string; hideQuestion?: boolean; feedbackId?: string; clarify?: boolean };
+        if (!["answer", "advisor"].includes(result.outcome) || typeof result.text !== "string") {
+          throw new Error("unavailable");
+        }
+        questions!.hidden = true;
+        previousTopic = result.outcome === "answer" ? result.topic : undefined;
+        addMessage(result.hideQuestion ? "Pregunta privada" : question, "visitor");
+        addMessage(result.text, "assistant");
+        if (saveUnanswered && result.feedbackId) allowFeedback(question, result.feedbackId, info.privacyConsentSha256);
+        if (input!.value.trim() === question) input!.value = "";
+        showStatus("", result.outcome === "advisor" && !result.clarify);
+        scrollArea!.scrollTop = scrollArea!.scrollHeight;
+        if (!panel!.hidden && matchMedia("(pointer:fine)").matches) input!.focus({ preventScroll: true });
+      } catch {
+        showStatus("El asistente no pudo responder. Puedes intentar de nuevo.", true);
+      } finally {
+        sending = false;
+        send.disabled = false;
+        quoteButton!.disabled = false;
+        bookingButton!.disabled = false;
+        questions!.querySelectorAll("button").forEach(button => { button.disabled = false; });
+      }
+    }
+
+    loadInfo().then(next => {
+      installNotice(next);
+      for (const button of buttons) {
+        button.hidden = false;
+        button.addEventListener("click", () => showPanel(true));
+      }
+    }).catch(() => { /* The site shows the assistant when its approved profile is available. */ });
+
+    minimize.addEventListener("click", () => showPanel(false));
+    document.addEventListener("keydown", event => {
+      if (event.key === "Escape" && !panel.hidden && !event.defaultPrevented) {
+        event.preventDefault();
+        showPanel(false);
+      }
+    });
+
+    accept.addEventListener("click", () => {
+      if (!info) return;
+      accepted = true;
+      shortcuts.hidden = false;
+      saveUnanswered = Boolean(info.reviewNotice);
+      privacy.hidden = true;
+      questions.replaceChildren();
+      for (const question of info.questions.slice(0, 4)) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = question;
+        button.addEventListener("click", () => void ask(question));
+        questions.append(button);
+      }
+      questions.hidden = !questions.childElementCount;
+      form.hidden = false;
+      showStatus("");
+      (matchMedia("(pointer:fine)").matches ? input : panel).focus({ preventScroll: true });
+    });
+
+    input.addEventListener("keydown", event => {
+      if (event.key !== "Enter" || event.shiftKey || event.altKey || event.ctrlKey || event.metaKey
+        || event.isComposing || event.keyCode === 229 || event.defaultPrevented) return;
+      event.preventDefault();
+      if (!sending && !event.repeat && input.value.trim()) form.requestSubmit();
+    });
+
+    form.addEventListener("submit", event => {
+      event.preventDefault();
+      void ask(input.value);
+    });
+  }
+</script>
+
+<style>
+  .direct-assistant [hidden] { display: none !important; }
+  .assistant-launcher, .assistant-panel {
+    position: fixed;
+    z-index: 20;
+    inset-inline-end: calc(1.2rem + env(safe-area-inset-right, 0px));
+    inset-block-end: calc(1.2rem + env(safe-area-inset-bottom, 0px));
+    box-shadow: 0 12px 38px #10223b35;
+  }
+  .assistant-launcher {
+    display: flex;
+    min-height: 3rem;
+    align-items: center;
+    gap: .4rem;
+    border: 1px solid #664a68;
+    border-radius: 1.05rem;
+    padding: .2rem .5rem .2rem .2rem;
+    color: #fff8f4;
+    background: #301738;
+    font-weight: 750;
+    cursor: pointer;
+  }
+  .assistant-launcher:hover { border-color: #fc6b71; }
+  .assistant-launcher:focus-visible { outline: 3px solid #fc6b71; outline-offset: 3px; }
+  .assistant-launcher img {
+    display: block;
+    width: 9.75rem;
+    height: auto;
+    border-radius: .8rem;
+  }
+  .assistant-ia {
+    display: grid;
+    min-width: 2rem;
+    min-height: 2rem;
+    place-items: center;
+    border: 1px solid #b56578;
+    border-radius: .65rem;
+    background: #51233e;
+    font-size: .8rem;
+  }
+  .assistant-primary:hover { background: var(--accent-dark); }
+  .assistant-minimize svg { width: 1.35rem; height: 1.35rem; }
+  .assistant-panel {
+    display: flex;
+    flex-direction: column;
+    width: min(25.5rem, calc(100vw - 2.4rem));
+    height: min(34rem, calc(100dvh - 3.5rem - env(safe-area-inset-bottom, 0px)));
+    border: 1px solid var(--line);
+    border-radius: 1.05rem;
+    overflow: hidden;
+    color: var(--ink);
+    background: white;
+  }
+  .assistant-panel[data-view="booking"] {
+    width: min(51rem, calc(100vw - 2.4rem));
+    height: min(48rem, calc(100dvh - 3.5rem - env(safe-area-inset-bottom, 0px)));
+  }
+  .assistant-shortcuts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .45rem;
+    padding: .6rem .75rem;
+    border-block-end: 1px solid var(--line);
+    background: white;
+  }
+  .assistant-shortcuts button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: .42rem;
+    min-height: 2.75rem;
+    padding: .42rem .5rem;
+    border: 1px solid #becfe4;
+    border-radius: .6rem;
+    color: var(--accent-dark);
+    background: var(--tint);
+    cursor: pointer;
+    font-size: .82rem;
+    font-weight: 700;
+    text-align: center;
+    line-height: 1.2;
+  }
+  .assistant-shortcuts button:hover { background: #dfebff; }
+  .assistant-shortcuts button:disabled { cursor: wait; opacity: .65; }
+  .assistant-shortcuts svg { flex: none; width: 1.1rem; height: 1.1rem; }
+  .assistant-header {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: .7rem;
+    padding: .85rem 1rem;
+    color: var(--pale);
+    background: var(--navy);
+  }
+  .assistant-header img {
+    flex: none;
+    border-radius: .7rem;
+    padding: .25rem;
+    background: white;
+  }
+  .assistant-header h2 { margin: 0; font-size: 1rem; font-weight: 750; }
+  .assistant-header p { margin: .15rem 0 0; font-size: .79rem; color: var(--on-dark); }
+  .assistant-minimize {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    margin-inline-start: auto;
+    border: 1px solid var(--night-border);
+    border-radius: .65rem;
+    background: transparent;
+    color: white;
+    cursor: pointer;
+  }
+  .assistant-content {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    padding: 1rem;
+    background: var(--paper);
+  }
+  .assistant-privacy {
+    display: grid;
+    gap: .75rem;
+    border: 1px solid var(--line);
+    border-radius: .85rem;
+    padding: .9rem;
+    background: white;
+    font-size: .88rem;
+    line-height: 1.5;
+  }
+  .assistant-privacy p { margin: 0; }
+  .assistant-actions { display: grid; grid-auto-rows: 1fr; gap: .55rem; }
+  .assistant-privacy .assistant-human { color: var(--accent-dark); background: white; border: 1px solid #b5c9ea; text-decoration: none; }
+  .assistant-privacy .assistant-human:hover { background: var(--tint); }
+  .assistant-messages :global(.assistant-report) {
+    justify-self: start; margin: -.25rem 0 .35rem; font-size: .8rem; min-height: 2rem;
+    background: transparent; border: none; color: var(--accent-dark); text-align: left;
+    cursor: pointer; text-decoration: underline; text-underline-offset: .15rem;
+  }
+  .assistant-messages :global(.assistant-report:disabled) { cursor: default; color: var(--muted); text-decoration: none; }
+  .assistant-privacy a, .assistant-feedback a { color: var(--accent-dark); text-decoration: underline; }
+  .assistant-primary {
+    display: inline-grid;
+    place-items: center;
+    min-height: 2.75rem;
+    align-self: stretch;
+    border: 0;
+    border-radius: .6rem;
+    padding: .48rem .8rem;
+    color: white;
+    background: var(--accent);
+    font-size: .88rem;
+    font-weight: 700;
+    text-align: center;
+    cursor: pointer;
+  }
+  .assistant-primary:disabled, .assistant-questions :global(button:disabled) { opacity: .65; cursor: wait; }
+  .assistant-questions { display: grid; gap: .4rem; margin-block-end: .75rem; }
+  .assistant-questions :global(button) {
+    min-height: 2.5rem;
+    border: 1px solid #c4d7f0;
+    border-radius: .6rem;
+    padding: .4rem .62rem;
+    color: var(--accent-dark);
+    background: white;
+    font-size: .84rem;
+    text-align: start;
+    cursor: pointer;
+  }
+  .assistant-questions :global(button:hover) { background: var(--tint); }
+  .assistant-messages { display: grid; gap: .55rem; }
+  .assistant-messages :global(.assistant-message) {
+    max-width: 90%;
+    margin: 0;
+    border: 1px solid var(--line);
+    border-radius: .85rem;
+    padding: .6rem .75rem;
+    background: white;
+    color: var(--ink);
+    font-size: .89rem;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+  }
+  .assistant-messages :global(.assistant-message-visitor) {
+    justify-self: end;
+    background: var(--tint);
+    border-color: #c4d7f0;
+  }
+  .assistant-feedback { display: grid; gap: .2rem; padding: .52rem .85rem; font-size: .8rem; color: var(--muted); }
+  .assistant-feedback [data-direct-status]:empty { display: none; }
+  .assistant-form {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    flex: none;
+    align-items: stretch;
+    gap: .5rem;
+    border-block-start: 1px solid var(--line);
+    padding: .65rem .75rem;
+  }
+  .assistant-form small { grid-column: 1 / -1; font-size: .74rem; color: var(--muted); }
+  @media (pointer:coarse), (max-width:420px) { .assistant-form small { display: none; } }
+  .assistant-form textarea {
+    flex: 1;
+    width: 100%;
+    min-width: 0;
+    border: 1px solid var(--line);
+    border-radius: .6rem;
+    padding: .45rem .6rem;
+    resize: none;
+    font-size: 1rem;
+    line-height: 1.3;
+  }
+  @media (max-width: 420px) {
+    .assistant-launcher, .assistant-panel { inset-inline-end: calc(.65rem + env(safe-area-inset-right, 0px)); }
+    .assistant-panel, .assistant-panel[data-view="booking"] { width: calc(100vw - 1.3rem - env(safe-area-inset-right, 0px)); }
+    .assistant-content { padding: .75rem; }
+  }
+</style>
