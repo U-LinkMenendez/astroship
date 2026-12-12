@@ -1,6 +1,7 @@
 ---
 import { Icon } from "astro-icon/components";
 import { salesWhatsappLink } from "@/data/ulink-contact";
+import CommercialActions from "./ulink-commercial.astro";
 ---
 
 <div class="direct-assistant" data-direct-assistant>
@@ -10,21 +11,25 @@ import { salesWhatsappLink } from "@/data/ulink-contact";
     <span>Asistente de IA</span>
   </button>
   <section class="assistant-panel" id="ulink-assistant-panel" data-direct-panel
-    role="dialog" aria-labelledby="ulink-assistant-title" tabindex="-1" hidden>
+    role="dialog" aria-labelledby="ulink-assistant-title" data-view="chat" tabindex="-1" hidden>
     <header class="assistant-header">
       <img src="/marca/ulink-icono.png" width="40" height="40" alt="" />
       <div>
         <h2 id="ulink-assistant-title">Asistente de U Link</h2>
-        <p>Atención en Direct</p>
+        <p>Asistente de IA · Disponible 24 h</p>
       </div>
       <button class="assistant-minimize" type="button" data-direct-minimize aria-label="Minimizar asistente"
         title="Minimizar asistente">
         <Icon name="bx:minus" aria-hidden="true" />
       </button>
     </header>
+    <div class="assistant-shortcuts" data-direct-shortcuts aria-label="Opciones del asistente" hidden>
+      <button type="button" data-direct-quote><Icon name="bx:file" aria-hidden="true" /><span>Preparar cotización</span></button>
+      <button type="button" data-direct-book><Icon name="bx:calendar" aria-hidden="true" /><span>Agendar reunión</span></button>
+    </div>
     <div class="assistant-content" data-direct-scroll>
       <div class="assistant-privacy" data-direct-privacy>
-        <p><strong>¿Qué te gustaría saber de U Link?</strong></p>
+        <p><strong>Consulta nuestros servicios, prepara una cotización o agenda una reunión.</strong></p>
         <p data-direct-consent></p>
         <p data-direct-review hidden></p>
         <a href="/aviso-de-privacidad#asistente" target="_blank" rel="noopener noreferrer">Aviso de privacidad</a>
@@ -37,6 +42,7 @@ import { salesWhatsappLink } from "@/data/ulink-contact";
       <div class="assistant-questions" data-direct-questions aria-label="Preguntas frecuentes" hidden></div>
       <div class="assistant-messages" data-direct-messages role="log" aria-live="polite" aria-label="Conversación"></div>
     </div>
+    <CommercialActions />
     <div class="assistant-feedback" data-direct-feedback hidden>
       <span data-direct-status role="status"></span>
       <a {...salesWhatsappLink} rel="noopener noreferrer" data-direct-contact hidden>Hablar con una persona por WhatsApp</a>
@@ -53,6 +59,9 @@ import { salesWhatsappLink } from "@/data/ulink-contact";
 </div>
 
 <script>
+  import { commercialIntent } from "@/data/ulink-commercial";
+  import { installCommercialActions } from "@/scripts/ulink-commercial";
+
   type AssistantInfo = {
     consentText: string;
     reviewNotice?: string;
@@ -77,9 +86,12 @@ import { salesWhatsappLink } from "@/data/ulink-contact";
   const contact = root?.querySelector<HTMLElement>("[data-direct-contact]");
   const form = root?.querySelector<HTMLFormElement>("[data-direct-form]");
   const input = form?.querySelector<HTMLTextAreaElement>("textarea");
+  const shortcuts = root?.querySelector<HTMLElement>("[data-direct-shortcuts]");
+  const quoteButton = shortcuts?.querySelector<HTMLButtonElement>("[data-direct-quote]");
+  const bookingButton = shortcuts?.querySelector<HTMLButtonElement>("[data-direct-book]");
 
-  if (panel && launcher && minimize && privacy && consent && accept && questions && messages && scrollArea
-    && feedback && status && contact && form && input && review) {
+  if (root && panel && launcher && minimize && privacy && consent && accept && questions && messages && scrollArea
+    && feedback && status && contact && form && input && review && shortcuts && quoteButton && bookingButton) {
     const buttons = [...document.querySelectorAll<HTMLButtonElement>("[data-direct-open]")];
     const send = form.querySelector<HTMLButtonElement>("button[type='submit']")!;
     let info: AssistantInfo | undefined;
@@ -87,6 +99,15 @@ import { salesWhatsappLink } from "@/data/ulink-contact";
     let sending = false;
     let saveUnanswered = false;
     let previousTopic: string | undefined;
+    const commercial = installCommercialActions(root, view => {
+      panel.dataset.view = view ?? "chat";
+      shortcuts.hidden = Boolean(view) || !accepted;
+      scrollArea.hidden = Boolean(view);
+      form.hidden = Boolean(view) || !accepted;
+      feedback.hidden = Boolean(view) || (!status.textContent && contact.hidden);
+    });
+    quoteButton.addEventListener("click", () => { if (accepted) commercial.open("quote", undefined, quoteButton); });
+    bookingButton.addEventListener("click", () => { if (accepted) commercial.open("booking", undefined, bookingButton); });
 
     function installNotice(next: AssistantInfo) {
       info = next;
@@ -110,7 +131,7 @@ import { salesWhatsappLink } from "@/data/ulink-contact";
     }
 
     function showStatus(text: string, showContact = false) {
-      feedback!.hidden = !text && !showContact;
+      feedback!.hidden = panel!.dataset.view !== "chat" || (!text && !showContact);
       status!.textContent = text;
       contact!.hidden = !showContact;
     }
@@ -165,8 +186,17 @@ import { salesWhatsappLink } from "@/data/ulink-contact";
     async function ask(rawQuestion: string) {
       const question = rawQuestion.trim();
       if (!info || !accepted || sending || !question || question.length > 360) return;
+      const intent = commercialIntent(question);
+      if (intent) {
+        if (input!.value.trim() === question) input!.value = "";
+        showStatus("");
+        commercial.open(intent.action, intent.action === "quote" ? intent.service : undefined, input!);
+        return;
+      }
       sending = true;
       send.disabled = true;
+      quoteButton!.disabled = true;
+      bookingButton!.disabled = true;
       questions!.querySelectorAll("button").forEach(button => { button.disabled = true; });
       showStatus("Consultando…");
       try {
@@ -181,6 +211,7 @@ import { salesWhatsappLink } from "@/data/ulink-contact";
           accepted = false;
           questions!.hidden = true;
           form!.hidden = true;
+          shortcuts!.hidden = true;
           messages!.replaceChildren();
           installNotice(await loadInfo());
           privacy!.hidden = false;
@@ -211,6 +242,8 @@ import { salesWhatsappLink } from "@/data/ulink-contact";
       } finally {
         sending = false;
         send.disabled = false;
+        quoteButton!.disabled = false;
+        bookingButton!.disabled = false;
         questions!.querySelectorAll("button").forEach(button => { button.disabled = false; });
       }
     }
@@ -234,6 +267,7 @@ import { salesWhatsappLink } from "@/data/ulink-contact";
     accept.addEventListener("click", () => {
       if (!info) return;
       accepted = true;
+      shortcuts.hidden = false;
       saveUnanswered = Boolean(info.reviewNotice);
       privacy.hidden = true;
       questions.replaceChildren();
@@ -299,6 +333,38 @@ import { salesWhatsappLink } from "@/data/ulink-contact";
     color: var(--ink);
     background: white;
   }
+  .assistant-panel[data-view="booking"] {
+    width: min(51rem, calc(100vw - 2.4rem));
+    height: min(48rem, calc(100dvh - 3.5rem - env(safe-area-inset-bottom, 0px)));
+  }
+  .assistant-shortcuts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .45rem;
+    padding: .6rem .75rem;
+    border-block-end: 1px solid var(--line);
+    background: white;
+  }
+  .assistant-shortcuts button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: .42rem;
+    min-height: 2.75rem;
+    padding: .42rem .5rem;
+    border: 1px solid #becfe4;
+    border-radius: .6rem;
+    color: var(--accent-dark);
+    background: var(--tint);
+    cursor: pointer;
+    font-size: .82rem;
+    font-weight: 700;
+    text-align: center;
+    line-height: 1.2;
+  }
+  .assistant-shortcuts button:hover { background: #dfebff; }
+  .assistant-shortcuts button:disabled { cursor: wait; opacity: .65; }
+  .assistant-shortcuts svg { flex: none; width: 1.1rem; height: 1.1rem; }
   .assistant-header {
     display: flex;
     flex: none;
@@ -432,7 +498,7 @@ import { salesWhatsappLink } from "@/data/ulink-contact";
   }
   @media (max-width: 420px) {
     .assistant-launcher, .assistant-panel { inset-inline-end: calc(.65rem + env(safe-area-inset-right, 0px)); }
-    .assistant-panel { width: calc(100vw - 1.3rem - env(safe-area-inset-right, 0px)); }
+    .assistant-panel, .assistant-panel[data-view="booking"] { width: calc(100vw - 1.3rem - env(safe-area-inset-right, 0px)); }
     .assistant-content { padding: .75rem; }
   }
 </style>
