@@ -1,5 +1,5 @@
 {
   "version": 1,
-  "include": ["/aviso-de-privacidad", "/aviso-de-privacidad/"],
+  "include": ["/aviso-de-privacidad", "/aviso-de-privacidad/", "/api/asistente-direct"],
   "exclude": []
 }
