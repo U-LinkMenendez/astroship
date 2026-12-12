@@ -5,17 +5,20 @@ import { salesWhatsappLink, ulinkBookingUrl } from "@/data/ulink-contact";
 ---
 
 <div class="commercial-view" data-commercial-view hidden>
-  <button class="commercial-back" type="button" data-commercial-back>
-    <Icon name="bx:chevron-left" aria-hidden="true" /> Volver al chat
-  </button>
+  <div class="commercial-toolbar">
+    <button class="commercial-back" type="button" data-commercial-back>
+      <Icon name="bx:chevron-left" aria-hidden="true" /> Volver al chat
+    </button>
+    <a class="commercial-alt" href={ulinkBookingUrl} target="_blank" rel="noopener noreferrer"
+      data-commercial-calendar-link hidden>Abrir agenda en otra pestaña</a>
+  </div>
 
   <section class="commercial-booking" data-commercial-booking aria-labelledby="ulink-booking-title" hidden>
     <div class="commercial-intro">
       <h3 id="ulink-booking-title" tabindex="-1">Agenda una reunión con Ulises</h3>
-      <p>Elige un horario de 30 minutos. Google Calendar te pedirá tu nombre y correo para enviarte la cita con el enlace de Google Meet.</p>
-      <p class="commercial-local" data-local-booking hidden>Vista de prueba. La agenda es real. Confirma un horario solo si quieres reservarlo.</p>
+      <p>Reunión de 30 minutos. Google Calendar confirma la cita por correo con el enlace de Meet.</p>
+      <p class="commercial-local" data-local-booking hidden>Agenda real en la vista de prueba.</p>
     </div>
-    <p class="commercial-alt"><a href={ulinkBookingUrl} target="_blank" rel="noopener noreferrer">Abrir agenda en otra pestaña</a></p>
     <iframe
       title="Agenda de reuniones de Ulises en Google Calendar"
       data-booking-url={ulinkBookingUrl}
@@ -96,8 +99,31 @@ import { salesWhatsappLink, ulinkBookingUrl } from "@/data/ulink-contact";
     background: var(--paper);
     padding: .9rem;
   }
+  .commercial-view[data-mode="booking"] {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    padding: .6rem .7rem .7rem;
+  }
+  .commercial-booking {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .commercial-booking .commercial-intro { flex: none; }
+  .commercial-toolbar {
+    display: flex;
+    flex: none;
+    justify-content: space-between;
+    align-items: center;
+    gap: .5rem;
+    margin-block-end: .55rem;
+  }
+  .commercial-toolbar .commercial-alt { margin: 0; text-align: end; }
   .commercial-back {
-    margin-block-end: .75rem;
+    align-self: flex-start;
+    flex: none;
     min-height: 2.5rem;
     display: inline-flex;
     align-items: center;
@@ -116,17 +142,28 @@ import { salesWhatsappLink, ulinkBookingUrl } from "@/data/ulink-contact";
   .commercial-intro h3 { margin: 0 0 .42rem; font-size: 1.16rem; color: var(--navy); line-height: 1.2; }
   .commercial-intro h3:focus { outline: none; }
   .commercial-intro p, .commercial-alt { color: var(--muted); margin: 0 0 .72rem; font-size: .83rem; line-height: 1.5; }
-  .commercial-alt a, a.commercial-alt { color: var(--accent-dark); text-decoration: underline; text-underline-offset: .14rem; }
+  a.commercial-alt { color: var(--accent-dark); text-decoration: underline; text-underline-offset: .14rem; }
   .commercial-intro .commercial-local { color: #714718; background: #fff7e6; padding: .58rem .7rem; border-radius: .5rem; }
   .commercial-booking iframe {
     display: block;
     box-sizing: border-box;
     width: 100%;
-    min-height: 25rem;
-    height: min(41rem, 71dvh);
+    flex: 1 1 0;
+    min-height: 0;
     border-radius: .72rem;
     border: 1px solid var(--line);
     background: white;
+  }
+  @media (max-height: 520px) {
+    .commercial-view[data-mode="booking"] { position: relative; }
+    .commercial-booking .commercial-intro {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
   }
   .commercial-form, .commercial-result {
     display: grid;
@@ -207,7 +244,7 @@ import { salesWhatsappLink, ulinkBookingUrl } from "@/data/ulink-contact";
     :global(body.ulink-print-quote .ulink-site > :not(.direct-assistant)),
     :global(body.ulink-print-quote .assistant-header),
     :global(body.ulink-print-quote [data-commercial-quote] > :not([data-commercial-result])),
-    :global(body.ulink-print-quote [data-commercial-back]),
+    :global(body.ulink-print-quote .commercial-toolbar),
     :global(body.ulink-print-quote [data-commercial-result] .commercial-result-actions) { display: none !important; }
     :global(body.ulink-print-quote .assistant-panel) {
       position: static; width: 100%; height: auto; overflow: visible; border: 0; box-shadow: none;

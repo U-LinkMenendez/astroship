@@ -10,6 +10,7 @@ export function installCommercialActions(root: HTMLElement, onView: (view?: "boo
   const booking = view.querySelector<HTMLElement>("[data-commercial-booking]")!;
   const booker = view.querySelector<HTMLIFrameElement>("[data-commercial-calendar]")!;
   const localLabel = view.querySelector<HTMLElement>("[data-local-booking]")!;
+  const bookingLink = view.querySelector<HTMLAnchorElement>("[data-commercial-calendar-link]")!;
   const quote = view.querySelector<HTMLElement>("[data-commercial-quote]")!;
   const form = quote.querySelector<HTMLFormElement>("[data-commercial-form]")!;
   const service = form.querySelector<HTMLSelectElement>("[name='service']")!;
@@ -42,8 +43,10 @@ export function installCommercialActions(root: HTMLElement, onView: (view?: "boo
 
   function show(kind: "booking" | "quote" | undefined) {
     active = kind;
+    view.dataset.mode = kind ?? "";
     view.hidden = !kind;
     booking.hidden = kind !== "booking";
+    bookingLink.hidden = booking.hidden;
     quote.hidden = kind !== "quote";
     onView(kind);
     if (kind) {
