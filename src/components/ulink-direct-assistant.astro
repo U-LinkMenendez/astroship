@@ -1,5 +1,6 @@
 ---
 import { Icon } from "astro-icon/components";
+import { salesWhatsappLink } from "@/data/ulink-contact";
 ---
 
 <div class="direct-assistant" data-direct-assistant>
@@ -23,23 +24,30 @@ import { Icon } from "astro-icon/components";
     </header>
     <div class="assistant-content" data-direct-scroll>
       <div class="assistant-privacy" data-direct-privacy>
-        <p>Pregunta por nuestras soluciones y servicios. Usa solamente información pública.</p>
+        <p><strong>¿Qué te gustaría saber de U Link?</strong></p>
         <p data-direct-consent></p>
-        <a href="/aviso-de-privacidad" target="_blank" rel="noopener noreferrer">Aviso de privacidad</a>
-        <button type="button" class="assistant-primary" data-direct-accept>Acepto e inicio la consulta</button>
+        <p data-direct-review hidden></p>
+        <a href="/aviso-de-privacidad#asistente" target="_blank" rel="noopener noreferrer">Aviso de privacidad</a>
+        <div class="assistant-actions">
+          <button type="button" class="assistant-primary" data-direct-accept>Acepto e inicio la consulta</button>
+          <a class="assistant-primary assistant-human" {...salesWhatsappLink} rel="noopener noreferrer"
+            data-direct-human>Hablar con una persona por WhatsApp</a>
+        </div>
       </div>
       <div class="assistant-questions" data-direct-questions aria-label="Preguntas frecuentes" hidden></div>
       <div class="assistant-messages" data-direct-messages role="log" aria-live="polite" aria-label="Conversación"></div>
     </div>
     <div class="assistant-feedback" data-direct-feedback hidden>
       <span data-direct-status role="status"></span>
-      <a href="/contact/" data-direct-contact hidden>Ver opciones de contacto</a>
+      <a {...salesWhatsappLink} rel="noopener noreferrer" data-direct-contact hidden>Hablar con una persona por WhatsApp</a>
     </div>
     <form class="assistant-form" data-direct-form hidden>
       <label for="ulink-assistant-question" class="sr-only">Escribe una pregunta</label>
-      <textarea id="ulink-assistant-question" name="question" rows="2" maxlength="360"
+      <textarea id="ulink-assistant-question" name="question" rows="2" maxlength="360" enterkeyhint="send"
+        aria-describedby="ulink-assistant-keys"
         placeholder="Escribe una pregunta" required></textarea>
       <button class="assistant-primary" type="submit">Enviar</button>
+      <small id="ulink-assistant-keys">Enter para enviar · Shift + Enter para otra línea</small>
     </form>
   </section>
 </div>
@@ -47,6 +55,7 @@ import { Icon } from "astro-icon/components";
 <script>
   type AssistantInfo = {
     consentText: string;
+    reviewNotice?: string;
     privacyConsentSha256: string;
     questions: string[];
   };
@@ -59,6 +68,7 @@ import { Icon } from "astro-icon/components";
   const privacy = root?.querySelector<HTMLElement>("[data-direct-privacy]");
   const consent = root?.querySelector<HTMLElement>("[data-direct-consent]");
   const accept = root?.querySelector<HTMLButtonElement>("[data-direct-accept]");
+  const review = root?.querySelector<HTMLElement>("[data-direct-review]");
   const questions = root?.querySelector<HTMLElement>("[data-direct-questions]");
   const messages = root?.querySelector<HTMLElement>("[data-direct-messages]");
   const scrollArea = root?.querySelector<HTMLElement>("[data-direct-scroll]");
@@ -69,18 +79,30 @@ import { Icon } from "astro-icon/components";
   const input = form?.querySelector<HTMLTextAreaElement>("textarea");
 
   if (panel && launcher && minimize && privacy && consent && accept && questions && messages && scrollArea
-    && feedback && status && contact && form && input) {
+    && feedback && status && contact && form && input && review) {
     const buttons = [...document.querySelectorAll<HTMLButtonElement>("[data-direct-open]")];
     const send = form.querySelector<HTMLButtonElement>("button[type='submit']")!;
     let info: AssistantInfo | undefined;
     let accepted = false;
     let sending = false;
+    let saveUnanswered = false;
+    let previousTopic: string | undefined;
+
+    function installNotice(next: AssistantInfo) {
+      info = next;
+      consent!.textContent = next.consentText;
+      review!.textContent = next.reviewNotice ?? "";
+      review!.hidden = !next.reviewNotice;
+      previousTopic = undefined;
+      saveUnanswered = false;
+    }
 
     async function loadInfo() {
       const response = await fetch(endpoint, { signal: AbortSignal.timeout(7_000) });
       if (!response.ok) throw new Error("unavailable");
       const next = await response.json() as AssistantInfo;
       if (typeof next.consentText !== "string" || !/^[a-f\d]{64}$/i.test(next.privacyConsentSha256)
+        || (next.reviewNotice !== undefined && typeof next.reviewNotice !== "string")
         || !Array.isArray(next.questions) || !next.questions.every(question => typeof question === "string")) {
         throw new Error("unavailable");
       }
@@ -116,6 +138,30 @@ import { Icon } from "astro-icon/components";
       scrollArea!.scrollTop = scrollArea!.scrollHeight;
     }
 
+    function allowFeedback(question: string, feedbackId: string, privacyConsentSha256: string) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = "No resolvió mi duda";
+      button.className = "assistant-report";
+      button.addEventListener("click", async () => {
+        if (!saveUnanswered || !accepted || info?.privacyConsentSha256 !== privacyConsentSha256) return;
+        button.disabled = true;
+        button.textContent = "Registrando…";
+        let saved = false;
+        try {
+          const response = await fetch(endpoint, {
+            method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ question, feedbackId, privacyAccepted: true, privacyConsentSha256, saveUnanswered: true }),
+            signal: AbortSignal.timeout(8_000),
+          });
+          saved = response.ok && (await response.json()).saved === true;
+        } catch { /* No confirmar una revisión si el registro falló. */ }
+        button.textContent = saved ? "Gracias. El supervisor revisará tu pregunta." : "No se pudo registrar la pregunta.";
+        if (!sending) showStatus("", true);
+      }, { once: true });
+      messages!.append(button);
+    }
+
     async function ask(rawQuestion: string) {
       const question = rawQuestion.trim();
       if (!info || !accepted || sending || !question || question.length > 360) return;
@@ -127,15 +173,16 @@ import { Icon } from "astro-icon/components";
         const response = await fetch(endpoint, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ question, privacyAccepted: true, privacyConsentSha256: info.privacyConsentSha256 }),
+          body: JSON.stringify({ question, privacyAccepted: true, privacyConsentSha256: info.privacyConsentSha256,
+            ...(info.reviewNotice ? { saveUnanswered } : {}), previousTopic }),
           signal: AbortSignal.timeout(8_000),
         });
         if (response.status === 409) {
           accepted = false;
           questions!.hidden = true;
           form!.hidden = true;
-          info = await loadInfo();
-          consent!.textContent = info.consentText;
+          messages!.replaceChildren();
+          installNotice(await loadInfo());
           privacy!.hidden = false;
           showStatus("El aviso se actualizó. Revísalo para continuar.");
           return;
@@ -145,14 +192,20 @@ import { Icon } from "astro-icon/components";
           return;
         }
         if (!response.ok) throw new Error("unavailable");
-        const result = await response.json() as { outcome: "answer" | "advisor"; text: string };
+        const result = await response.json() as { outcome: "answer" | "advisor"; text: string;
+          topic?: string; hideQuestion?: boolean; feedbackId?: string; clarify?: boolean };
         if (!["answer", "advisor"].includes(result.outcome) || typeof result.text !== "string") {
           throw new Error("unavailable");
         }
-        addMessage(result.outcome === "advisor" ? "Consulta para el equipo" : question, "visitor");
+        questions!.hidden = true;
+        previousTopic = result.outcome === "answer" ? result.topic : undefined;
+        addMessage(result.hideQuestion ? "Pregunta privada" : question, "visitor");
         addMessage(result.text, "assistant");
+        if (saveUnanswered && result.feedbackId) allowFeedback(question, result.feedbackId, info.privacyConsentSha256);
         if (input!.value.trim() === question) input!.value = "";
-        showStatus("", result.outcome === "advisor");
+        showStatus("", result.outcome === "advisor" && !result.clarify);
+        scrollArea!.scrollTop = scrollArea!.scrollHeight;
+        if (!panel!.hidden && matchMedia("(pointer:fine)").matches) input!.focus({ preventScroll: true });
       } catch {
         showStatus("El asistente no pudo responder. Puedes intentar de nuevo.", true);
       } finally {
@@ -163,8 +216,7 @@ import { Icon } from "astro-icon/components";
     }
 
     loadInfo().then(next => {
-      info = next;
-      consent.textContent = next.consentText;
+      installNotice(next);
       for (const button of buttons) {
         button.hidden = false;
         button.addEventListener("click", () => showPanel(true));
@@ -182,6 +234,7 @@ import { Icon } from "astro-icon/components";
     accept.addEventListener("click", () => {
       if (!info) return;
       accepted = true;
+      saveUnanswered = Boolean(info.reviewNotice);
       privacy.hidden = true;
       questions.replaceChildren();
       for (const question of info.questions.slice(0, 4)) {
@@ -194,7 +247,14 @@ import { Icon } from "astro-icon/components";
       questions.hidden = !questions.childElementCount;
       form.hidden = false;
       showStatus("");
-      panel.focus({ preventScroll: true });
+      (matchMedia("(pointer:fine)").matches ? input : panel).focus({ preventScroll: true });
+    });
+
+    input.addEventListener("keydown", event => {
+      if (event.key !== "Enter" || event.shiftKey || event.altKey || event.ctrlKey || event.metaKey
+        || event.isComposing || event.keyCode === 229 || event.defaultPrevented) return;
+      event.preventDefault();
+      if (!sending && !event.repeat && input.value.trim()) form.requestSubmit();
     });
 
     form.addEventListener("submit", event => {
@@ -288,6 +348,15 @@ import { Icon } from "astro-icon/components";
     line-height: 1.5;
   }
   .assistant-privacy p { margin: 0; }
+  .assistant-actions { display: grid; grid-auto-rows: 1fr; gap: .55rem; }
+  .assistant-privacy .assistant-human { color: var(--accent-dark); background: white; border: 1px solid #b5c9ea; text-decoration: none; }
+  .assistant-privacy .assistant-human:hover { background: var(--tint); }
+  .assistant-messages :global(.assistant-report) {
+    justify-self: start; margin: -.25rem 0 .35rem; font-size: .8rem; min-height: 2rem;
+    background: transparent; border: none; color: var(--accent-dark); text-align: left;
+    cursor: pointer; text-decoration: underline; text-underline-offset: .15rem;
+  }
+  .assistant-messages :global(.assistant-report:disabled) { cursor: default; color: var(--muted); text-decoration: none; }
   .assistant-privacy a, .assistant-feedback a { color: var(--accent-dark); text-decoration: underline; }
   .assistant-primary {
     display: inline-grid;
@@ -340,13 +409,16 @@ import { Icon } from "astro-icon/components";
   .assistant-feedback { display: grid; gap: .2rem; padding: .52rem .85rem; font-size: .8rem; color: var(--muted); }
   .assistant-feedback [data-direct-status]:empty { display: none; }
   .assistant-form {
-    display: flex;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
     flex: none;
     align-items: stretch;
     gap: .5rem;
     border-block-start: 1px solid var(--line);
     padding: .65rem .75rem;
   }
+  .assistant-form small { grid-column: 1 / -1; font-size: .74rem; color: var(--muted); }
+  @media (pointer:coarse), (max-width:420px) { .assistant-form small { display: none; } }
   .assistant-form textarea {
     flex: 1;
     width: 100%;

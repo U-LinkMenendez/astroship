@@ -2,6 +2,17 @@ const title = "Aviso de privacidad del chat web de U Link Systems";
 const canonical = "https://menendez.lat/aviso-de-privacidad";
 const sha256 = /^[a-f0-9]{64}$/;
 
+// El complemento está separado del artículo de Direct, cuya integridad se verifica al cargarlo.
+const assistantNotice = [
+  '<section id="asistente" aria-labelledby="privacidad-asistente">',
+  '<h2 id="privacidad-asistente">Mejora del asistente de IA</h2>',
+  '<p>En la ventana del asistente de U Link puedes consultar los servicios sin proporcionar tu nombre ni datos de contacto. Para interpretar preguntas con otras palabras, Cloudflare Workers AI puede procesar la pregunta filtrada, las opciones de preguntas públicas y una referencia al último tema. Evita incluir información privada o sensible.</p>',
+  '<p>Cuando el asistente te informe que está habilitada la revisión, al elegir «Acepto e inicio la consulta» autorizas que el supervisor de U Link reciba las preguntas sin respuesta, las que tuvieron una falla y las que marques con «No resolvió mi duda». Si prefieres no guardarlas, elige «Hablar con una persona por WhatsApp». Se abrirá el canal de atención humana sin iniciar el asistente ni transferir la conversación. WhatsApp aplica su propio aviso de privacidad. También puedes <a href="/contact/">contactarnos por correo o teléfono</a>.</p>',
+  '<p>Para esta revisión conservamos la pregunta, el motivo, la referencia a la respuesta cuando corresponda, la frecuencia, las fechas y la versión del permiso aceptado. El supervisor decide qué corregir y aprueba cada respuesta antes de incorporarla. El registro de revisión excluye la conversación completa y los identificadores del visitante. No genera una solicitud de contacto.</p>',
+  '<p>Los casos se retiran al resolverlos o descartarlos, o al cumplirse 60 días desde su primer registro. Para oponerte o solicitar su eliminación, utiliza el contacto de privacidad de este aviso e indica la pregunta y la fecha aproximada.</p>',
+  '</section>',
+].join("\n");
+
 async function loadNotice(value) {
   try {
     const { sourceSha256, articleSha256, article } = JSON.parse(value);
@@ -39,7 +50,7 @@ export async function onRequest({ request, env }) {
     '<a class="notice-brand" href="/" aria-label="U Link Systems, inicio"><img src="/marca/ulink-icono.png" alt="" width="34" height="34" /><span>U Link <strong>Systems</strong></span></a>',
     '<nav aria-label="Navegación principal"><a href="/">Inicio</a><a href="/pricing">Planes de chatbots</a><a href="/contact">Contacto</a></nav>',
     '</div></header>',
-    '<main id="contenido" class="notice-main" tabindex="-1"><article>' + notice.article + '</article></main>',
+    '<main id="contenido" class="notice-main" tabindex="-1"><article>' + notice.article + assistantNotice + '</article></main>',
     '<footer class="notice-footer"><div class="notice-frame notice-nav"><p>U Link Systems</p>',
     '<nav aria-label="Enlaces de pie de página"><a href="/pricing">Planes de chatbots</a><a href="/contact">Contacto</a>',
     '<a href="/aviso-de-privacidad" aria-current="page">Aviso de privacidad</a></nav>',
