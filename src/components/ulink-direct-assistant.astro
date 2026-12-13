@@ -7,7 +7,8 @@ import CommercialActions from "./ulink-commercial.astro";
 <div class="direct-assistant" data-direct-assistant>
   <button type="button" class="assistant-launcher" data-direct-open data-direct-launcher
     aria-expanded="false" aria-controls="ulink-assistant-panel" aria-label="Abrir U Link Trato IA" hidden>
-    <img src="/marca/ulink-trato.webp" width="156" height="52" alt="U Link Trato" />
+    <img class="assistant-brand-desktop" src="/marca/ulink-trato.webp" width="128" height="43" alt="U Link Trato" />
+    <span class="assistant-brand-mobile" aria-hidden="true">Trato</span>
     <span class="assistant-ia">IA</span>
   </button>
   <section class="assistant-panel" id="ulink-assistant-panel" data-direct-panel
@@ -343,10 +344,10 @@ import CommercialActions from "./ulink-commercial.astro";
     display: flex;
     min-height: 3rem;
     align-items: center;
-    gap: .4rem;
+    gap: .35rem;
     border: 1px solid #664a68;
-    border-radius: 1.05rem;
-    padding: .2rem .5rem .2rem .2rem;
+    border-radius: .9rem;
+    padding: .15rem .4rem .15rem .15rem;
     color: #fff8f4;
     background: #301738;
     font-weight: 750;
@@ -354,21 +355,22 @@ import CommercialActions from "./ulink-commercial.astro";
   }
   .assistant-launcher:hover { border-color: #fc6b71; }
   .assistant-launcher:focus-visible { outline: 3px solid #fc6b71; outline-offset: 3px; }
-  .assistant-launcher img {
+  .assistant-brand-desktop {
     display: block;
-    width: 9.75rem;
+    width: 8rem;
     height: auto;
-    border-radius: .8rem;
+    border-radius: .67rem;
   }
+  .assistant-brand-mobile { display: none; }
   .assistant-ia {
     display: grid;
-    min-width: 2rem;
-    min-height: 2rem;
+    min-width: 1.65rem;
+    min-height: 1.65rem;
     place-items: center;
     border: 1px solid #b56578;
-    border-radius: .65rem;
+    border-radius: .55rem;
     background: #51233e;
-    font-size: .8rem;
+    font-size: .75rem;
   }
   .assistant-primary:hover { background: var(--accent-dark); }
   .assistant-minimize svg { width: 1.35rem; height: 1.35rem; }
@@ -545,6 +547,26 @@ import CommercialActions from "./ulink-commercial.astro";
     resize: none;
     font-size: 1rem;
     line-height: 1.3;
+  }
+  @media (max-width: 48rem), (pointer: coarse) and (max-width: 60rem) {
+    .assistant-launcher { min-height: 2.75rem; padding-inline: .5rem .4rem; }
+    .assistant-brand-desktop { display: none; }
+    .assistant-brand-mobile {
+      display: inline-flex;
+      align-items: center;
+      gap: .28rem;
+      color: #ff7a80;
+      font-size: .95rem;
+      line-height: 1;
+    }
+    .assistant-brand-mobile::before {
+      content: "";
+      flex: none;
+      width: 1.5rem;
+      height: 1.25rem;
+      background: url("/marca/ulink-trato.webp") -1.45rem -1rem / 9.75rem 3.25rem no-repeat;
+      mix-blend-mode: lighten;
+    }
   }
   @media (max-width: 420px) {
     .assistant-launcher, .assistant-panel { inset-inline-end: calc(.65rem + env(safe-area-inset-right, 0px)); }
