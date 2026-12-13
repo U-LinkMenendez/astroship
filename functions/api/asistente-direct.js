@@ -41,7 +41,7 @@ export async function onRequest({ request }) {
     return new Response(null, { status: 405, headers: { ...responseHeaders, Allow: "GET, POST" } });
   }
 
-  const headers = { Accept: "application/json", Origin: siteOrigin };
+  const headers = { Accept: "application/json", "Accept-Encoding": "identity", Origin: siteOrigin };
   let body;
   if (request.method === "POST") {
     if (request.headers.get("Origin") !== siteOrigin) return error("access_denied", 403);
@@ -65,7 +65,7 @@ export async function onRequest({ request }) {
     if (response.status === 409) return error("consent_changed", 409);
     if (response.status === 429) return error("rate_limited", 429);
     if (!response.ok) return error("service_unavailable", 502);
-    return new Response(response.body, { headers: responseHeaders });
+    return Response.json(await response.json(), { headers: responseHeaders });
   } catch {
     return error("service_unavailable", 502);
   }
