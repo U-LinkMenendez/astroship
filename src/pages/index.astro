@@ -37,10 +37,10 @@ const socialImage = await getImage({
             Con el <a href={plans.consultorios.href}>software para consultorio médico</a>, recepción organiza las citas y cada médico puede consultar el historial de sus pacientes.
           </p>
           <div class="editorial-actions">
-            <a class="button button-primary" href="#soluciones">Ver soluciones médicas</a>
-            <a class="button button-outline" href="/pricing/">Ver planes y precios</a>
+            <a class="button button-primary" href="#soluciones">Soluciones médicas</a>
+            <a class="button button-outline" href="/pricing/">Planes y precios</a>
             <button type="button" class="button button-outline" data-direct-open aria-expanded="false"
-              aria-controls="ulink-assistant-panel" hidden>Pregunta al asistente</button>
+              aria-controls="ulink-assistant-panel" hidden>Asistente IA</button>
           </div>
         </div>
         <Image
@@ -114,6 +114,12 @@ const socialImage = await getImage({
 <style>
   .home-offer :is([id="soluciones"], [id="para-quien"], [id="casos"], [id="servicios-especializados"], [id="planes"], [id="como-trabajamos"], [id="contacto"]) {
     scroll-margin-top: var(--scroll-offset);
+  }
+
+  .home-offer .button {
+    flex: none;
+    inline-size: min(100%, 11.75rem);
+    padding-inline: .75rem;
   }
 
   .home-hero {
