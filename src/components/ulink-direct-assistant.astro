@@ -69,7 +69,9 @@ import CommercialActions from "./ulink-commercial.astro";
     questions: string[];
   };
 
-  const endpoint = "/api/asistente-direct";
+  const endpoint = location.origin === "https://menendez.lat"
+    ? "https://ulink.direct.vinculo.lat/api/public/direct/assistant"
+    : "/api/asistente-direct";
   const root = document.querySelector<HTMLElement>("[data-direct-assistant]");
   const panel = root?.querySelector<HTMLElement>("[data-direct-panel]");
   const launcher = root?.querySelector<HTMLButtonElement>("[data-direct-launcher]");
