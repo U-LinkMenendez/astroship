@@ -30,11 +30,12 @@ import CommercialActions from "./ulink-commercial.astro";
     <div class="assistant-content" data-direct-scroll>
       <div class="assistant-privacy" data-direct-privacy>
         <p><strong>Consulta nuestros servicios, prepara una cotización o agenda una reunión.</strong></p>
-        <p data-direct-consent></p>
+        <p data-direct-consent role="status"></p>
         <p data-direct-review hidden></p>
         <a href="/aviso-de-privacidad#asistente" target="_blank" rel="noopener noreferrer">Aviso de privacidad</a>
         <div class="assistant-actions">
-          <button type="button" class="assistant-primary" data-direct-accept>Acepto e inicio la consulta</button>
+          <button type="button" class="assistant-primary" data-direct-accept hidden>Acepto e inicio la consulta</button>
+          <button type="button" class="assistant-primary" data-direct-retry hidden>Volver a conectar</button>
           <a class="assistant-primary assistant-human" {...salesWhatsappLink} rel="noopener noreferrer"
             data-direct-human>Hablar con una persona por WhatsApp</a>
         </div>
@@ -69,7 +70,8 @@ import CommercialActions from "./ulink-commercial.astro";
     questions: string[];
   };
 
-  const endpoint = location.origin === "https://menendez.lat"
+  const publicSite = location.origin === "https://menendez.lat";
+  const endpoint = publicSite
     ? "https://ulink.direct.vinculo.lat/api/public/direct/assistant"
     : "/api/asistente-direct";
   const root = document.querySelector<HTMLElement>("[data-direct-assistant]");
@@ -79,6 +81,7 @@ import CommercialActions from "./ulink-commercial.astro";
   const privacy = root?.querySelector<HTMLElement>("[data-direct-privacy]");
   const consent = root?.querySelector<HTMLElement>("[data-direct-consent]");
   const accept = root?.querySelector<HTMLButtonElement>("[data-direct-accept]");
+  const retry = root?.querySelector<HTMLButtonElement>("[data-direct-retry]");
   const review = root?.querySelector<HTMLElement>("[data-direct-review]");
   const questions = root?.querySelector<HTMLElement>("[data-direct-questions]");
   const messages = root?.querySelector<HTMLElement>("[data-direct-messages]");
@@ -93,7 +96,7 @@ import CommercialActions from "./ulink-commercial.astro";
   const bookingButton = shortcuts?.querySelector<HTMLButtonElement>("[data-direct-book]");
 
   if (root && panel && launcher && minimize && privacy && consent && accept && questions && messages && scrollArea
-    && feedback && status && contact && form && input && review && shortcuts && quoteButton && bookingButton) {
+    && feedback && status && contact && form && input && retry && review && shortcuts && quoteButton && bookingButton) {
     const buttons = [...document.querySelectorAll<HTMLButtonElement>("[data-direct-open]")];
     const send = form.querySelector<HTMLButtonElement>("button[type='submit']")!;
     let info: AssistantInfo | undefined;
@@ -118,13 +121,26 @@ import CommercialActions from "./ulink-commercial.astro";
       review!.hidden = !next.reviewNotice;
       previousTopic = undefined;
       saveUnanswered = false;
+      accept!.hidden = false;
+    }
+
+    async function request<T>(milliseconds: number, options?: RequestInit) {
+      const controller = new AbortController();
+      const timer = window.setTimeout(() => controller.abort(), milliseconds);
+      try {
+        const response = await fetch(endpoint, { ...options, signal: controller.signal });
+        return {
+          status: response.status,
+          data: response.ok ? await response.json() as T : undefined,
+        };
+      } finally {
+        window.clearTimeout(timer);
+      }
     }
 
     async function loadInfo() {
-      const response = await fetch(endpoint, { signal: AbortSignal.timeout(7_000) });
-      if (!response.ok) throw new Error("unavailable");
-      const next = await response.json() as AssistantInfo;
-      if (typeof next.consentText !== "string" || !/^[a-f\d]{64}$/i.test(next.privacyConsentSha256)
+      const { data: next } = await request<AssistantInfo>(7_000);
+      if (!next || typeof next.consentText !== "string" || !/^[a-f\d]{64}$/i.test(next.privacyConsentSha256)
         || (next.reviewNotice !== undefined && typeof next.reviewNotice !== "string")
         || !Array.isArray(next.questions) || !next.questions.every(question => typeof question === "string")) {
         throw new Error("unavailable");
@@ -172,12 +188,11 @@ import CommercialActions from "./ulink-commercial.astro";
         button.textContent = "Registrando…";
         let saved = false;
         try {
-          const response = await fetch(endpoint, {
+          const { data } = await request<{ saved: boolean }>(8_000, {
             method: "POST", headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ question, feedbackId, privacyAccepted: true, privacyConsentSha256, saveUnanswered: true }),
-            signal: AbortSignal.timeout(8_000),
           });
-          saved = response.ok && (await response.json()).saved === true;
+          saved = data?.saved === true;
         } catch { /* No confirmar una revisión si el registro falló. */ }
         button.textContent = saved ? "Gracias. El supervisor revisará tu pregunta." : "No se pudo registrar la pregunta.";
         if (!sending) showStatus("", true);
@@ -202,32 +217,29 @@ import CommercialActions from "./ulink-commercial.astro";
       questions!.querySelectorAll("button").forEach(button => { button.disabled = true; });
       showStatus("Consultando…");
       try {
-        const response = await fetch(endpoint, {
+        const { status: responseStatus, data: result } = await request<{ outcome: "answer" | "advisor"; text: string;
+          topic?: string; hideQuestion?: boolean; feedbackId?: string; clarify?: boolean }>(8_000, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ question, privacyAccepted: true, privacyConsentSha256: info.privacyConsentSha256,
             ...(info.reviewNotice ? { saveUnanswered } : {}), previousTopic }),
-          signal: AbortSignal.timeout(8_000),
         });
-        if (response.status === 409) {
+        if (responseStatus === 409) {
           accepted = false;
           questions!.hidden = true;
           form!.hidden = true;
           shortcuts!.hidden = true;
           messages!.replaceChildren();
-          installNotice(await loadInfo());
           privacy!.hidden = false;
-          showStatus("El aviso se actualizó. Revísalo para continuar.");
+          const available = await connectAssistant();
+          showStatus(available ? "El aviso se actualizó. Revísalo para continuar." : "");
           return;
         }
-        if (response.status === 429) {
+        if (responseStatus === 429) {
           showStatus("Por ahora llegamos al límite de consultas. Inténtalo más tarde.", true);
           return;
         }
-        if (!response.ok) throw new Error("unavailable");
-        const result = await response.json() as { outcome: "answer" | "advisor"; text: string;
-          topic?: string; hideQuestion?: boolean; feedbackId?: string; clarify?: boolean };
-        if (!["answer", "advisor"].includes(result.outcome) || typeof result.text !== "string") {
+        if (!result || !["answer", "advisor"].includes(result.outcome) || typeof result.text !== "string") {
           throw new Error("unavailable");
         }
         questions!.hidden = true;
@@ -250,13 +262,31 @@ import CommercialActions from "./ulink-commercial.astro";
       }
     }
 
-    loadInfo().then(next => {
-      installNotice(next);
-      for (const button of buttons) {
-        button.hidden = false;
-        button.addEventListener("click", () => showPanel(true));
+    function showOpenButtons() {
+      for (const button of buttons) button.hidden = button === launcher && !panel!.hidden;
+    }
+
+    async function connectAssistant() {
+      info = undefined;
+      accept!.hidden = true;
+      retry!.hidden = true;
+      review!.hidden = true;
+      consent!.textContent = "Conectando con el asistente…";
+      try {
+        installNotice(await loadInfo());
+        showOpenButtons();
+        return true;
+      } catch {
+        consent!.textContent = "El asistente no está disponible en este momento.";
+        retry!.hidden = false;
+        return false;
       }
-    }).catch(() => { /* The site shows the assistant when its approved profile is available. */ });
+    }
+
+    for (const button of buttons) button.addEventListener("click", () => showPanel(true));
+    if (publicSite) showOpenButtons();
+    retry.addEventListener("click", () => void connectAssistant());
+    void connectAssistant();
 
     minimize.addEventListener("click", () => showPanel(false));
     document.addEventListener("keydown", event => {
