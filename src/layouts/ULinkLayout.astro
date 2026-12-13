@@ -29,6 +29,13 @@ const footerLinks = [
 ---
 
 <Layout {title} {seoTitle} {description} {socialImage} siteChrome={false}>
+  <script is:inline>
+    if (location.hostname === "www.menendez.lat") {
+      const canonical = new URL(location.href);
+      canonical.hostname = "menendez.lat";
+      location.replace(canonical.href);
+    }
+  </script>
   <div class="ulink-site">
     <a class="skip-link" href="#contenido">Ir al contenido</a>
     <header class="ulink-header">
