@@ -41,15 +41,11 @@ import CommercialActions from "./ulink-commercial.astro";
       <form class="assistant-form" data-direct-form>
         <label for="ulink-assistant-question" class="sr-only">Escribe una pregunta</label>
         <textarea id="ulink-assistant-question" name="question" rows="2" maxlength="360" enterkeyhint="send"
-          aria-describedby="ulink-assistant-use ulink-assistant-keys"
+          aria-describedby="ulink-assistant-keys"
           placeholder="Escribe una pregunta" required></textarea>
         <button class="assistant-primary" type="submit" disabled>Enviar</button>
-        <p class="assistant-use" id="ulink-assistant-use">
-          Al enviar, aceptas que usemos tu consulta para responderte.
-          <span data-direct-review hidden>El equipo puede revisar las consultas sin resolver.</span>
-          <a class="assistant-link" href="/aviso-de-privacidad#asistente" target="_blank" rel="noopener noreferrer">Aviso de privacidad</a>
-        </p>
         <div class="assistant-form-links">
+          <a class="assistant-link" href="/aviso-de-privacidad#asistente" target="_blank" rel="noopener noreferrer">Aviso de privacidad</a>
           <a class="assistant-link" {...salesWhatsappLink} rel="noopener noreferrer">Hablar con una persona por WhatsApp</a>
           <small id="ulink-assistant-keys">Enter para enviar · Shift + Enter para otra línea</small>
         </div>
@@ -77,7 +73,6 @@ import CommercialActions from "./ulink-commercial.astro";
   const launcher = root?.querySelector<HTMLButtonElement>("[data-direct-launcher]");
   const minimize = root?.querySelector<HTMLButtonElement>("[data-direct-minimize]");
   const retry = root?.querySelector<HTMLButtonElement>("[data-direct-retry]");
-  const review = root?.querySelector<HTMLElement>("[data-direct-review]");
   const messages = root?.querySelector<HTMLElement>("[data-direct-messages]");
   const welcome = messages?.querySelector<HTMLElement>("[data-direct-welcome]");
   const scrollArea = root?.querySelector<HTMLElement>("[data-direct-scroll]");
@@ -92,7 +87,7 @@ import CommercialActions from "./ulink-commercial.astro";
   const bookingButton = shortcuts?.querySelector<HTMLButtonElement>("[data-direct-book]");
 
   if (root && panel && launcher && minimize && messages && welcome && scrollArea && footer
-    && feedback && status && form && input && send && retry && review && shortcuts && quoteButton && bookingButton) {
+    && feedback && status && form && input && send && retry && shortcuts && quoteButton && bookingButton) {
     let info: AssistantInfo | undefined;
     let connecting = false;
     let sending = false;
@@ -201,7 +196,7 @@ import CommercialActions from "./ulink-commercial.astro";
       showStatus("Consultando…");
       try {
         const { status: responseStatus, data: result } = await request<{ outcome: "answer" | "advisor"; text: string;
-          topic?: string; hideQuestion?: boolean; feedbackId?: string; clarify?: boolean;
+          topic?: string; hideQuestion?: boolean; feedbackId?: string;
           continuation?: string }>(10_000, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -212,7 +207,7 @@ import CommercialActions from "./ulink-commercial.astro";
           previousTopic = undefined;
           continuation = undefined;
           messages!.replaceChildren(welcome!);
-          await connectAssistant("El aviso se actualizó. Puedes revisarlo y volver a enviar tu consulta.");
+          await connectAssistant("El chat se actualizó. Puedes volver a enviar tu pregunta.");
           return;
         }
         if (responseStatus === 429) {
@@ -245,12 +240,10 @@ import CommercialActions from "./ulink-commercial.astro";
       if (connecting) return;
       connecting = true;
       info = undefined;
-      review!.hidden = true;
       send!.disabled = true;
       showStatus("Conectando con el asistente…");
       try {
         info = await loadInfo();
-        review!.hidden = !info.reviewNotice;
         showStatus(connectedMessage);
       } catch {
         showStatus("El asistente no está disponible en este momento.", true);
@@ -462,16 +455,17 @@ import CommercialActions from "./ulink-commercial.astro";
     gap: .5rem;
     padding: .65rem .75rem;
   }
-  .assistant-use, .assistant-form-links {
+  .assistant-form-links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .3rem .8rem;
     grid-column: 1 / -1;
-    margin: 0;
     font-size: .76rem;
     color: var(--muted);
     line-height: 1.4;
   }
-  .assistant-use a { white-space: nowrap; }
-  .assistant-form-links { display: grid; gap: .3rem; justify-items: start; }
-  .assistant-form small { font-size: .74rem; }
+  .assistant-form small { flex-basis: 100%; font-size: .74rem; }
   @media (pointer:coarse), (max-width:420px) { .assistant-form small { display: none; } }
   .assistant-form textarea {
     flex: 1;
