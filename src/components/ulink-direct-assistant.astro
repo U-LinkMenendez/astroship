@@ -5,11 +5,10 @@ import CommercialActions from "./ulink-commercial.astro";
 ---
 
 <div class="direct-assistant" data-direct-assistant>
-  <button type="button" class="assistant-launcher" data-direct-open data-direct-launcher
-    aria-expanded="false" aria-controls="ulink-assistant-panel" aria-label="Abrir U Link Trato IA" hidden>
-    <img class="assistant-brand-desktop" src="/marca/ulink-trato.webp" width="128" height="43" alt="U Link Trato" />
-    <span class="assistant-brand-mobile" aria-hidden="true">Trato</span>
-    <span class="assistant-ia">IA</span>
+  <button type="button" class="assistant-launcher" data-direct-launcher
+    aria-expanded="false" aria-controls="ulink-assistant-panel" aria-label="¿Te ayudamos? Abrir U Link Trato" hidden>
+    <span class="assistant-mark" aria-hidden="true"></span>
+    ¿Te ayudamos?
   </button>
   <section class="assistant-panel" id="ulink-assistant-panel" data-direct-panel
     role="dialog" aria-labelledby="ulink-assistant-title" data-view="chat" tabindex="-1" hidden>
@@ -17,46 +16,45 @@ import CommercialActions from "./ulink-commercial.astro";
       <img src="/marca/ulink-icono.png" width="40" height="40" alt="" />
       <div>
         <h2 id="ulink-assistant-title">U Link Trato</h2>
-        <p>Disponible 24 h</p>
+        <p>Asistente virtual · Disponible 24 h</p>
       </div>
       <button class="assistant-minimize" type="button" data-direct-minimize aria-label="Minimizar asistente"
         title="Minimizar asistente">
         <Icon name="bx:minus" aria-hidden="true" />
       </button>
     </header>
-    <div class="assistant-shortcuts" data-direct-shortcuts aria-label="Opciones del asistente" hidden>
+    <div class="assistant-shortcuts" data-direct-shortcuts aria-label="Opciones del asistente">
       <button type="button" data-direct-quote><Icon name="bx:file" aria-hidden="true" /><span>Preparar cotización</span></button>
       <button type="button" data-direct-book><Icon name="bx:calendar" aria-hidden="true" /><span>Agendar reunión</span></button>
     </div>
     <div class="assistant-content" data-direct-scroll>
-      <div class="assistant-privacy" data-direct-privacy>
-        <p><strong>Consulta nuestros servicios, prepara una cotización o agenda una reunión.</strong></p>
-        <p data-direct-consent role="status"></p>
-        <p data-direct-review hidden></p>
-        <a href="/aviso-de-privacidad#asistente" target="_blank" rel="noopener noreferrer">Aviso de privacidad</a>
-        <div class="assistant-actions">
-          <button type="button" class="assistant-primary" data-direct-accept hidden>Acepto e inicio la consulta</button>
-          <button type="button" class="assistant-primary" data-direct-retry hidden>Volver a conectar</button>
-          <a class="assistant-primary assistant-human" {...salesWhatsappLink} rel="noopener noreferrer"
-            data-direct-human>Hablar con una persona por WhatsApp</a>
-        </div>
+      <div class="assistant-messages" data-direct-messages role="log" aria-live="polite" aria-label="Conversación">
+        <p class="assistant-message assistant-message-assistant" data-direct-welcome>Hola. Cuéntame qué necesitas resolver. Puedo orientarte sobre servicios, precios o citas.</p>
       </div>
-      <div class="assistant-questions" data-direct-questions aria-label="Preguntas frecuentes" hidden></div>
-      <div class="assistant-messages" data-direct-messages role="log" aria-live="polite" aria-label="Conversación"></div>
     </div>
     <CommercialActions />
-    <div class="assistant-feedback" data-direct-feedback hidden>
-      <span data-direct-status role="status"></span>
-      <a {...salesWhatsappLink} rel="noopener noreferrer" data-direct-contact hidden>Hablar con una persona por WhatsApp</a>
+    <div class="assistant-footer" data-direct-footer>
+      <div class="assistant-feedback" data-direct-feedback hidden>
+        <span data-direct-status role="status"></span>
+        <button class="assistant-link" type="button" data-direct-retry hidden>Volver a conectar</button>
+      </div>
+      <form class="assistant-form" data-direct-form>
+        <label for="ulink-assistant-question" class="sr-only">Escribe una pregunta</label>
+        <textarea id="ulink-assistant-question" name="question" rows="2" maxlength="360" enterkeyhint="send"
+          aria-describedby="ulink-assistant-use ulink-assistant-keys"
+          placeholder="Escribe una pregunta" required></textarea>
+        <button class="assistant-primary" type="submit" disabled>Enviar</button>
+        <p class="assistant-use" id="ulink-assistant-use">
+          Al enviar, aceptas que usemos tu consulta para responderte.
+          <span data-direct-review hidden>El equipo puede revisar las consultas sin resolver.</span>
+          <a class="assistant-link" href="/aviso-de-privacidad#asistente" target="_blank" rel="noopener noreferrer">Aviso de privacidad</a>
+        </p>
+        <div class="assistant-form-links">
+          <a class="assistant-link" {...salesWhatsappLink} rel="noopener noreferrer">Hablar con una persona por WhatsApp</a>
+          <small id="ulink-assistant-keys">Enter para enviar · Shift + Enter para otra línea</small>
+        </div>
+      </form>
     </div>
-    <form class="assistant-form" data-direct-form hidden>
-      <label for="ulink-assistant-question" class="sr-only">Escribe una pregunta</label>
-      <textarea id="ulink-assistant-question" name="question" rows="2" maxlength="360" enterkeyhint="send"
-        aria-describedby="ulink-assistant-keys"
-        placeholder="Escribe una pregunta" required></textarea>
-      <button class="assistant-primary" type="submit">Enviar</button>
-      <small id="ulink-assistant-keys">Enter para enviar · Shift + Enter para otra línea</small>
-    </form>
   </section>
 </div>
 
@@ -68,7 +66,6 @@ import CommercialActions from "./ulink-commercial.astro";
     consentText: string;
     reviewNotice?: string;
     privacyConsentSha256: string;
-    questions: string[];
   };
 
   const publicSite = location.origin === "https://menendez.lat";
@@ -79,53 +76,36 @@ import CommercialActions from "./ulink-commercial.astro";
   const panel = root?.querySelector<HTMLElement>("[data-direct-panel]");
   const launcher = root?.querySelector<HTMLButtonElement>("[data-direct-launcher]");
   const minimize = root?.querySelector<HTMLButtonElement>("[data-direct-minimize]");
-  const privacy = root?.querySelector<HTMLElement>("[data-direct-privacy]");
-  const consent = root?.querySelector<HTMLElement>("[data-direct-consent]");
-  const accept = root?.querySelector<HTMLButtonElement>("[data-direct-accept]");
   const retry = root?.querySelector<HTMLButtonElement>("[data-direct-retry]");
   const review = root?.querySelector<HTMLElement>("[data-direct-review]");
-  const questions = root?.querySelector<HTMLElement>("[data-direct-questions]");
   const messages = root?.querySelector<HTMLElement>("[data-direct-messages]");
+  const welcome = messages?.querySelector<HTMLElement>("[data-direct-welcome]");
   const scrollArea = root?.querySelector<HTMLElement>("[data-direct-scroll]");
+  const footer = root?.querySelector<HTMLElement>("[data-direct-footer]");
   const feedback = root?.querySelector<HTMLElement>("[data-direct-feedback]");
   const status = root?.querySelector<HTMLElement>("[data-direct-status]");
-  const contact = root?.querySelector<HTMLElement>("[data-direct-contact]");
   const form = root?.querySelector<HTMLFormElement>("[data-direct-form]");
   const input = form?.querySelector<HTMLTextAreaElement>("textarea");
+  const send = form?.querySelector<HTMLButtonElement>("button[type='submit']");
   const shortcuts = root?.querySelector<HTMLElement>("[data-direct-shortcuts]");
   const quoteButton = shortcuts?.querySelector<HTMLButtonElement>("[data-direct-quote]");
   const bookingButton = shortcuts?.querySelector<HTMLButtonElement>("[data-direct-book]");
 
-  if (root && panel && launcher && minimize && privacy && consent && accept && questions && messages && scrollArea
-    && feedback && status && contact && form && input && retry && review && shortcuts && quoteButton && bookingButton) {
-    const buttons = [...document.querySelectorAll<HTMLButtonElement>("[data-direct-open]")];
-    const send = form.querySelector<HTMLButtonElement>("button[type='submit']")!;
+  if (root && panel && launcher && minimize && messages && welcome && scrollArea && footer
+    && feedback && status && form && input && send && retry && review && shortcuts && quoteButton && bookingButton) {
     let info: AssistantInfo | undefined;
-    let accepted = false;
+    let connecting = false;
     let sending = false;
-    let saveUnanswered = false;
     let previousTopic: string | undefined;
     let continuation: string | undefined;
     const commercial = installCommercialActions(root, view => {
       panel.dataset.view = view ?? "chat";
-      shortcuts.hidden = Boolean(view) || !accepted;
+      shortcuts.hidden = Boolean(view);
       scrollArea.hidden = Boolean(view);
-      form.hidden = Boolean(view) || !accepted;
-      feedback.hidden = Boolean(view) || (!status.textContent && contact.hidden);
+      footer.hidden = Boolean(view);
     });
-    quoteButton.addEventListener("click", () => { if (accepted) commercial.open("quote", undefined, quoteButton); });
-    bookingButton.addEventListener("click", () => { if (accepted) commercial.open("booking", undefined, bookingButton); });
-
-    function installNotice(next: AssistantInfo) {
-      info = next;
-      consent!.textContent = next.consentText;
-      review!.textContent = next.reviewNotice ?? "";
-      review!.hidden = !next.reviewNotice;
-      previousTopic = undefined;
-      continuation = undefined;
-      saveUnanswered = false;
-      accept!.hidden = false;
-    }
+    quoteButton.addEventListener("click", () => commercial.open("quote", undefined, quoteButton));
+    bookingButton.addEventListener("click", () => commercial.open("booking", undefined, bookingButton));
 
     async function request<T>(milliseconds: number, options?: RequestInit) {
       const controller = new AbortController();
@@ -143,27 +123,28 @@ import CommercialActions from "./ulink-commercial.astro";
 
     async function loadInfo() {
       const { data: next } = await request<AssistantInfo>(7_000);
-      if (!next || typeof next.consentText !== "string" || !/^[a-f\d]{64}$/i.test(next.privacyConsentSha256)
-        || (next.reviewNotice !== undefined && typeof next.reviewNotice !== "string")
-        || !Array.isArray(next.questions) || !next.questions.every(question => typeof question === "string")) {
+      if (!next || typeof next.consentText !== "string" || typeof next.privacyConsentSha256 !== "string"
+        || !/^[a-f\d]{64}$/i.test(next.privacyConsentSha256)
+        || (next.reviewNotice !== undefined && typeof next.reviewNotice !== "string")) {
         throw new Error("unavailable");
       }
       return next;
     }
 
-    function showStatus(text: string, showContact = false) {
-      feedback!.hidden = panel!.dataset.view !== "chat" || (!text && !showContact);
+    function showStatus(text: string, canRetry = false) {
+      feedback!.hidden = !text;
       status!.textContent = text;
-      contact!.hidden = !showContact;
+      retry!.hidden = !canRetry;
     }
 
     function showPanel(open: boolean) {
       panel!.hidden = !open;
       launcher!.hidden = open;
-      for (const button of buttons) button.setAttribute("aria-expanded", String(open));
+      launcher!.setAttribute("aria-expanded", String(open));
       if (open) {
         panel!.focus({ preventScroll: true });
-        if (messages!.childElementCount) scrollArea!.scrollTop = scrollArea!.scrollHeight;
+        scrollArea!.scrollTop = scrollArea!.scrollHeight;
+        if (!info) void connectAssistant();
       } else {
         launcher!.focus({ preventScroll: true });
       }
@@ -186,7 +167,7 @@ import CommercialActions from "./ulink-commercial.astro";
       button.textContent = "No resolvió mi duda";
       button.className = "assistant-report";
       button.addEventListener("click", async () => {
-        if (!saveUnanswered || !accepted || info?.privacyConsentSha256 !== privacyConsentSha256) return;
+        if (!info?.reviewNotice || info.privacyConsentSha256 !== privacyConsentSha256) return;
         button.disabled = true;
         button.textContent = "Registrando…";
         let saved = false;
@@ -198,14 +179,13 @@ import CommercialActions from "./ulink-commercial.astro";
           saved = data?.saved === true;
         } catch { /* No confirmar una revisión si el registro falló. */ }
         button.textContent = saved ? "Gracias. El supervisor revisará tu pregunta." : "No se pudo registrar la pregunta.";
-        if (!sending) showStatus("", true);
       }, { once: true });
       messages!.append(button);
     }
 
     async function ask(rawQuestion: string) {
       const question = rawQuestion.trim();
-      if (!info || !accepted || sending || !question || question.length > 360) return;
+      if (!info || sending || !question || question.length > 360) return;
       const intent = commercialIntent(question);
       if (intent) {
         if (input!.value.trim() === question) input!.value = "";
@@ -213,11 +193,11 @@ import CommercialActions from "./ulink-commercial.astro";
         commercial.open(intent.action, intent.action === "quote" ? intent.service : undefined, input!);
         return;
       }
+      const { privacyConsentSha256, reviewNotice } = info;
       sending = true;
-      send.disabled = true;
+      send!.disabled = true;
       quoteButton!.disabled = true;
       bookingButton!.disabled = true;
-      questions!.querySelectorAll("button").forEach(button => { button.disabled = true; });
       showStatus("Consultando…");
       try {
         const { status: responseStatus, data: result } = await request<{ outcome: "answer" | "advisor"; text: string;
@@ -225,73 +205,64 @@ import CommercialActions from "./ulink-commercial.astro";
           continuation?: string }>(10_000, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ question, privacyAccepted: true, privacyConsentSha256: info.privacyConsentSha256,
-            ...(info.reviewNotice ? { saveUnanswered } : {}), previousTopic, continuation }),
+          body: JSON.stringify({ question, privacyAccepted: true, privacyConsentSha256,
+            ...(reviewNotice ? { saveUnanswered: true } : {}), previousTopic, continuation }),
         });
         if (responseStatus === 409) {
-          accepted = false;
-          questions!.hidden = true;
-          form!.hidden = true;
-          shortcuts!.hidden = true;
-          messages!.replaceChildren();
-          privacy!.hidden = false;
-          const available = await connectAssistant();
-          showStatus(available ? "El aviso se actualizó. Revísalo para continuar." : "");
+          previousTopic = undefined;
+          continuation = undefined;
+          messages!.replaceChildren(welcome!);
+          await connectAssistant("El aviso se actualizó. Puedes revisarlo y volver a enviar tu consulta.");
           return;
         }
         if (responseStatus === 429) {
-          showStatus("Por ahora llegamos al límite de consultas. Inténtalo más tarde.", true);
+          showStatus("Por ahora llegamos al límite de consultas. Inténtalo más tarde.");
           return;
         }
         if (!result || !["answer", "advisor"].includes(result.outcome) || typeof result.text !== "string") {
           throw new Error("unavailable");
         }
-        questions!.hidden = true;
         continuation = result.continuation ?? continuation;
         previousTopic = result.topic ?? (continuation ? previousTopic : undefined);
         addMessage(result.hideQuestion ? "Pregunta privada" : question, "visitor");
         addMessage(result.text, "assistant");
-        if (saveUnanswered && result.feedbackId) allowFeedback(question, result.feedbackId, info.privacyConsentSha256);
+        if (reviewNotice && result.feedbackId) allowFeedback(question, result.feedbackId, privacyConsentSha256);
         if (input!.value.trim() === question) input!.value = "";
-        showStatus("", result.outcome === "advisor" && !result.clarify);
+        showStatus("");
         scrollArea!.scrollTop = scrollArea!.scrollHeight;
         if (!panel!.hidden && matchMedia("(pointer:fine)").matches) input!.focus({ preventScroll: true });
       } catch {
-        showStatus("El asistente no pudo responder. Puedes intentar de nuevo.", true);
+        showStatus("El asistente no pudo responder. Puedes intentar de nuevo.");
       } finally {
         sending = false;
-        send.disabled = false;
+        send!.disabled = !info;
         quoteButton!.disabled = false;
         bookingButton!.disabled = false;
-        questions!.querySelectorAll("button").forEach(button => { button.disabled = false; });
       }
     }
 
-    function showOpenButtons() {
-      for (const button of buttons) button.hidden = button === launcher && !panel!.hidden;
-    }
-
-    async function connectAssistant() {
+    async function connectAssistant(connectedMessage = "") {
+      if (connecting) return;
+      connecting = true;
       info = undefined;
-      accept!.hidden = true;
-      retry!.hidden = true;
       review!.hidden = true;
-      consent!.textContent = "Conectando con el asistente…";
+      send!.disabled = true;
+      showStatus("Conectando con el asistente…");
       try {
-        installNotice(await loadInfo());
-        showOpenButtons();
-        return true;
+        info = await loadInfo();
+        review!.hidden = !info.reviewNotice;
+        showStatus(connectedMessage);
       } catch {
-        consent!.textContent = "El asistente no está disponible en este momento.";
-        retry!.hidden = false;
-        return false;
+        showStatus("El asistente no está disponible en este momento.", true);
+      } finally {
+        connecting = false;
+        send!.disabled = sending || !info;
       }
     }
 
-    for (const button of buttons) button.addEventListener("click", () => showPanel(true));
-    if (publicSite) showOpenButtons();
+    launcher.addEventListener("click", () => showPanel(true));
+    launcher.hidden = false;
     retry.addEventListener("click", () => void connectAssistant());
-    void connectAssistant();
 
     minimize.addEventListener("click", () => showPanel(false));
     document.addEventListener("keydown", event => {
@@ -301,31 +272,11 @@ import CommercialActions from "./ulink-commercial.astro";
       }
     });
 
-    accept.addEventListener("click", () => {
-      if (!info) return;
-      accepted = true;
-      shortcuts.hidden = false;
-      saveUnanswered = Boolean(info.reviewNotice);
-      privacy.hidden = true;
-      questions.replaceChildren();
-      for (const question of info.questions.slice(0, 4)) {
-        const button = document.createElement("button");
-        button.type = "button";
-        button.textContent = question;
-        button.addEventListener("click", () => void ask(question));
-        questions.append(button);
-      }
-      questions.hidden = !questions.childElementCount;
-      form.hidden = false;
-      showStatus("");
-      (matchMedia("(pointer:fine)").matches ? input : panel).focus({ preventScroll: true });
-    });
-
     input.addEventListener("keydown", event => {
       if (event.key !== "Enter" || event.shiftKey || event.altKey || event.ctrlKey || event.metaKey
         || event.isComposing || event.keyCode === 229 || event.defaultPrevented) return;
       event.preventDefault();
-      if (!sending && !event.repeat && input.value.trim()) form.requestSubmit();
+      if (!send.disabled && !event.repeat && input.value.trim()) form.requestSubmit();
     });
 
     form.addEventListener("submit", event => {
@@ -348,10 +299,10 @@ import CommercialActions from "./ulink-commercial.astro";
     display: flex;
     min-height: 3rem;
     align-items: center;
-    gap: .35rem;
+    gap: .45rem;
     border: 1px solid #664a68;
     border-radius: .9rem;
-    padding: .15rem .4rem .15rem .15rem;
+    padding: .35rem .85rem .35rem .7rem;
     color: #fff8f4;
     background: #301738;
     font-weight: 750;
@@ -359,22 +310,12 @@ import CommercialActions from "./ulink-commercial.astro";
   }
   .assistant-launcher:hover { border-color: #fc6b71; }
   .assistant-launcher:focus-visible { outline: 3px solid #fc6b71; outline-offset: 3px; }
-  .assistant-brand-desktop {
-    display: block;
-    width: 8rem;
-    height: auto;
-    border-radius: .67rem;
-  }
-  .assistant-brand-mobile { display: none; }
-  .assistant-ia {
-    display: grid;
-    min-width: 1.65rem;
-    min-height: 1.65rem;
-    place-items: center;
-    border: 1px solid #b56578;
-    border-radius: .55rem;
-    background: #51233e;
-    font-size: .75rem;
+  .assistant-mark {
+    flex: none;
+    width: 1.5rem;
+    height: 1.25rem;
+    background: url("/marca/ulink-trato.webp") -1.45rem -1rem / 9.75rem 3.25rem no-repeat;
+    mix-blend-mode: lighten;
   }
   .assistant-primary:hover { background: var(--accent-dark); }
   .assistant-minimize svg { width: 1.35rem; height: 1.35rem; }
@@ -459,27 +400,17 @@ import CommercialActions from "./ulink-commercial.astro";
     padding: 1rem;
     background: var(--paper);
   }
-  .assistant-privacy {
-    display: grid;
-    gap: .75rem;
-    border: 1px solid var(--line);
-    border-radius: .85rem;
-    padding: .9rem;
-    background: white;
-    font-size: .88rem;
-    line-height: 1.5;
+  .assistant-link {
+    color: var(--accent-dark);
+    text-decoration: underline;
+    text-underline-offset: .12em;
   }
-  .assistant-privacy p { margin: 0; }
-  .assistant-actions { display: grid; grid-auto-rows: 1fr; gap: .55rem; }
-  .assistant-privacy .assistant-human { color: var(--accent-dark); background: white; border: 1px solid #b5c9ea; text-decoration: none; }
-  .assistant-privacy .assistant-human:hover { background: var(--tint); }
   .assistant-messages :global(.assistant-report) {
     justify-self: start; margin: -.25rem 0 .35rem; font-size: .8rem; min-height: 2rem;
     background: transparent; border: none; color: var(--accent-dark); text-align: left;
     cursor: pointer; text-decoration: underline; text-underline-offset: .15rem;
   }
   .assistant-messages :global(.assistant-report:disabled) { cursor: default; color: var(--muted); text-decoration: none; }
-  .assistant-privacy a, .assistant-feedback a { color: var(--accent-dark); text-decoration: underline; }
   .assistant-primary {
     display: inline-grid;
     place-items: center;
@@ -495,20 +426,7 @@ import CommercialActions from "./ulink-commercial.astro";
     text-align: center;
     cursor: pointer;
   }
-  .assistant-primary:disabled, .assistant-questions :global(button:disabled) { opacity: .65; cursor: wait; }
-  .assistant-questions { display: grid; gap: .4rem; margin-block-end: .75rem; }
-  .assistant-questions :global(button) {
-    min-height: 2.5rem;
-    border: 1px solid #c4d7f0;
-    border-radius: .6rem;
-    padding: .4rem .62rem;
-    color: var(--accent-dark);
-    background: white;
-    font-size: .84rem;
-    text-align: start;
-    cursor: pointer;
-  }
-  .assistant-questions :global(button:hover) { background: var(--tint); }
+  .assistant-primary:disabled { opacity: .65; cursor: wait; }
   .assistant-messages { display: grid; gap: .55rem; }
   .assistant-messages :global(.assistant-message) {
     max-width: 90%;
@@ -528,18 +446,32 @@ import CommercialActions from "./ulink-commercial.astro";
     background: var(--tint);
     border-color: #c4d7f0;
   }
-  .assistant-feedback { display: grid; gap: .2rem; padding: .52rem .85rem; font-size: .8rem; color: var(--muted); }
-  .assistant-feedback [data-direct-status]:empty { display: none; }
+  .assistant-footer { flex: none; border-block-start: 1px solid var(--line); }
+  .assistant-feedback { padding: .45rem .75rem 0; font-size: .8rem; color: var(--muted); }
+  .assistant-feedback button {
+    display: inline-block;
+    min-height: 1.5rem;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+  }
   .assistant-form {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
-    flex: none;
     align-items: stretch;
     gap: .5rem;
-    border-block-start: 1px solid var(--line);
     padding: .65rem .75rem;
   }
-  .assistant-form small { grid-column: 1 / -1; font-size: .74rem; color: var(--muted); }
+  .assistant-use, .assistant-form-links {
+    grid-column: 1 / -1;
+    margin: 0;
+    font-size: .76rem;
+    color: var(--muted);
+    line-height: 1.4;
+  }
+  .assistant-use a { white-space: nowrap; }
+  .assistant-form-links { display: grid; gap: .3rem; justify-items: start; }
+  .assistant-form small { font-size: .74rem; }
   @media (pointer:coarse), (max-width:420px) { .assistant-form small { display: none; } }
   .assistant-form textarea {
     flex: 1;
@@ -553,24 +485,7 @@ import CommercialActions from "./ulink-commercial.astro";
     line-height: 1.3;
   }
   @media (max-width: 48rem), (pointer: coarse) and (max-width: 60rem) {
-    .assistant-launcher { min-height: 2.75rem; padding-inline: .5rem .4rem; }
-    .assistant-brand-desktop { display: none; }
-    .assistant-brand-mobile {
-      display: inline-flex;
-      align-items: center;
-      gap: .28rem;
-      color: #ff7a80;
-      font-size: .95rem;
-      line-height: 1;
-    }
-    .assistant-brand-mobile::before {
-      content: "";
-      flex: none;
-      width: 1.5rem;
-      height: 1.25rem;
-      background: url("/marca/ulink-trato.webp") -1.45rem -1rem / 9.75rem 3.25rem no-repeat;
-      mix-blend-mode: lighten;
-    }
+    .assistant-launcher { min-height: 2.75rem; padding-inline: .6rem .7rem; font-size: .92rem; }
   }
   @media (max-width: 420px) {
     .assistant-launcher, .assistant-panel { inset-inline-end: calc(.65rem + env(safe-area-inset-right, 0px)); }
