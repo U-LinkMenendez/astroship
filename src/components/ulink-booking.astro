@@ -1,0 +1,98 @@
+---
+import { Icon } from "astro-icon/components";
+import { ulinkBookingUrl } from "@/data/ulink-contact";
+---
+
+<div class="booking-view" data-booking-view hidden>
+  <div class="booking-toolbar">
+    <button class="booking-back" type="button" data-booking-back>
+      <Icon name="bx:chevron-left" aria-hidden="true" /> Volver al chat
+    </button>
+    <a class="booking-alt" href={ulinkBookingUrl} target="_blank" rel="noopener noreferrer">Abrir agenda en otra pestaña</a>
+  </div>
+  <section class="booking-content" aria-labelledby="ulink-booking-title">
+    <div class="booking-intro">
+      <h3 id="ulink-booking-title" tabindex="-1">Agenda una reunión con Ulises</h3>
+      <p>Reunión de 30 minutos. Google Calendar confirma la cita por correo con el enlace de Meet.</p>
+      <p class="booking-local" data-local-booking hidden>Agenda real en la vista de prueba.</p>
+    </div>
+    <iframe
+      title="Agenda de reuniones de Ulises en Google Calendar"
+      data-booking-url={ulinkBookingUrl}
+      referrerpolicy="no-referrer"
+      sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox"></iframe>
+  </section>
+</div>
+
+<style>
+  .booking-view {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+    padding: .6rem .7rem .7rem;
+    background: var(--paper);
+  }
+  .booking-content { display: flex; flex: 1; flex-direction: column; min-height: 0; }
+  .booking-intro { flex: none; }
+  .booking-toolbar {
+    display: flex;
+    flex: none;
+    justify-content: space-between;
+    align-items: center;
+    gap: .5rem;
+    margin-block-end: .55rem;
+  }
+  .booking-back {
+    align-self: flex-start;
+    flex: none;
+    min-height: 2.5rem;
+    display: inline-flex;
+    align-items: center;
+    gap: .35rem;
+    padding: .32rem .6rem .32rem .32rem;
+    border-radius: .55rem;
+    border: 1px solid var(--line);
+    background: white;
+    color: var(--accent-dark);
+    font-size: .83rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .booking-back:hover { background: var(--tint); }
+  .booking-back svg { width: 1.25rem; height: 1.25rem; }
+  .booking-intro h3 { margin: 0 0 .42rem; font-size: 1.16rem; color: var(--navy); line-height: 1.2; }
+  .booking-intro h3:focus { outline: none; }
+  .booking-intro p { color: var(--muted); margin: 0 0 .72rem; font-size: .83rem; line-height: 1.5; }
+  .booking-alt {
+    color: var(--accent-dark);
+    font-size: .83rem;
+    line-height: 1.5;
+    text-align: end;
+    text-decoration: underline;
+    text-underline-offset: .14rem;
+  }
+  .booking-intro .booking-local { color: #714718; background: #fff7e6; padding: .58rem .7rem; border-radius: .5rem; }
+  .booking-content iframe {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    flex: 1 1 0;
+    min-height: 0;
+    border-radius: .72rem;
+    border: 1px solid var(--line);
+    background: white;
+  }
+  @media (max-height: 520px) {
+    .booking-view { position: relative; }
+    .booking-intro {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  }
+</style>

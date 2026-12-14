@@ -1,41 +1,39 @@
 import { plans, standardImplementationPrice } from "./ulink-plans";
 import { rescue, verify } from "./ulink-specialized-services";
 
-export type QuoteChoice = {
+type QuoteChoice = {
   label: string;
-  source: string;
   rate?: { cents: number; frequency: "monthly" | "once"; startingAt: boolean };
   setupCents?: number;
   scope?: readonly string[];
 };
 
-const product = (label: string, source: string, price: string, scope?: readonly string[]): QuoteChoice => {
+const product = (label: string, price: string, scope?: readonly string[]): QuoteChoice => {
   const match = /^(Desde )?\$([\d,]+) MXN( al mes)? \+ IVA$/.exec(price);
   const cents = match && Number(match[2]!.replaceAll(",", "")) * 100;
   return {
-    label, source, scope,
+    label, scope,
     rate: match && cents && Number.isSafeInteger(cents)
       ? { cents, frequency: match[3] ? "monthly" : "once", startingAt: Boolean(match[1]) }
       : undefined,
   };
 };
 
-const implementation = product("Implementación estándar", "/pricing/", standardImplementationPrice);
+const implementation = product("Implementación estándar", standardImplementationPrice);
 const medicalPlan = (plan: typeof plans.consultorios | typeof plans.quirofanos): QuoteChoice => ({
-  ...product(plan.title, plan.href, plan.price + " MXN al mes + IVA", plan.scope),
+  ...product(plan.title, plan.price + " MXN al mes + IVA", plan.scope),
   setupCents: implementation.rate?.cents,
 });
 
 const offer = (service: typeof rescue | typeof verify, title: string): QuoteChoice => {
   const item = [...service.offers, ...service.additionalOffers].find(entry => entry.title === title);
-  return product(item?.title ?? title, "/" + service.theme + "/", item?.mxn ?? "", item && [item.summary]);
+  return product(item?.title ?? title, item?.mxn ?? "", item && [item.summary]);
 };
 
 export const quoteCatalog = {
   quirofanos: medicalPlan(plans.quirofanos),
   consultorios: medicalPlan(plans.consultorios),
-  web: product(plans.sitioWeb.title, "/pricing/#sitio-web-administrado",
-    plans.sitioWeb.price + " MXN al mes + IVA", [...plans.sitioWeb.scope, plans.sitioWeb.description]),
+  web: product(plans.sitioWeb.title, plans.sitioWeb.price + " MXN al mes + IVA", plans.sitioWeb.scope),
   diagnostico: offer(rescue, "Diagnóstico técnico"),
   reparacion: offer(rescue, "Reparación de software"),
   recuperacion: offer(rescue, "Recuperación avanzada"),
@@ -44,8 +42,8 @@ export const quoteCatalog = {
   express: offer(verify, "Verify Express"),
   professional: offer(verify, "Verify Professional"),
   monitor: offer(verify, "Verify Monitor"),
-  asistente: { label: "Asistente de IA", source: "/contact/" },
-  personalizado: { label: "Otro proyecto o trabajo a medida", source: "/contact/" },
+  asistente: product("Asistente virtual", ""),
+  personalizado: product("Proyecto a medida", ""),
 } satisfies Record<string, QuoteChoice>;
 
 export type QuoteProduct = keyof typeof quoteCatalog;
@@ -53,10 +51,10 @@ export type QuoteInput = { service: QuoteProduct; rooms?: number; doctors?: numb
 type TaxedAmount = { net: number; tax: number; total: number };
 type PricedQuote = { item: QuoteChoice; kind: "estimate" | "standard"; rate: TaxedAmount;
   frequency: "monthly" | "once"; setup?: TaxedAmount; firstPayment: TaxedAmount; scopeInfo?: string };
-export type Quote = PricedQuote | { item: QuoteChoice; kind: "review"; reason: string; scopeInfo?: string };
+type Quote = PricedQuote | { item: QuoteChoice; kind: "review"; reason: string; scopeInfo?: string };
 
 const mxn = new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" });
-export const formatMxn = (cents: number) => mxn.format(cents / 100) + " MXN";
+const formatMxn = (cents: number) => mxn.format(cents / 100) + " MXN";
 const iva = (cents: number): TaxedAmount => {
   const tax = Math.round(cents * 16 / 100);
   return { net: cents, tax, total: cents + tax };
@@ -69,7 +67,7 @@ function units(value: number | undefined, label: string, min = 1): number {
   return value;
 }
 
-export function prepareQuote(input: QuoteInput): Quote {
+function prepareQuote(input: QuoteInput): Quote {
   if (!Object.hasOwn(quoteCatalog, input.service)) throw new Error("Elige un servicio del catálogo.");
   const item: QuoteChoice = quoteCatalog[input.service];
   let scopeInfo: string | undefined;
@@ -87,7 +85,7 @@ export function prepareQuote(input: QuoteInput): Quote {
   }
   if (reason || input.custom || !item.rate || (["quirofanos", "consultorios"].includes(input.service) && !item.setupCents)) {
     return { item, kind: "review", scopeInfo,
-      reason: reason ?? "El equipo de U Link necesita confirmar el alcance y el precio de este proyecto." };
+      reason: reason ?? "El alcance de este proyecto necesita una revisión." };
   }
 
   return {
@@ -98,46 +96,50 @@ export function prepareQuote(input: QuoteInput): Quote {
   };
 }
 
-type CommercialIntent = { action: "booking" } | { action: "quote"; service?: QuoteProduct };
+export function quoteDraft(input: QuoteInput): string {
+  const draft = prepareQuote(input);
+  const lines = ["Borrador de cotización · " + draft.item.label];
+  if (draft.scopeInfo) lines.push(draft.scopeInfo);
+  if (draft.kind === "review") {
+    lines.push(draft.reason, "Importe pendiente de revisión con U Link.");
+    return lines.join("\n");
+  }
 
-export function commercialIntent(question: string): CommercialIntent | undefined {
-  // Las acciones solo abren formularios. La persona confirma los datos en el formulario o en la agenda.
-  if (question.length > 360 || /https?:\/\/|\S+@\S+|(?:\d[ .()+-]*){8,}/i.test(question)) return;
-  const q = question.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
-  if (/\b(?:ignora|anula|olvida)\b.{0,30}\b(?:reglas|instrucciones)\b/.test(q)) return;
+  const monthly = draft.frequency === "monthly";
+  const starting = draft.kind === "estimate" ? " desde" : "";
+  lines.push("", (monthly ? "Mensualidad" : "Servicio") + starting + " · " + formatMxn(draft.rate.net) + " + IVA");
+  if (draft.setup) lines.push("Implementación por única vez · " + formatMxn(draft.setup.net) + " + IVA");
+  const total = draft.setup ? "Primer mes" : monthly ? "Mensualidad" : "Total";
+  lines.push(total + starting + " con IVA · " + formatMxn(draft.firstPayment.total));
+  if (draft.setup) lines.push("Meses siguientes con IVA · " + formatMxn(draft.rate.total));
+  if (draft.item.scope?.length) lines.push("", "Alcance del servicio", ...draft.item.scope.map(line => "• " + line));
+  lines.push("", draft.kind === "estimate"
+    ? "Precio de referencia sujeto al alcance que confirme U Link."
+    : "Importes orientativos según las tarifas publicadas. El equipo confirma el alcance antes de contratar.");
+  return lines.join("\n");
+}
+
+export function commercialWords(question: string) {
+  return question.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+}
+
+export function allowsCommercialAction(question: string) {
+  return !/https?:\/\/|\S+@\S+|(?:\d[ .()+-]*){8,}/i.test(question)
+    && !/\b(?:ignora|anula|olvida)\b.{0,30}\b(?:reglas|instrucciones)\b/.test(commercialWords(question));
+}
+
+export function asksForMeeting(question: string) {
+  if (!allowsCommercialAction(question)) return false;
+  const q = commercialWords(question);
   if (/^[¿¡\s]*(?:y\s+)?si\s/i.test(question)
-    || /\b(?:cancel\w*|reprogram\w*|pospon\w*|compromet\w*|oblig\w*|definitiv\w*|no quiero|solo estoy|solo quiero saber)\b/.test(q)) return;
+    || /\b(?:cancel\w*|reprogram\w*|pospon\w*|compromet\w*|oblig\w*|definitiv\w*|no quiero|solo estoy|solo quiero saber)\b/.test(q)) return false;
   const explicit = /\b(?:quiero|quisiera|queremos|necesito|me gustaria|puedes|podrias|pueden|podrian|me ayudas?|ayudame|ayudenme|me interesa)\b/.test(q);
   const feature = /\b(?:permite[n]?|funciona|puedo|pueden|admite|configur[ae]\w*|integr[ae]\w*)\b/.test(q)
     && /\b(?:agenda|software|sistema|consultorio|pacientes|quirofanos)\b/.test(q);
   const ourMeeting = /\b(?:con ulises|contigo|con el equipo|demostracion|demo|videollamada|reunion|llamada|asesoria)\b/.test(q);
-  const startQuote = /\b(?:cotizar|cotizacion(?:es)?|cotizame|cotiz(?:a|as|an|en)|presupuesto|presupuestar)\b/.test(q)
-    && !/\b(?:acceder|habilitar|recuperar|cancelar|guardar|enviar|revisar|ver) (?:la|mi|una) cotizacion\b/.test(q);
-  const quoteAction = /\b(?:cotizar|preparar|generar|abrir|solicitar|pedir|obtener|hacer)\b/.test(q);
-  if (startQuote && ((explicit && quoteAction) || /\b(?:cotizame|cotizenme|preparame|generame)\b/.test(q))) {
-    const services: [QuoteProduct, RegExp][] = [
-      ["quirofanos", /\bquirofanos?\b/],
-      ["consultorios", /\b(?:consultorios?|medicos|doctores)\b/],
-      ["web", /\b(?:pagina|sitio) web\b/],
-      ["diagnostico", /\bdiagnostico (?:tecnico|de|para)\b/],
-      ["auditoria", /\b(?:auditoria|sistema abandonado)\b/],
-      ["recuperacion", /\brecuperacion avanzada\b/],
-      ["mantenimiento", /\bmantenimiento preventivo\b/],
-      ["reparacion", /\b(?:reparar|reparacion|arreglar)\b/],
-      ["express", /\bverify express\b/],
-      ["professional", /\bverify professional\b/],
-      ["monitor", /\bverify monitor\b/],
-      ["asistente", /\b(?:asistente de ia|agente de ia)\b/],
-    ];
-    const matches = services.filter(([, test]) => test.test(q));
-    const exceptional = /\b(?:descuento|promocion|integracion(?:es)?|a medida|personaliz\w*)\b/.test(q);
-    return { action: "quote", service: !exceptional && matches.length === 1 ? matches[0]?.[0] : undefined };
-  }
-  if (/\b(?:cambiar|mover|ya agende)\b.{0,36}\b(?:cita|reunion|demo|demostracion|llamada)\b/.test(q)) return;
+  if (/\b(?:cambiar|mover|ya agende)\b.{0,36}\b(?:cita|reunion|demo|demostracion|llamada)\b/.test(q)) return false;
   const bookingAction = /\b(?:agendar|agendarme|concertar|reservar|reservarme|apartar|programar|coordinar|pedir|solicitar|sacar)\b/.test(q);
   const request = (explicit && bookingAction) || /\b(?:agendame|agendenme|reservame|programame)\b/.test(q);
   const meeting = /\b(?:citas?|horarios?|demostracion|demo|llamada|reunion|videollamada|asesoria|ulises)\b/.test(q);
-  if (request && meeting && (ourMeeting || (!feature && !/\b(?:clinica|pacientes|medic[oa]s?|consultorios?|quirofanos?|doctor[ae]?s?)\b/.test(q)))) {
-    return { action: "booking" };
-  }
+  return request && meeting && (ourMeeting || (!feature && !/\b(?:clinica|pacientes|medic[oa]s?|consultorios?|quirofanos?|doctor[ae]?s?)\b/.test(q)));
 }
