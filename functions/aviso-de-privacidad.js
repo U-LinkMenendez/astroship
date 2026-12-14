@@ -13,7 +13,7 @@ const assistantNotice = [
   '<p>Los casos se retiran al resolverlos o descartarlos, o al cumplirse 60 días desde su primer registro. Para oponerte o solicitar su eliminación, utiliza el contacto de privacidad de este aviso e indica la pregunta y la fecha aproximada.</p>',
   '<p>Si pides que un integrante del equipo se comunique contigo, Trato te pide autorización antes de registrar tu correo o WhatsApp para dar seguimiento.</p>',
   '<h3>Cotizaciones y citas</h3>',
-  '<p>La cotización preliminar se genera con las opciones que marques y las tarifas públicas. Puedes guardarla en tu equipo o abrir WhatsApp para compartirla con U Link. Si eliges agendar, Google Calendar muestra las horas disponibles y recoge tu nombre y correo para confirmar la reunión y enviarte el enlace de Google Meet. Tu conversación con el asistente queda fuera de la agenda y de la cotización. Consulta también el <a href="https://policies.google.com/privacy?hl=es-419" rel="noreferrer">Política de Privacidad de Google</a>.</p>',
+  '<p>Si confirmas que deseas un borrador de cotización, Trato lo muestra en el chat con el servicio, el alcance y las tarifas públicas que correspondan. Puedes copiar el texto. Si eliges agendar, Google Calendar muestra las horas disponibles y recoge tu nombre y correo para confirmar la reunión y enviarte el enlace de Google Meet. Tu conversación con Trato queda fuera de la agenda. Consulta también la <a href="https://policies.google.com/privacy?hl=es-419" rel="noreferrer">Política de Privacidad de Google</a>.</p>',
   '</section>',
 ].join("\n");
 
