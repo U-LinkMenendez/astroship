@@ -105,6 +105,7 @@ import CommercialActions from "./ulink-commercial.astro";
     let sending = false;
     let saveUnanswered = false;
     let previousTopic: string | undefined;
+    let continuation: string | undefined;
     const commercial = installCommercialActions(root, view => {
       panel.dataset.view = view ?? "chat";
       shortcuts.hidden = Boolean(view) || !accepted;
@@ -121,6 +122,7 @@ import CommercialActions from "./ulink-commercial.astro";
       review!.textContent = next.reviewNotice ?? "";
       review!.hidden = !next.reviewNotice;
       previousTopic = undefined;
+      continuation = undefined;
       saveUnanswered = false;
       accept!.hidden = false;
     }
@@ -219,11 +221,12 @@ import CommercialActions from "./ulink-commercial.astro";
       showStatus("Consultando…");
       try {
         const { status: responseStatus, data: result } = await request<{ outcome: "answer" | "advisor"; text: string;
-          topic?: string; hideQuestion?: boolean; feedbackId?: string; clarify?: boolean }>(8_000, {
+          topic?: string; hideQuestion?: boolean; feedbackId?: string; clarify?: boolean;
+          continuation?: string }>(10_000, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ question, privacyAccepted: true, privacyConsentSha256: info.privacyConsentSha256,
-            ...(info.reviewNotice ? { saveUnanswered } : {}), previousTopic }),
+            ...(info.reviewNotice ? { saveUnanswered } : {}), previousTopic, continuation }),
         });
         if (responseStatus === 409) {
           accepted = false;
@@ -244,7 +247,8 @@ import CommercialActions from "./ulink-commercial.astro";
           throw new Error("unavailable");
         }
         questions!.hidden = true;
-        previousTopic = result.outcome === "answer" ? result.topic : undefined;
+        continuation = result.continuation ?? continuation;
+        previousTopic = result.topic ?? (continuation ? previousTopic : undefined);
         addMessage(result.hideQuestion ? "Pregunta privada" : question, "visitor");
         addMessage(result.text, "assistant");
         if (saveUnanswered && result.feedbackId) allowFeedback(question, result.feedbackId, info.privacyConsentSha256);
