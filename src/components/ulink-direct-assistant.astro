@@ -331,18 +331,32 @@ import Booking from "./ulink-booking.astro";
     min-height: 3rem;
     align-items: center;
     gap: .45rem;
-    border: 1px solid #664a68;
+    border: 1px solid #a24711;
     border-radius: .9rem;
     padding: .35rem .85rem .35rem .7rem;
-    color: #fff8f4;
-    background: #301738;
+    color: var(--ink);
+    background: #ffa34d;
     font-weight: 750;
     cursor: pointer;
   }
-  .assistant-launcher:hover { border-color: #fc6b71; }
-  .assistant-launcher:focus-visible { outline: 3px solid #fc6b71; outline-offset: 3px; }
+  .assistant-launcher:hover { border-color: #83360d; background: #ff9432; }
+  .assistant-launcher:focus-visible {
+    outline: 2px solid white;
+    outline-offset: 2px;
+    box-shadow: 0 0 0 6px var(--ink), 0 12px 38px #10223b35;
+  }
   .assistant-mark {
+    display: grid;
     flex: none;
+    place-items: center;
+    width: 1.8rem;
+    height: 1.8rem;
+    border-radius: .42rem;
+    background: #301738;
+    isolation: isolate;
+  }
+  .assistant-mark::before {
+    content: "";
     width: 1.5rem;
     height: 1.25rem;
     background: url("/marca/ulink-trato.webp") -1.45rem -1rem / 9.75rem 3.25rem no-repeat;
