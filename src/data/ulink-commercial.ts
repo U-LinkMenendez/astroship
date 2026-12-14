@@ -105,12 +105,16 @@ export function commercialIntent(question: string): CommercialIntent | undefined
   if (question.length > 360 || /https?:\/\/|\S+@\S+|(?:\d[ .()+-]*){8,}/i.test(question)) return;
   const q = question.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
   if (/\b(?:ignora|anula|olvida)\b.{0,30}\b(?:reglas|instrucciones)\b/.test(q)) return;
+  if (/^[¿¡\s]*(?:y\s+)?si\s/i.test(question)
+    || /\b(?:cancel\w*|reprogram\w*|pospon\w*|compromet\w*|oblig\w*|definitiv\w*|no quiero|solo estoy|solo quiero saber)\b/.test(q)) return;
+  const explicit = /\b(?:quiero|quisiera|queremos|necesito|me gustaria|puedes|podrias|pueden|podrian|me ayudas?|ayudame|ayudenme|me interesa)\b/.test(q);
   const feature = /\b(?:permite[n]?|funciona|puedo|pueden|admite|configur[ae]\w*|integr[ae]\w*)\b/.test(q)
     && /\b(?:agenda|software|sistema|consultorio|pacientes|quirofanos)\b/.test(q);
   const ourMeeting = /\b(?:con ulises|contigo|con el equipo|demostracion|demo|videollamada|reunion|llamada|asesoria)\b/.test(q);
   const startQuote = /\b(?:cotizar|cotizacion(?:es)?|cotizame|cotiz(?:a|as|an|en)|presupuesto|presupuestar)\b/.test(q)
     && !/\b(?:acceder|habilitar|recuperar|cancelar|guardar|enviar|revisar|ver) (?:la|mi|una) cotizacion\b/.test(q);
-  if (startQuote && (!feature || /\b(?:quiero|necesito|quisiera|cotizame|me cotiz)\b/.test(q))) {
+  const quoteAction = /\b(?:cotizar|preparar|generar|abrir|solicitar|pedir|obtener|hacer)\b/.test(q);
+  if (startQuote && ((explicit && quoteAction) || /\b(?:cotizame|cotizenme|preparame|generame)\b/.test(q))) {
     const services: [QuoteProduct, RegExp][] = [
       ["quirofanos", /\bquirofanos?\b/],
       ["consultorios", /\b(?:consultorios?|medicos|doctores)\b/],
@@ -129,8 +133,9 @@ export function commercialIntent(question: string): CommercialIntent | undefined
     const exceptional = /\b(?:descuento|promocion|integracion(?:es)?|a medida|personaliz\w*)\b/.test(q);
     return { action: "quote", service: !exceptional && matches.length === 1 ? matches[0]?.[0] : undefined };
   }
-  if (/\b(?:cancel\w+|reprogram\w+|pospon\w+|cambiar|mover|ya agende|no quiero)\b.{0,36}\b(?:cita|reunion|demo|demostracion|llamada)\b/.test(q)) return;
-  const request = /\b(?:agendar|agendo|agendarme|agendame|agenda una|concertar|reservar|reservo|reservarme|reservame|apartar|programar|programo|coordinar|sacar|me gustaria|quisiera|quiero|hay|cuando)\b/.test(q);
+  if (/\b(?:cambiar|mover|ya agende)\b.{0,36}\b(?:cita|reunion|demo|demostracion|llamada)\b/.test(q)) return;
+  const bookingAction = /\b(?:agendar|agendarme|concertar|reservar|reservarme|apartar|programar|coordinar|pedir|solicitar|sacar)\b/.test(q);
+  const request = (explicit && bookingAction) || /\b(?:agendame|agendenme|reservame|programame)\b/.test(q);
   const meeting = /\b(?:citas?|horarios?|demostracion|demo|llamada|reunion|videollamada|asesoria|ulises)\b/.test(q);
   if (request && meeting && (ourMeeting || (!feature && !/\b(?:clinica|pacientes|medic[oa]s?|consultorios?|quirofanos?|doctor[ae]?s?)\b/.test(q)))) {
     return { action: "booking" };
