@@ -1,0 +1,237 @@
+---
+const doctors = [
+  { id: "elena", name: "Dra. Elena Ruiz", available: ["10:00", "11:30"] },
+  { id: "daniel", name: "Dr. Daniel Méndez", available: ["09:00", "12:00"] },
+  { id: "laura", name: "Dra. Laura Torres", available: ["09:00", "10:00", "12:00"] },
+];
+const times = ["09:00", "10:00", "11:30", "12:00"];
+---
+
+<section class="appointment-example" id="ejemplo-cita" aria-labelledby="appointment-title">
+  <h3 id="appointment-title">Así agenda recepción para <em>varios médicos</em></h3>
+  <p>Un paciente pide una consulta para el martes. Elige al médico, busca un horario disponible y confirma la cita.</p>
+
+  <form class="appointment-panel" data-appointment-example aria-describedby="appointment-note">
+    <div class="appointment-header">
+      <img src="/marca/ulink-icono.png" alt="" width="32" height="32" />
+      <p>Agenda de recepción</p>
+      <span>Martes</span>
+    </div>
+
+    <div class="appointment-steps">
+      <div class="appointment-doctor">
+        <label for="appointment-doctor">1. Elige al médico</label>
+        <select id="appointment-doctor" name="medico">
+          {doctors.map(({ id, name }) => <option value={id}>{name}</option>)}
+        </select>
+        <p class="appointment-hint">Cada médico tiene sus propios horarios.</p>
+      </div>
+
+      <div class="appointment-hours">
+        <p class="appointment-label" id="appointment-hours-title">2. Revisa los horarios</p>
+        {doctors.map(({ id, name, available }, index) => (
+          <fieldset data-doctor={id} hidden={index !== 0} disabled={index !== 0} aria-labelledby={"appointment-hours-title appointment-options-" + id}>
+            <legend id={"appointment-options-" + id} class="appointment-hint">Disponibilidad de {name}</legend>
+            <div class="appointment-slots">
+              {times.map((time) => available.includes(time) ? (
+                <label class="appointment-slot">
+                  <input type="radio" name="hora" value={time} />
+                  <strong>{time}</strong>
+                  <span>Disponible</span>
+                </label>
+              ) : (
+                <div class="appointment-slot appointment-busy">
+                  <strong>{time}</strong>
+                  <span>Ocupado</span>
+                </div>
+              ))}
+            </div>
+          </fieldset>
+        ))}
+      </div>
+    </div>
+
+    <div class="appointment-confirm">
+      <div>
+        <p class="appointment-label">3. Confirma la cita</p>
+        <div class="appointment-status" role="status" aria-atomic="true">
+          <p data-appointment-status>Selecciona un horario disponible para continuar.</p>
+          <p class="appointment-message" data-appointment-message hidden></p>
+        </div>
+      </div>
+      <button class="button button-primary" type="submit" disabled>Confirmar cita</button>
+    </div>
+    <p id="appointment-note" class="appointment-hint appointment-note">Ejemplo interactivo con datos ficticios. La confirmación se muestra aquí para que veas cómo quedaría el mensaje.</p>
+  </form>
+</section>
+
+<script>
+  const form = document.querySelector<HTMLFormElement>("[data-appointment-example]");
+  const doctor = form?.querySelector<HTMLSelectElement>("#appointment-doctor");
+  const confirmButton = form?.querySelector<HTMLButtonElement>("button[type=submit]");
+  const status = form?.querySelector<HTMLElement>("[data-appointment-status]");
+  const message = form?.querySelector<HTMLElement>("[data-appointment-message]");
+
+  if (form && doctor && confirmButton && status && message) {
+    const schedules = form.querySelectorAll<HTMLFieldSetElement>("fieldset[data-doctor]");
+
+    const resetConfirmation = () => {
+      const time = new FormData(form).get("hora");
+      const doctorName = doctor.selectedOptions[0].text;
+      confirmButton.disabled = !time;
+      status.textContent = time
+        ? `Martes a las ${time} con ${doctorName}. Listo para confirmar.`
+        : "Selecciona un horario disponible para continuar.";
+      message.hidden = true;
+      message.textContent = "";
+    };
+
+    const showSchedule = () => {
+      for (const schedule of schedules) {
+        const isCurrent = schedule.dataset.doctor === doctor.value;
+        schedule.hidden = !isCurrent;
+        schedule.disabled = !isCurrent;
+        schedule.querySelectorAll<HTMLInputElement>("input").forEach((slot) => { slot.checked = false; });
+      }
+      resetConfirmation();
+    };
+
+    doctor.addEventListener("change", showSchedule);
+    form.addEventListener("change", (event) => {
+      if (event.target instanceof HTMLInputElement && event.target.name === "hora") resetConfirmation();
+    });
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const time = new FormData(form).get("hora");
+      if (!time) return;
+      status.textContent = "Cita confirmada en el ejemplo";
+      message.textContent = `Mensaje para el paciente · Tu cita con ${doctor.selectedOptions[0].text} quedó confirmada para el martes a las ${time}.`;
+      message.hidden = false;
+      confirmButton.disabled = true;
+    });
+
+    showSchedule();
+  }
+</script>
+
+<style>
+  .appointment-example {
+    margin-top: var(--editorial-gap);
+    padding-top: var(--editorial-gap);
+    border-top: 1px solid var(--line);
+    scroll-margin-top: var(--scroll-offset);
+  }
+
+  .appointment-example h3 {
+    font-size: clamp(1.5rem, 3vw, 2.2rem);
+    margin-bottom: .55rem;
+  }
+
+  .appointment-panel {
+    margin-top: 1rem;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: 1rem;
+    background: #fff;
+  }
+
+  .appointment-header {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: .6rem;
+    padding: .75rem clamp(.85rem, 2.5vw, 1.5rem);
+    background: var(--navy);
+    color: var(--pale);
+  }
+
+  .appointment-header img { width: 2rem; height: 2rem; }
+  .appointment-header p { color: inherit; font-weight: 700; }
+  .appointment-header span { margin-inline-start: auto; color: var(--on-dark); font-size: .87rem; }
+
+  .appointment-steps {
+    display: grid;
+    grid-template-columns: minmax(12rem, 1fr) minmax(0, 2fr);
+    gap: 1.15rem 1.75rem;
+    padding: clamp(.85rem, 2.5vw, 1.5rem);
+  }
+
+  .appointment-label,
+  .appointment-doctor label {
+    display: block;
+    color: var(--ink);
+    font-weight: 700;
+    line-height: 1.35;
+  }
+
+  .appointment-doctor select {
+    width: 100%;
+    margin-block: .55rem .3rem;
+    border: 1px solid #8598ae;
+    border-radius: .5rem;
+    padding: .55rem .65rem;
+    background: #fff;
+    color: var(--ink);
+    font: inherit;
+  }
+
+  .appointment-doctor select:focus-visible,
+  .appointment-slot:has(input:focus-visible) {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+  }
+
+  .appointment-hours fieldset { min-width: 0; margin: .25rem 0 0; padding: 0; border: 0; }
+  .appointment-hint { color: var(--muted); font-size: .85rem; }
+  .appointment-slots { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .48rem; margin-top: .45rem; }
+
+  .appointment-slot {
+    display: flex;
+    min-width: 0;
+    min-height: 3.55rem;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    border: 1px solid #aac0e0;
+    border-radius: .55rem;
+    padding: .38rem .2rem;
+    background: #f2f7ff;
+    color: var(--accent-dark);
+    font-size: .78rem;
+    line-height: 1.3;
+    text-align: center;
+  }
+
+  .appointment-slot strong { font-size: 1.02rem; font-variant-numeric: tabular-nums; }
+  label.appointment-slot { cursor: pointer; }
+  .appointment-slot input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+  label.appointment-slot:hover { border-color: var(--accent); }
+  .appointment-slot:has(input:checked) { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); background: #dceaff; }
+  .appointment-busy { border-color: var(--line); background: var(--paper); color: var(--muted); }
+
+  .appointment-confirm {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: .65rem 1.1rem;
+    border-top: 1px solid var(--line);
+    padding: .9rem clamp(.85rem, 2.5vw, 1.5rem);
+  }
+
+  .appointment-status { max-width: 69ch; }
+  .appointment-status p { margin-top: .3rem; font-size: .88rem; }
+  .appointment-status:has(.appointment-message:not([hidden])) > p:first-child { color: #145544; font-weight: 700; }
+  .appointment-status .appointment-message { color: #145544; }
+  .appointment-confirm .button:disabled { background: var(--paper); border-color: var(--line); color: var(--muted); cursor: default; }
+  .appointment-note { border-top: 1px solid var(--line); padding: .55rem clamp(.85rem, 2.5vw, 1.5rem); background: var(--paper); }
+  [hidden] { display: none; }
+
+  @media (max-width: 680px) {
+    .appointment-steps { grid-template-columns: 1fr; }
+  }
+
+  @media (max-width: 440px) {
+    .appointment-slots { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+</style>
