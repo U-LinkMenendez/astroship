@@ -2,6 +2,7 @@
 import { Image } from "astro:assets";
 import consultorio from "@/assets/ulink-consultorio.webp";
 import recepcion from "@/assets/ulink-recepcion.webp";
+import AppointmentExample from "@/components/consultorio-ejemplo-cita.astro";
 import { salesWhatsappLink } from "@/data/ulink-contact";
 import { monthlyPriceLabel, plans, standardImplementationPrice } from "@/data/ulink-plans";
 import ULinkLayout from "@/layouts/ULinkLayout.astro";
@@ -26,7 +27,7 @@ const features = [
         <div>
           <h1>Software para <em>consultorio médico</em></h1>
           <p class="editorial-lead"><strong>Un software para consultorio médico que reúne agenda electrónica, registro de pacientes e historial de consultas. Lo adaptamos a tu forma de trabajar.</strong></p>
-          <p>Por ejemplo, recepción registra una cita a las 10:00, envía la confirmación por mensaje y, si el paciente pide un cambio, la mueve a las 11:30. El horario anterior queda libre en la agenda.</p>
+          <p><a class="example-link" href="#ejemplo-cita">Ver cómo recepción confirma una cita</a></p>
           <p class="product-monthly-price"><strong>{plans.consultorios.price}</strong> {monthlyPriceLabel}</p>
           <ul class="product-scope">
             {plans.consultorios.scope.map((item) => <li>{item}</li>)}
@@ -48,6 +49,7 @@ const features = [
           </article>
         ))}
       </div>
+      <AppointmentExample />
     </section>
 
     <section class="editorial-band" aria-labelledby="setup">
@@ -66,6 +68,13 @@ const features = [
 </ULinkLayout>
 
 <style>
+  .example-link {
+    color: var(--accent-dark);
+    font-weight: 650;
+    text-decoration: underline;
+    text-underline-offset: .16em;
+  }
+
   .consultorios :global(.editorial-split h2 + p),
   .consultorios :global(.editorial-card h3 + p) {
     margin-top: .75rem;
